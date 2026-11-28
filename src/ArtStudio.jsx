@@ -453,13 +453,17 @@ export default function ArtStudio({ playerId = 'guest' }) {
             <path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13" stroke="#173a66" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
-      </div>
-      <div className="art-row art-actions">
-        <button type="button" className="mi-sail art-save" onClick={save}>
+        {/* Save and the gallery, small, on the same row (so the paper is bigger). */}
+        <button type="button" className="art-btn art-small art-save-sm" aria-label="Save" onClick={save}>
           Save
         </button>
-        <button type="button" className="bakery-btn" onClick={() => pick(() => setGallery(true), 'Your gallery')}>
-          My gallery ({saved.length})
+        <button type="button" className="art-btn art-small art-gal-sm" aria-label={`My gallery (${saved.length})`} onClick={() => pick(() => setGallery(true), 'Your gallery')}>
+          <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="#173a66" strokeWidth="2.2" />
+            <path d="M5 17l5-5 3 3 2-2 4 4" fill="none" stroke="#173a66" strokeWidth="2.2" strokeLinejoin="round" />
+            <circle cx="16" cy="8.5" r="1.6" fill="#173a66" />
+          </svg>
+          {saved.length > 0 && <b className="art-count">{saved.length}</b>}
         </button>
       </div>
       {confirmClear && (
