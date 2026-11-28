@@ -16332,3 +16332,13 @@ body {
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+.pt-warn.pt-earned {
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  background: #2fae6b;
+  color: #fff;
+  text-align: center;
+}
+.pt-earn {
+  width: 100%;
+}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import Pip from './Pip.jsx';
 import { speak } from './sound.js';
 import { LOCK_MODES, lockFor, setLock, useLocks } from './gameLock.js';
-import { LIMITS, SESSION_MINUTES, SESSION_NOTES, clockText, dailyLeft, endSession, limitFor, minutesText, session, sessionLeft, setLimit, startSession, usedSeconds, usePlayTimes } from './playTime.js';
+import { LIMITS, SESSION_MINUTES, earning, SESSION_NOTES, clockText, dailyLeft, endSession, limitFor, minutesText, session, sessionLeft, setLimit, startSession, usedSeconds, usePlayTimes } from './playTime.js';
 
 // Players & grades: a daily play time limit for each player. Every change
 // goes through the parental gate (`gated`), so only a grown-up can set it.
@@ -57,17 +57,39 @@ export function PlayTimeCard({ players, gated, onAdd, onTimer }) {
 // Shown when time is up: the session timer (with the grown-up's message,
 // until a grown-up starts another timer) or today's limit (until tomorrow,
 // or a grown-up adds 15 minutes).
-export function TimesUp({ name, ja, onAdd, onTimer }) {
+export function TimesUp({ name, ja, onAdd, onTimer, onSheet }) {
   const s = session();
   const timer = s.on && sessionLeft() <= 0;
+  const earn = timer && earning() && onSheet;
   useEffect(() => {
-    speak(timer ? `${s.note} Great playing, ${name}!` : ja ? `${name}、きょうは ここまで！` : `Time's up for today! Great playing, ${name}!`);
+    speak(
+      earn
+        ? `Great playing, ${name}! Do a math sheet to play ${s.minutes} more minutes.`
+        : timer
+          ? `${s.note} Great playing, ${name}!`
+          : ja
+            ? `${name}、きょうは ここまで！`
+            : `Time's up for today! Great playing, ${name}!`,
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
     <div className="pt-back" role="dialog" aria-modal="true" aria-labelledby="pt-up-title">
       <div className="pt-up">
         <Pip size={110} mood="wave" />
+        {earn ? (
+          <>
+            <h2 id="pt-up-title">Math sheet time!</h2>
+            <p>Great playing, {name}! Finish a math sheet to play {s.minutes} more minutes.</p>
+            <button type="button" className="mi-sail pt-go pt-earn" onClick={onSheet}>
+              Do a math sheet
+            </button>
+            <button type="button" className="hm-skip" onClick={onTimer}>
+              Grown-up: change the timer
+            </button>
+          </>
+        ) : (
+          <>
         <h2 id="pt-up-title">{timer ? s.note : ja ? 'きょうは ここまで！' : "Time's up for today!"}</h2>
         <p>
           {timer
@@ -79,6 +101,8 @@ export function TimesUp({ name, ja, onAdd, onTimer }) {
         <button type="button" className="pt-grown" onClick={timer ? onTimer : onAdd}>
           {timer ? 'Grown-up: start another timer' : ja ? 'おとなの かた: 15ふん ふやす' : 'Grown-up: add 15 minutes'}
         </button>
+          </>
+        )}
       </div>
     </div>
   );
@@ -91,6 +115,7 @@ export function TimerSheet({ players = [], current, onPick, onClose }) {
   const [who, setWho] = useState(current);
   const [minutes, setMinutes] = useState(s.minutes || 15);
   const [note, setNote] = useState(s.note || SESSION_NOTES[0]);
+  const [earn, setEarn] = useState(!!s.earn);
   const running = s.on && sessionLeft() > 0;
   return (
     <div className="pt-back pt-sheet-back" role="dialog" aria-modal="true" aria-labelledby="pt-sheet-title">
@@ -117,6 +142,17 @@ export function TimerSheet({ players = [], current, onPick, onClose }) {
             </button>
           ))}
         </div>
+        <h4>When time's up</h4>
+        <div className="pt-opts" role="group" aria-label="When time's up">
+          <button type="button" className={`pt-opt${earn ? ' pt-on' : ''}`} aria-pressed={earn} onClick={() => setEarn(true)}>
+            A math sheet earns {minutes} more min
+          </button>
+          <button type="button" className={`pt-opt${!earn ? ' pt-on' : ''}`} aria-pressed={!earn} onClick={() => setEarn(false)}>
+            Stop with a message
+          </button>
+        </div>
+        {!earn && (
+          <>
         <h4>Then show</h4>
         <div className="pt-opts">
           {SESSION_NOTES.map((t) => (
@@ -126,12 +162,14 @@ export function TimerSheet({ players = [], current, onPick, onClose }) {
           ))}
         </div>
         <input className="pt-note" value={note} maxLength={60} onChange={(e) => setNote(e.target.value)} aria-label="Message when time is up" />
+          </>
+        )}
         <button
           type="button"
           className="mi-sail pt-go"
           onClick={() => {
             if (onPick && who && who !== current) onPick(who);
-            startSession(minutes, note.trim() || SESSION_NOTES[0]);
+            startSession(minutes, note.trim() || SESSION_NOTES[0], earn);
             onClose();
           }}
         >
