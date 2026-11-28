@@ -46,10 +46,24 @@ export function setLimit(id, minutes) {
 export const usedSeconds = (id) => day(read(), id).sec;
 // { on, total, used, note, minutes } (on: a timer is running or has run out).
 export const session = () => ({ on: false, total: 0, used: 0, note: SESSION_NOTES[0], minutes: 15, ...(read().session || {}) });
-export function startSession(minutes, note) {
+// earn: when time's up, finishing a Daily Math sheet starts the same
+// timer again (play 10 minutes, do a sheet, play 10 more...).
+export function startSession(minutes, note, earn = false) {
   const all = read();
-  all.session = { on: true, total: minutes * 60, used: 0, note: note || SESSION_NOTES[0], minutes };
+  all.session = { on: true, total: minutes * 60, used: 0, note: note || SESSION_NOTES[0], minutes, earn };
   write(all);
+}
+// Time's up on an earn timer.
+export const earning = () => {
+  const s = session();
+  return s.on && s.earn && s.used >= s.total;
+};
+// A sheet was finished: the same timer again. Gives the minutes earned (0 if none).
+export function earnMore() {
+  if (!earning()) return 0;
+  const s = session();
+  startSession(s.minutes, s.note, true);
+  return s.minutes;
 }
 export function endSession() {
   const all = read();

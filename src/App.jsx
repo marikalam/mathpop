@@ -74,7 +74,7 @@ import { dailyFor, SHEETS_A_DAY } from './dailyMath.js';
 import { lockFor, useLocks } from './gameLock.js';
 import { handleBack } from './backButton.js';
 import { GameLockCard, PlayTimeCard, TimerSheet, TimesUp } from './PlayTime.jsx';
-import { addMinutes, clockText, dailyLeft, minutesText, session, sessionLeft, usePlayClock } from './playTime.js';
+import { addMinutes, clockText, dailyLeft, earnMore, earning, minutesText, session, sessionLeft, usePlayClock } from './playTime.js';
 import SignupCard from './SignupCard.jsx';
 import { canRemind, hourLabel, reminderState, turnOffReminder, turnOnReminder } from './reminder.js';
 import PlusScreen from './PlusScreen.jsx';
@@ -803,9 +803,11 @@ export default function App() {
     if (timeZeroAt) setGraceTick((n) => n + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeLeft]);
-  const timeUp = timeLeft <= 0 && (view !== 'game' || gameEndAt > (timeZeroAt || Infinity) || Date.now() - (timeZeroAt || Date.now()) > 180000);
+  // An earn timer's sheet: the sheet stays open while time is up.
+  const timeUp = timeLeft <= 0 && !(view === 'daily' && earning() && dailyLeft(currentProfile.id) > 0) && (view !== 'game' || gameEndAt > (timeZeroAt || Infinity) || Date.now() - (timeZeroAt || Date.now()) > 180000);
   const addTime = (id) => withGate(() => addMinutes(id, 15));
   const [timerSheet, setTimerSheet] = useState(false);
+  const [earnedNote, setEarnedNote] = useState(0);
   // The settings page's tab, remembered on this device.
   const [settingsTab, setSettingsTab] = useState(() => {
     try {
@@ -2264,6 +2266,13 @@ export default function App() {
               answerMode={answerFor(currentProfile.id)}
               onDone={(right, total) => {
                 earnSticker(currentProfile.id);
+                // An earn timer: a finished sheet starts the timer again.
+                const earned = earnMore();
+                if (earned) {
+                  setEarnedNote(earned);
+                  setTimeout(() => speak(`You earned ${earned} more minutes of games!`), 4500);
+                  setTimeout(() => setEarnedNote(0), 7000);
+                }
                 statRoundDone({ grade: gradeInfo(level).id, topic: 'daily-math', lang: 'en', correct: right, total });
               }}
               onExit={(to) => {
@@ -3286,7 +3295,8 @@ export default function App() {
       )}
       <EmailHandoff />
       {timeWarn && <div className="pt-warn">{langFor(currentProfile.id) === 'ja' ? 'あと 2ふん' : '2 minutes left'}</div>}
-      {timeUp && <TimesUp name={currentProfile.name} ja={langFor(currentProfile.id) === 'ja'} onAdd={() => addTime(currentProfile.id)} onTimer={openTimer} />}
+      {earnedNote > 0 && <div className="pt-warn pt-earned">You earned {earnedNote} more minutes of games!</div>}
+      {timeUp && <TimesUp name={currentProfile.name} ja={langFor(currentProfile.id) === 'ja'} onAdd={() => addTime(currentProfile.id)} onTimer={openTimer} onSheet={startSheet} />}
       {timerSheet && <TimerSheet players={profiles} current={currentProfile.id} onPick={changeProfile} onClose={() => setTimerSheet(false)} />}
       {gate && (
         <ParentGate
