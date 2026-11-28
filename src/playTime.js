@@ -48,9 +48,10 @@ export const usedSeconds = (id) => day(read(), id).sec;
 export const session = () => ({ on: false, total: 0, used: 0, note: SESSION_NOTES[0], minutes: 15, ...(read().session || {}) });
 // earn: when time's up, finishing a Daily Math sheet starts the same
 // timer again (play 10 minutes, do a sheet, play 10 more...).
-export function startSession(minutes, note, earn = false) {
+// earnMinutes: the play time each finished sheet gives (the first stretch is `minutes`).
+export function startSession(minutes, note, earn = false, earnMinutes = minutes) {
   const all = read();
-  all.session = { on: true, total: minutes * 60, used: 0, note: note || SESSION_NOTES[0], minutes, earn };
+  all.session = { on: true, total: minutes * 60, used: 0, note: note || SESSION_NOTES[0], minutes, earn, earnMinutes };
   write(all);
 }
 // Time's up on an earn timer.
@@ -62,8 +63,11 @@ export const earning = () => {
 export function earnMore() {
   if (!earning()) return 0;
   const s = session();
-  startSession(s.minutes, s.note, true);
-  return s.minutes;
+  const m = s.earnMinutes || s.minutes;
+  const all = read();
+  all.session = { ...s, on: true, total: m * 60, used: 0 };
+  write(all);
+  return m;
 }
 export function endSession() {
   const all = read();

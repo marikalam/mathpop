@@ -16342,3 +16342,61 @@ body {
 .pt-earn {
   width: 100%;
 }
+
+/* Art Studio: a bigger paper. The colors are one row that scrolls, and
+   Save and the gallery share the sizes row. */
+.art-studio .art-canvas-wrap {
+  max-width: min(100%, calc((100dvh - 380px) * 900 / 1100));
+}
+.art-studio .art-colors {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 4px 4px 6px;
+  scrollbar-width: none;
+}
+.art-studio .art-colors::-webkit-scrollbar {
+  display: none;
+}
+.art-studio .art-color {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  min-height: 0;
+}
+.art-studio .art-row {
+  flex-wrap: wrap;
+}
+.art-studio .art-btn {
+  width: 48px;
+  height: 48px;
+}
+.art-studio .art-btn.art-small {
+  width: 42px;
+  height: 42px;
+}
+.art-studio .art-gap {
+  max-width: 10px;
+}
+.art-btn.art-save-sm {
+  width: auto;
+  padding: 0 12px;
+  background: #e11d48;
+  color: #fff;
+  font: 700 16px 'Fredoka', ui-rounded, system-ui, sans-serif;
+  box-shadow: inset 0 -4px 0 #9f1239;
+}
+.art-btn.art-gal-sm {
+  position: relative;
+}
+.art-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #3b6fef;
+  color: #fff;
+  font: 700 11px/18px 'IBM Plex Sans', system-ui, sans-serif;
+}
