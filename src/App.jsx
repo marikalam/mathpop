@@ -57,6 +57,7 @@ import {
 import { listenForAppLinks } from './appLink.js';
 import { statAppOpened, statRoundDone } from './stats.js';
 import StatsScreen from './StatsScreen.jsx';
+import PitchPopStats from './other/PitchPopStats.jsx';
 import { StockChart } from './StockTicker.jsx';
 import PinchZoom from './PinchZoom.jsx';
 import { Printer } from '@capgo/capacitor-printer';
@@ -809,6 +810,7 @@ export default function App() {
   // the check stays only for buying, sharing and links (Apple requires it).
   const addTime = (id) => addMinutes(id, 15);
   const [timerSheet, setTimerSheet] = useState(false);
+  const [statsApp, setStatsApp] = useState('mathpop');
   const [earnedNote, setEarnedNote] = useState(0);
   // The settings page's tab, remembered on this device.
   const [settingsTab, setSettingsTab] = useState(() => {
@@ -2520,8 +2522,16 @@ export default function App() {
         {view === 'stats' && (
           <>
             <AppHeader level={level} players={headerPlayers} showBack onBack={() => setView('account')} />
-            <h2 className="screen-title">MathPop stats</h2>
-            <StatsScreen topicName={statTopicName} gradeName={(id) => gradeInfo(id).short} />
+            {/* The owner's stats for both apps (the server shows them only to the owner). */}
+            <h2 className="screen-title">Stats</h2>
+            <div className="home-tabs settings-tabs stats-apps" role="tablist" aria-label="Which app">
+              {[['mathpop', 'MathPop'], ['pitchpop', 'PitchPop']].map(([id, name]) => (
+                <button key={id} type="button" role="tab" aria-selected={statsApp === id} className={`home-tab${statsApp === id ? ' home-tab-on' : ''}`} onClick={() => setStatsApp(id)}>
+                  {name}
+                </button>
+              ))}
+            </div>
+            {statsApp === 'pitchpop' ? <PitchPopStats /> : <StatsScreen topicName={statTopicName} gradeName={(id) => gradeInfo(id).short} />}
           </>
         )}
 
