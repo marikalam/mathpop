@@ -45,7 +45,7 @@ export function setLimit(id, minutes) {
 }
 export const usedSeconds = (id) => day(read(), id).sec;
 // { on, total, used, note, minutes } (on: a timer is running or has run out).
-export const session = () => ({ on: false, total: 0, used: 0, note: SESSION_NOTES[0], minutes: 15, ...(read().session || {}) });
+export const session = () => ({ on: false, total: 0, used: 0, note: SESSION_NOTES[0], minutes: 5, ...(read().session || {}) });
 // earn: when time's up, finishing a Daily Math sheet starts the same
 // timer again (play 10 minutes, do a sheet, play 10 more...).
 // earnMinutes: the play time each finished sheet gives (the first stretch is `minutes`).

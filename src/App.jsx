@@ -805,7 +805,9 @@ export default function App() {
   }, [timeLeft]);
   // An earn timer's sheet: the sheet stays open while time is up.
   const timeUp = timeLeft <= 0 && !(view === 'daily' && earning() && dailyLeft(currentProfile.id) > 0) && (view !== 'game' || gameEndAt > (timeZeroAt || Infinity) || Date.now() - (timeZeroAt || Date.now()) > 180000);
-  const addTime = (id) => withGate(() => addMinutes(id, 15));
+  // Timer and play-time controls open straight away (no grown-up check);
+  // the check stays only for buying, sharing and links (Apple requires it).
+  const addTime = (id) => addMinutes(id, 15);
   const [timerSheet, setTimerSheet] = useState(false);
   const [earnedNote, setEarnedNote] = useState(0);
   // The settings page's tab, remembered on this device.
@@ -861,7 +863,7 @@ export default function App() {
   }
   // Daily Math: a new key for each sheet.
   const [dailyRun, setDailyRun] = useState(0);
-  const openTimer = () => withGate(() => setTimerSheet(true));
+  const openTimer = () => setTimerSheet(true);
   const openOutsideGated = (url) => withGate(() => openOutside(url));
 
   function rateApp() {
@@ -2585,7 +2587,7 @@ export default function App() {
               <>
                 <p className="screen-sub">How each player learns: Daily Math sheets, think time and picture hints, and what the games teach.</p>
             <SgModeCard />
-            <DailyParentCard players={profiles} gated={withGate} />
+            <DailyParentCard players={profiles} gated={(f) => f()} />
             <button
               type="button"
               className="gg-card-link"
@@ -2603,8 +2605,8 @@ export default function App() {
               <>
                 <p className="screen-sub">Screen time: a session timer, daily play limits, and the game lock. Only you see these.</p>
             {/* Play time limits: only the owner account sees this for now. */}
-            {statsViewer && <PlayTimeCard players={profiles} gated={withGate} onAdd={addTime} onTimer={openTimer} />}
-            {statsViewer && <GameLockCard players={profiles} gated={withGate} />}
+            {statsViewer && <PlayTimeCard players={profiles} gated={(f) => f()} onAdd={addTime} onTimer={openTimer} />}
+            {statsViewer && <GameLockCard players={profiles} gated={(f) => f()} />}
               </>
             )}
             {activeSettingsTab === 'family' && (

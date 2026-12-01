@@ -14,7 +14,7 @@ export function PlayTimeCard({ players, gated, onAdd, onTimer }) {
     <section className="sgm-card pt-card" aria-labelledby="pt-title">
       <div className="sgm-head">
         <h3 id="pt-title">Play time</h3>
-        <p>A daily limit for each player. Time counts while MathPop is open, and starts again each morning. Only a grown-up can change it.</p>
+        <p>A daily limit for each player. Time counts while MathPop is open, and starts again each morning.</p>
       </div>
       <div className="pt-row">
         <div className="pt-who">
@@ -84,9 +84,6 @@ export function TimesUp({ name, ja, onAdd, onTimer, onSheet }) {
             <button type="button" className="mi-sail pt-go pt-earn" onClick={onSheet}>
               Do a math sheet
             </button>
-            <button type="button" className="hm-skip" onClick={onTimer}>
-              Grown-up: change the timer
-            </button>
           </>
         ) : (
           <>
@@ -113,10 +110,10 @@ export function TimesUp({ name, ja, onAdd, onTimer, onSheet }) {
 export function TimerSheet({ players = [], current, onPick, onClose }) {
   const s = session();
   const [who, setWho] = useState(current);
-  const [minutes, setMinutes] = useState(s.minutes || 15);
+  const [minutes, setMinutes] = useState(s.minutes || 5);
   const [note, setNote] = useState(s.note || SESSION_NOTES[0]);
-  const [earn, setEarn] = useState(!!s.earn);
-  const [earnMin, setEarnMin] = useState(s.earnMinutes || s.minutes || 10);
+  const [earn, setEarn] = useState(s.earn !== false);
+  const [earnMin, setEarnMin] = useState(s.earnMinutes || s.minutes || 5);
   const running = s.on && sessionLeft() > 0;
   return (
     <div className="pt-back pt-sheet-back" role="dialog" aria-modal="true" aria-labelledby="pt-sheet-title">
@@ -216,7 +213,7 @@ export function GameLockCard({ players, gated }) {
     <section className="sgm-card pt-card" aria-labelledby="gl-title">
       <div className="sgm-head">
         <h3 id="gl-title">Game lock</h3>
-        <p>Lock the games so only the Daily Math sheets are open, or open the games once today’s 3 sheets are done. Only a grown-up can change it.</p>
+        <p>Lock the games so only the Daily Math sheets are open, or open the games once today’s 3 sheets are done.</p>
       </div>
       {players.map((p) => {
         const mode = lockFor(p.id);
