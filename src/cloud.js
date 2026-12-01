@@ -527,3 +527,15 @@ export async function loadMoneyProgress() {
     return null;
   }
 }
+
+// The owner's stats for the other app (MathPop and PitchPop share one
+// account and database): a server function by name, null if not allowed
+// (the server lets only the stats viewers in) or offline.
+export async function ownerRpc(name, args) {
+  try {
+    const { data, error } = await supabase.rpc(name, args);
+    return error ? null : data;
+  } catch {
+    return null;
+  }
+}

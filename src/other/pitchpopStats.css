@@ -1,0 +1,31 @@
+.stats-families {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.stats-family {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.stats-family-email {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.stats-family-meta {
+  color: var(--ink-dim);
+  font-size: 14px;
+}
+.apple-card {
+  margin: 12px 0 18px;
+}
+.apple-chart {
+  margin-top: 12px;
+}
+.stats-tile-wide {
+  grid-column: 1 / -1;
+}
