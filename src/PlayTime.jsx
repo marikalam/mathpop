@@ -110,11 +110,12 @@ export function TimesUp({ name, ja, onAdd, onTimer, onSheet }) {
 export function TimerSheet({ players = [], current, onPick, onClose }) {
   const s = session();
   const [who, setWho] = useState(current);
-  const [minutes, setMinutes] = useState(s.minutes || 5);
+  // Opens at 5 minutes of games before each sheet (or the running timer's own).
+  const running = s.on && sessionLeft() > 0;
+  const [minutes, setMinutes] = useState(running ? s.minutes || 5 : 5);
   const [note, setNote] = useState(s.note || SESSION_NOTES[0]);
   const [earn, setEarn] = useState(s.earn !== false);
-  const [earnMin, setEarnMin] = useState(s.earnMinutes || s.minutes || 5);
-  const running = s.on && sessionLeft() > 0;
+  const [earnMin, setEarnMin] = useState(running ? s.earnMinutes || s.minutes || 5 : 5);
   return (
     <div className="pt-back pt-sheet-back" role="dialog" aria-modal="true" aria-labelledby="pt-sheet-title">
       <div className="pt-up pt-sheet">
