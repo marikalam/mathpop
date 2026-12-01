@@ -16400,3 +16400,65 @@ body {
   color: #fff;
   font: 700 11px/18px 'IBM Plex Sans', system-ui, sans-serif;
 }
+
+/* Pi Climb: the step banner, bigger digits. */
+.pi-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: #ede9fe;
+  color: #4c1d95;
+  font: 700 19px 'Fredoka', ui-rounded, system-ui, sans-serif;
+}
+.pi-step-type {
+  background: #dcfce7;
+  color: #14532d;
+}
+.pi-step b {
+  flex: 1;
+  font-weight: 700;
+}
+.pi-step-n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.pi-step-n::before {
+  content: none;
+}
+.pi-step .pi-step-n {
+  color: #fff;
+  background: #7c3aed;
+}
+.pi-step-type .pi-step-n {
+  background: #16a34a;
+}
+.pi-hear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  color: #7c3aed;
+  cursor: pointer;
+}
+.pi-game .pi-three {
+  font-size: 42px;
+}
+.pi-game .pi-d {
+  width: 34px;
+  height: 48px;
+  font-size: 30px;
+}
+.pi-game .pi-hint {
+  font-size: 18px;
+}
