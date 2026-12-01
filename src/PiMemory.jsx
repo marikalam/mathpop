@@ -4,9 +4,9 @@ import { Confetti } from './Celebrate.jsx';
 import { playCorrectChime, playIncorrectBuzz, playStickerPick, playStickerStick, speak } from './sound.js';
 
 // Pi Memory: what pi is (a circle's way around is a bit more than 3 times
-// its way across), then remembering its digits. Climb: watch the digits,
-// then type them from memory; each round adds one digit; 3 hearts. Test:
-// type as far as you can with nothing shown. The best of each is kept for
+// its way across), then remembering its digits. Climb: step 1 look and
+// listen, step 2 type them from memory; each round adds one digit; 3 hearts.
+// The best is kept for
 // each player, with badges along the way. Digits come in groups of 5 (like
 // a phone number), each digit with its own color.
 
@@ -245,7 +245,23 @@ function Climb({ start, onOver }) {
           <b>{n}</b> digits
         </span>
       </div>
-      <Digits n={n} typed={phase === 'watch' ? undefined : typed} hide={phase === 'watch' ? Infinity : typed.length} mark={phase === 'watch' ? n - 1 : null} wrongAt={wrongAt} />
+      {/* Which step we're on, in big words: 1 look and listen, 2 type it. */}
+      {!badge && (
+        <div className={`pi-step${phase === 'watch' ? '' : ' pi-step-type'}`}>
+          <span className="pi-step-n">{phase === 'watch' ? 1 : 2}</span>
+          <b>{phase === 'watch' ? 'Look and listen' : phase === 'wrong' ? 'Oops! The orange one is right' : phase === 'good' ? 'Yes! You got it!' : 'Now type it from memory'}</b>
+          {phase === 'watch' && (
+            <button type="button" className="pi-hear" aria-label="Hear it again" onClick={() => speak(sayDigits(n))}>
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
+                <path d="M16 8.5a5 5 0 0 1 0 7" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" />
+              </svg>
+            </button>
+          )}
+        </div>
+      )}
+      <Digits n={n} typed={phase === 'watch' ? undefined : typed} hide={phase === 'watch' ? Infinity : typed.length} mark={phase === 'watch' && n > start ? n - 1 : null} wrongAt={wrongAt} />
+      {phase === 'watch' && !badge && <p className="pi-hint">{n > start ? `The yellow box is the new digit: ${PI[n - 1]}` : 'These are the first digits of pi'}</p>}
       {badge ? (
         <div className="pi-badge-big">
           <PiBadge n={badge} big />
@@ -262,67 +278,14 @@ function Climb({ start, onOver }) {
             speak('Now type it! Start after the 3. Then tap the green check.');
           }}
         >
-          I remember!
+          I remember it!
         </button>
       ) : (
         <>
-          <p className="pi-hint">
-            {phase === 'wrong' ? 'Oops! The orange one is the right digit.' : phase === 'good' ? 'Yes!' : typed.length < n ? 'Type it from memory' : 'Tap the green check!'}
-          </p>
+          <p className="pi-hint">{phase === 'type' && (typed.length < n ? `Start after the 3. ${n - typed.length} more to type.` : 'Done? Tap the green check!')}</p>
           <Pad onDigit={digit} onDelete={del} onCheck={check} canDelete={typed.length > 0} canCheck={typed.length === n} disabled={phase !== 'type'} />
         </>
       )}
-    </div>
-  );
-}
-
-// Test: type as far as you can, nothing shown.
-function Test({ onOver }) {
-  const [typed, setTyped] = useState('');
-  const [wrongAt, setWrongAt] = useState(null);
-  useEffect(() => {
-    speak('Pi test! Type all the digits you remember, after the 3. Go as far as you can!');
-  }, []);
-  function digit(d) {
-    if (wrongAt !== null || typed.length >= PI.length) return;
-    playStickerPick();
-    setTyped(typed + d);
-  }
-  function del() {
-    if (wrongAt !== null || !typed) return;
-    playStickerPick();
-    setTyped(typed.slice(0, -1));
-  }
-  // Check: count the right digits from the start; show the first wrong one.
-  function check() {
-    if (wrongAt !== null || !typed) return;
-    const i = [...typed].findIndex((d, k) => d !== PI[k]);
-    if (i < 0) {
-      playStickerStick();
-      speak(`All right! You got ${typed.length} digits!`);
-      setWrongAt(-1);
-      setTimeout(() => onOver(typed.length), 1800);
-      return;
-    }
-    playIncorrectBuzz();
-    setWrongAt(i);
-    setTyped(typed.slice(0, i) + PI[i]);
-    speak(`That one is ${PI[i]}. You got ${i} digits!`);
-    setTimeout(() => onOver(i), 2400);
-  }
-  return (
-    <div className="game game-pz pi-game">
-      <div className="pi-top">
-        <span className="pi-count">Pi test</span>
-        <span className="pi-count">
-          <b>{wrongAt === null || wrongAt === -1 ? typed.length : wrongAt}</b> digits
-        </span>
-      </div>
-      <Digits n={Math.max(5, typed.length + (wrongAt === null ? 1 : 0))} typed={typed} wrongAt={wrongAt === -1 ? null : wrongAt} />
-      <p className="pi-hint">
-        {wrongAt === null ? 'Type all you remember, then tap the green check' : wrongAt === -1 ? 'All right!' : 'The orange one was the right digit.'}
-      </p>
-      <Pad onDigit={digit} onDelete={del} onCheck={check} canDelete={typed.length > 0} canCheck={typed.length > 0} disabled={wrongAt !== null} />
     </div>
   );
 }
@@ -344,7 +307,7 @@ export default function PiMemory({ onEnd, playerId = 'guest' }) {
   const [view, setView] = useState(() => (readBest(playerId).seen ? 'home' : 'intro'));
   const [run, setRun] = useState(0);
   const [last, setLast] = useState(null);
-  const top = Math.max(rec.climb, rec.test);
+  const top = Math.max(rec.climb, rec.test || 0);
   useEffect(() => {
     if (view === 'home') speak(last ? `You remembered ${last.n} digits of pi!` : 'Pi Memory! How many digits of pi can you remember?');
   }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -367,7 +330,6 @@ export default function PiMemory({ onEnd, playerId = 'guest' }) {
       />
     );
   if (view === 'climb') return <Climb key={run} start={3} onOver={(n) => over('climb', n)} />;
-  if (view === 'test') return <Test key={run} onOver={(n) => over('test', n)} />;
   return (
     <div className="game game-pz pi-home">
       {last?.isBest && last.n > 0 && <Confetti pieces={60} />}
@@ -392,19 +354,8 @@ export default function PiMemory({ onEnd, playerId = 'guest' }) {
           setView('climb');
         }}
       >
-        Pi Climb
-        <small>Watch, then remember one more each time</small>
-      </button>
-      <button
-        type="button"
-        className="mi-sail pi-go pi-go-test"
-        onClick={() => {
-          setRun((r) => r + 1);
-          setView('test');
-        }}
-      >
-        Pi Test
-        <small>Type as far as you can, from memory</small>
+        Play Pi Climb
+        <small>Look, remember, type. One more digit each time!</small>
       </button>
       <div className="dm-actions">
         <button type="button" className="bakery-btn" onClick={() => setView('intro')}>
