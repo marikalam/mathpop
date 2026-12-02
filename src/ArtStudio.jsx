@@ -4,7 +4,9 @@ import { setBackHandler } from './backButton.js';
 
 // Art Studio: a drawing app for little kids. Pens (3 sizes), a rainbow
 // pen, an eraser, a paint bucket that fills a closed space, and shape
-// stamps; mirror drawing (2 sides or 4: symmetry); undo and start over.
+// stamps (each says its sides, and stamping counts out loud); mirror
+// drawing (2 sides or 4: symmetry); grid paper; math challenges for the
+// grade ("Stamp 3 groups of 2 stars", then Check); undo and start over.
 // Every tool says its name when tapped (for kids who can't read yet). The
 // drawing in progress saves itself; Save puts it in the player's gallery
 // (on this device), where it can be opened again or deleted.
@@ -22,7 +24,60 @@ const TOOLS = [
   ['stamp', 'Stamps. Tap to stamp a shape'],
   ['eraser', 'Eraser'],
 ];
-const STAMPS = ['circle', 'square', 'triangle', 'star', 'heart'];
+const STAMPS = ['circle', 'triangle', 'square', 'pentagon', 'hexagon', 'star', 'heart'];
+// What each stamp teaches when it's picked.
+const STAMP_SAY = {
+  circle: 'Circle! Round all the way, with no corners.',
+  triangle: 'Triangle! 3 sides and 3 corners.',
+  square: 'Square! 4 sides, all the same length, and 4 corners.',
+  pentagon: 'Pentagon! 5 sides and 5 corners.',
+  hexagon: 'Hexagon! 6 sides, like a honeycomb.',
+  star: 'Star! 5 points.',
+  heart: 'Heart!',
+};
+const PLURAL = { circle: 'circles', triangle: 'triangles', square: 'squares', pentagon: 'pentagons', hexagon: 'hexagons', star: 'stars', heart: 'hearts' };
+const SIDES = { triangle: 3, square: 4, pentagon: 5, hexagon: 6 };
+const N = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pickOne = (list) => list[Math.floor(Math.random() * list.length)];
+// A math art challenge for the grade: what to stamp, and how many.
+// { kind, target, text (shown), say (spoken), why (said when it's right) }
+function makeChallenge(grade) {
+  const g = grade === 't' || grade === 'p' ? 0 : grade === 'k' ? 1 : Number(grade) + 1 || 2;
+  const kind = pickOne(['circle', 'star', 'heart', 'triangle', 'square']);
+  const many = PLURAL[kind];
+  const r = Math.random();
+  if (r < 0.2 && g >= 1) {
+    const shape = pickOne(['triangle', 'square', 'pentagon', 'hexagon']);
+    const n = g >= 2 ? N(2, 3) : 1;
+    const ask = `${n === 1 ? 'a shape' : `${n} shapes`} with ${SIDES[shape]} sides`;
+    return { kind: shape, target: n, text: `Stamp ${ask}`, say: `Stamp ${ask}.`, why: `Yes! ${n === 1 ? `A ${shape}` : `${n} ${PLURAL[shape]}`}. ${n === 1 ? 'It has' : 'Each one has'} ${SIDES[shape]} sides!` };
+  }
+  if (g === 0) {
+    const n = N(2, 6);
+    return { kind, target: n, text: `Stamp ${n} ${many}`, say: `Stamp ${n} ${many}.`, why: `Yes! ${n} ${many}!` };
+  }
+  if (g === 1) {
+    const n = N(3, 10);
+    return { kind, target: n, text: `Stamp ${n} ${many}`, say: `Stamp ${n} ${many}. Count them as you go!`, why: `Yes! ${n} ${many}!` };
+  }
+  if (g === 2 || (g >= 3 && r < 0.45)) {
+    if (r < 0.7) {
+      const a = N(2, 7);
+      const b = N(2, 9 - Math.min(a, 6));
+      return { kind, target: a + b, text: `Stamp ${a} + ${b} ${many}`, say: `Stamp ${a} plus ${b} ${many}.`, why: `Yes! ${a} plus ${b} is ${a + b}!` };
+    }
+    const a = N(6, 12);
+    const b = N(1, a - 2);
+    return { kind, target: a - b, text: `Stamp ${a} − ${b} ${many}`, say: `Stamp ${a} take away ${b} ${many}.`, why: `Yes! ${a} take away ${b} is ${a - b}!` };
+  }
+  if (g === 3 || r < 0.75) {
+    const groups = N(2, g >= 4 ? 5 : 4);
+    const each = N(2, g >= 4 ? 5 : 3);
+    return { kind, target: groups * each, text: `Stamp ${groups} groups of ${each} ${many}`, say: `Stamp ${groups} groups of ${each} ${many}.`, why: `Yes! ${groups} groups of ${each} is ${groups * each}. ${groups} times ${each} is ${groups * each}!` };
+  }
+  const total = pickOne([8, 10, 12, 14, 16]);
+  return { kind, target: total / 2, text: `Stamp half of ${total} ${many}`, say: `Stamp half of ${total} ${many}.`, why: `Yes! Half of ${total} is ${total / 2}!` };
+}
 const MIRRORS = [
   [1, 'Mirror off'],
   [2, 'Mirror! Draw on one side and it copies to the other side. That is called symmetry!'],
@@ -123,6 +178,13 @@ function stampPath(ctx, kind, x, y, s) {
     ctx.lineTo(x + s * 1.1, y + s * 0.8);
     ctx.lineTo(x - s * 1.1, y + s * 0.8);
     ctx.closePath();
+  } else if (kind === 'pentagon' || kind === 'hexagon') {
+    const n = kind === 'pentagon' ? 5 : 6;
+    for (let k = 0; k < n; k++) {
+      const a = -Math.PI / 2 + (k * 2 * Math.PI) / n;
+      ctx[k ? 'lineTo' : 'moveTo'](x + s * 1.1 * Math.cos(a), y + s * 1.1 * Math.sin(a));
+    }
+    ctx.closePath();
   } else if (kind === 'star') {
     for (let k = 0; k < 10; k++) {
       const a = -Math.PI / 2 + (k * Math.PI) / 5;
@@ -185,6 +247,17 @@ function StampIcon({ kind, color }) {
       {kind === 'square' && <rect x="4" y="4" width="20" height="20" fill={color} />}
       {kind === 'triangle' && <path d="M14 3l11 19H3z" fill={color} />}
       {kind === 'star' && <path d="M14 2l3.3 7 7.6.9-5.6 5.2 1.5 7.6L14 19l-6.8 3.7 1.5-7.6-5.6-5.2 7.6-.9z" fill={color} />}
+      {(kind === 'pentagon' || kind === 'hexagon') && (
+        <path
+          d={
+            Array.from({ length: kind === 'pentagon' ? 5 : 6 }, (_, k) => {
+              const a = -Math.PI / 2 + (k * 2 * Math.PI) / (kind === 'pentagon' ? 5 : 6);
+              return `${k ? 'L' : 'M'}${(14 + 11 * Math.cos(a)).toFixed(1)} ${(14 + 11 * Math.sin(a)).toFixed(1)}`;
+            }).join(' ') + 'z'
+          }
+          fill={color}
+        />
+      )}
       {kind === 'heart' && <path d="M14 24C4 17 2 11 6 6.5c3-3 6.5-1.5 8 1.5 1.5-3 5-4.5 8-1.5 4 4.5 2 10.5-8 17.5z" fill={color} />}
     </svg>
   );
@@ -228,7 +301,7 @@ function usePaperWidth(wrapRef, toolsRef) {
   return w;
 }
 
-export default function ArtStudio({ playerId = 'guest' }) {
+export default function ArtStudio({ playerId = 'guest', grade = '1' }) {
   const wrapRef = useRef(null);
   const toolsRef = useRef(null);
   const paperW = usePaperWidth(wrapRef, toolsRef);
@@ -245,6 +318,15 @@ export default function ArtStudio({ playerId = 'guest' }) {
   const [toast, setToast] = useState(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const stroke = useRef(null);
+  // How many of each stamp are on the page (for counting and challenges).
+  const [counts, setCountsState] = useState({});
+  const countsRef = useRef({});
+  const setCounts = (c) => {
+    countsRef.current = c;
+    setCountsState(c);
+  };
+  const [grid, setGrid] = useState(false);
+  const [challenge, setChallenge] = useState(null); // { ...makeChallenge(), from: count at the start, done }
   const hue = useRef(0);
 
   // Set up the canvas (white, or the drawing in progress).
@@ -277,7 +359,7 @@ export default function ArtStudio({ playerId = 'guest' }) {
   }
   function snapshot() {
     const ctx = ctxRef.current;
-    setUndo((u) => [...u.slice(-9), ctx.getImageData(0, 0, W, H)]);
+    setUndo((u) => [...u.slice(-9), { img: ctx.getImageData(0, 0, W, H), counts: countsRef.current }]);
   }
   function autosave() {
     const art = readArt(playerId);
@@ -309,10 +391,15 @@ export default function ArtStudio({ playerId = 'guest' }) {
     if (tool === 'stamp') {
       playStickerPick();
       ctx.fillStyle = color;
-      for (const [px, py] of copies(x, y)) {
+      const pts = copies(x, y);
+      for (const [px, py] of pts) {
         stampPath(ctx, stamp, px, py, size * 3 + 18);
         ctx.fill();
       }
+      // Count out loud: "3 stars!"
+      const n = (countsRef.current[stamp] || 0) + pts.length;
+      setCounts({ ...countsRef.current, [stamp]: n });
+      speak(n === 1 ? `1 ${stamp}` : `${n} ${PLURAL[stamp]}`);
       autosave();
       return;
     }
@@ -351,7 +438,8 @@ export default function ArtStudio({ playerId = 'guest' }) {
   function doUndo() {
     if (!undo.length) return;
     playStickerPick();
-    ctxRef.current.putImageData(undo[undo.length - 1], 0, 0);
+    ctxRef.current.putImageData(undo[undo.length - 1].img, 0, 0);
+    setCounts(undo[undo.length - 1].counts);
     setUndo(undo.slice(0, -1));
     autosave();
     speak('Undo');
@@ -361,9 +449,32 @@ export default function ArtStudio({ playerId = 'guest' }) {
     const ctx = ctxRef.current;
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, W, H);
+    setCounts({});
+    if (challenge) setChallenge({ ...challenge, from: 0 });
     autosave();
     setConfirmClear(false);
     speak('A fresh page!');
+  }
+  // Math challenges: stamp the right number of shapes, then Check.
+  function newChallenge() {
+    const c = makeChallenge(grade);
+    playStickerPick();
+    setChallenge({ ...c, from: countsRef.current[c.kind] || 0 });
+    setTool('stamp');
+    setStamp(c.kind);
+    speak(c.say);
+  }
+  const have = challenge ? Math.max(0, (counts[challenge.kind] || 0) - challenge.from) : 0;
+  function check() {
+    if (!challenge) return;
+    if (have === challenge.target) {
+      playStickerStick();
+      flash('Math star!');
+      speak(challenge.why);
+      setChallenge({ ...challenge, done: true });
+    } else if (have < challenge.target) {
+      speak(`You have ${have}. You need ${challenge.target}. ${challenge.target - have} more!`);
+    } else speak(`You have ${have}. That is ${have - challenge.target} too many. Tap undo!`);
   }
   function save() {
     const url = canvasRef.current.toDataURL('image/jpeg', 0.75);
@@ -404,6 +515,26 @@ export default function ArtStudio({ playerId = 'guest' }) {
 
   return (
     <div className="game game-pz art-studio">
+      {challenge && (
+        <div className={`art-challenge${challenge.done ? ' art-challenge-done' : ''}`}>
+          <button type="button" className="art-ch-text" onClick={() => speak(challenge.say)}>
+            <b>{challenge.done ? `★ ${challenge.text}` : challenge.text}</b>
+            <small>{challenge.done ? 'You did it!' : `${have} so far`}</small>
+          </button>
+          {challenge.done ? (
+            <button type="button" className="art-ch-btn" onClick={newChallenge}>
+              Next
+            </button>
+          ) : (
+            <button type="button" className="art-ch-btn" onClick={check}>
+              Check
+            </button>
+          )}
+          <button type="button" className="art-ch-x" aria-label="Stop the challenge" onClick={() => setChallenge(null)}>
+            ×
+          </button>
+        </div>
+      )}
       <div className="art-canvas-wrap" ref={wrapRef} style={paperW ? { maxWidth: `min(100%, ${paperW}px)` } : undefined}>
         <canvas
           ref={canvasRef}
@@ -417,6 +548,7 @@ export default function ArtStudio({ playerId = 'guest' }) {
           onPointerLeave={up}
           aria-label="Drawing paper"
         />
+        {grid && <span className="art-grid-paper" aria-hidden="true" />}
         {mirror >= 2 && <span className="art-guide art-guide-v" aria-hidden="true" />}
         {mirror === 4 && <span className="art-guide art-guide-h" aria-hidden="true" />}
         {toast && <span className="art-toast">{toast}</span>}
@@ -439,11 +571,20 @@ export default function ArtStudio({ playerId = 'guest' }) {
         >
           <MirrorIcon n={mirror} />
         </button>
+        <button type="button" className={`art-btn${grid ? ' art-on' : ''}`} aria-label="Grid paper" onClick={() => pick(() => setGrid(!grid), grid ? 'Grid off' : 'Grid paper! Draw shapes on the squares, and count them.')}>
+          <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2" fill="#fff" stroke="#173a66" strokeWidth="1.6" />
+            <path d="M9 3v18M15 3v18M3 9h18M3 15h18" stroke="#60a5fa" strokeWidth="1.4" />
+          </svg>
+        </button>
+        <button type="button" className={`art-btn art-math${challenge ? ' art-on' : ''}`} aria-label="Math challenge" onClick={newChallenge}>
+          <b>1+2</b>
+        </button>
       </div>
       {tool === 'stamp' ? (
         <div className="art-row" role="group" aria-label="Stamps">
           {STAMPS.map((k) => (
-            <button key={k} type="button" className={`art-btn art-small${stamp === k ? ' art-on' : ''}`} aria-label={k} onClick={() => pick(() => setStamp(k), k)}>
+            <button key={k} type="button" className={`art-btn art-small${stamp === k ? ' art-on' : ''}`} aria-label={k} onClick={() => pick(() => setStamp(k), STAMP_SAY[k])}>
               <StampIcon kind={k} color={color} />
             </button>
           ))}
