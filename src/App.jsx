@@ -57,7 +57,6 @@ import {
 import { listenForAppLinks } from './appLink.js';
 import { statAppOpened, statRoundDone } from './stats.js';
 import StatsScreen from './StatsScreen.jsx';
-import AboutPage from './AboutPage.jsx';
 import PitchPopStats from './other/PitchPopStats.jsx';
 import { StockChart } from './StockTicker.jsx';
 import PinchZoom from './PinchZoom.jsx';
@@ -2165,10 +2164,6 @@ export default function App() {
             })()}
 
 
-            {/* Who made MathPop, and why. */}
-            <button type="button" className="about-link" onClick={() => setView('about')}>
-              About MathPop: why I made it
-            </button>
             {!IS_NATIVE && (
               <a className="all-apps-link" href="https://marikalam.github.io/apps/">
                 ← More apps
@@ -2177,14 +2172,6 @@ export default function App() {
           </>
         )}
 
-
-        {view === 'about' && (
-          <>
-            <AppHeader level={level} players={headerPlayers} showBack onBack={goHome} />
-            <h2 className="screen-title">About MathPop</h2>
-            <AboutPage onDone={goHome} />
-          </>
-        )}
 
         {view === 'guide' && (
           <>
@@ -2657,14 +2644,6 @@ export default function App() {
                       : plusStatus.why === 'trial'
                         ? `Free trial: ${trialDaysLeft(plusStatus)} ${trialDaysLeft(plusStatus) === 1 ? 'day' : 'days'} left. Subscribe to keep it.`
                         : 'Unlock all of MathPop: as many rounds as they like, every day.'}
-              </span>
-            </button>
-            <button className="rate-row" onClick={() => setView('about')}>
-              <span className="rate-row-stars" aria-hidden="true">
-                <Icon name="heart" />
-              </span>
-              <span>
-                <strong>About MathPop</strong>Why I made it: a parent of 3 and a software engineer.
               </span>
             </button>
             <button className="rate-row" onClick={rateApp}>
