@@ -3,6 +3,9 @@
 // and taking away: dots in ten frames; times: groups; dividing: sharing into
 // groups; bigger numbers: base-ten blocks (hundreds, tens, ones).
 
+import { useState } from 'react';
+import { playStickerPick, speak } from './sound.js';
+
 const num = (s) => Number(String(s).replace(/,/g, ''));
 
 // What the question is: { kind, a, b, c }.
@@ -22,24 +25,77 @@ export function parseQ(text) {
 // Whether a question has picture help.
 export const hasHelp = (text) => Boolean(parseQ(text));
 
-// Dots in ten frames (2 rows of 5). `marks`: one per dot: 'a', 'b', 'x' (crossed out), 'o' (empty).
-function TenFrames({ marks }) {
+// Think in groups, by hand: the first number is already in the ten frames;
+// the child taps to draw in the second (adding), taps dots to cross them out
+// (taking away), or fills up to the total (missing number). Pip counts each
+// tap; when it's done, the child counts the whole group. The answer is
+// never shown.
+function BuildFrames({ kind, a, b, c }) {
+  const total = kind === 'add' ? a + b : kind === 'sub' ? a : c;
+  const cells = Math.ceil(Math.max(total, 1) / 10) * 10;
+  const goal = kind === 'missing' ? c - a : b;
+  const [n, setN] = useState(0); // taps so far
+  const done = n >= goal;
+  function tap(i) {
+    if (kind === 'sub' ? i >= a : i < a) return; // only the cells that are in play
+    if (done) {
+      speak(kind === 'sub' ? 'All taken away! How many are left?' : 'All done! Now count them all.');
+      return;
+    }
+    playStickerPick();
+    const next = n + 1;
+    setN(next);
+    if (next < goal) speak(String(next));
+    else if (kind === 'add') speak(`${next}! That's ${b} more. Now count them all!`);
+    else if (kind === 'sub') speak(`${next}! You took away ${b}. How many are left?`);
+    else speak(`${next}! Now it makes ${c}. How many did you add?`);
+  }
+  // What each cell shows: the first number, the taps, crossed out, or empty.
+  const mark = (i) => {
+    if (kind === 'sub') return i >= a ? null : i >= a - n ? 'x' : 'a';
+    if (i < a) return 'a';
+    return i < a + n ? 'b' : kind === 'missing' && i < c ? 'o' : null;
+  };
   const frames = [];
-  for (let i = 0; i < marks.length; i += 10) frames.push(marks.slice(i, i + 10));
+  for (let f = 0; f < cells; f += 10) frames.push(f);
   return (
-    <div className="sh-frames">
-      {frames.map((f, k) => (
-        <div key={k} className="sh-frame">
-          {Array.from({ length: 10 }, (_, j) => (
-            <span key={j} className="sh-cell">
-              {f[j] && <i className={`sh-dot sh-${f[j]}`} />}
-            </span>
-          ))}
-        </div>
-      ))}
+    <div className="sh-build">
+      <div className="sh-frames">
+        {frames.map((f) => (
+          <div key={f} className="sh-frame">
+            {Array.from({ length: 10 }, (_, j) => {
+              const i = f + j;
+              const m = mark(i);
+              const live = kind === 'sub' ? i < a : i >= a && (kind === 'add' || i < c);
+              return (
+                <button key={j} type="button" className={`sh-cell${live && !done ? ' sh-live' : ''}`} onClick={() => tap(i)} aria-label={m ? 'dot' : 'empty'}>
+                  {m && <i className={`sh-dot sh-${m}`} />}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      <b className="sh-build-eq">
+        {kind === 'add' ? `${a} + ${b}` : kind === 'sub' ? `${a} − ${b}` : `${a} + ? = ${c}`}
+      </b>
+      <small className="sh-build-how">
+        {done
+          ? kind === 'sub'
+            ? 'Now count the dots that are left!'
+            : kind === 'add'
+              ? 'Now count them all!'
+              : 'Count the orange dots you added!'
+          : kind === 'sub'
+            ? `Tap ${b} dots to take them away (${n} of ${b})`
+            : kind === 'add'
+              ? `Tap the empty boxes to add ${b} dots (${n} of ${b})`
+              : `Tap the empty boxes until it makes ${c} (${n} added)`}
+      </small>
     </div>
   );
 }
+
 // Groups: `groups` boxes of `each` dots.
 function Groups({ groups, each, empty = false }) {
   return (
@@ -102,11 +158,11 @@ export function helpFor(text) {
   if (kind === 'next') return { say: `Count up: ${a}, then what comes next?`, pic: <Strip cells={[a - 1 >= 0 ? a - 1 : '', a, '?']} /> };
   if (kind === 'before') return { say: `Count back: what comes just before ${a}?`, pic: <Strip cells={['?', a, a + 1]} /> };
   if (kind === 'missing' && c <= 20)
-    return { say: `${a} dots are filled. How many empty spots make ${c}? Count the empty ones.`, pic: <TenFrames marks={[...Array(a).fill('a'), ...Array(c - a).fill('o')]} /> };
+    return { say: `${a} is in the frame. Tap the empty boxes to fill it up to ${c}. How many did you add?`, pic: <BuildFrames kind="missing" a={a} c={c} /> };
   if (kind === 'add' && a + b <= 20)
-    return { say: `${a} blue dots and ${b} orange dots. Count them all! Tip: fill up the ten first.`, pic: <TenFrames marks={[...Array(a).fill('a'), ...Array(b).fill('b')]} /> };
+    return { say: `${a} is in the frame. Think in groups: tap the empty boxes to add ${b} more. Fill up the ten first!`, pic: <BuildFrames kind="add" a={a} b={b} /> };
   if (kind === 'sub' && a <= 20)
-    return { say: `Start with ${a}. Take away ${b}: they are crossed out. How many are left?`, pic: <TenFrames marks={[...Array(a - b).fill('a'), ...Array(b).fill('x')]} /> };
+    return { say: `Start with ${a}. Tap ${b} dots to take them away. How many are left?`, pic: <BuildFrames kind="sub" a={a} b={b} /> };
   if (kind === 'add' && a + b <= 999)
     return {
       say: `Put the blocks together. Add the ${a + b >= 100 ? 'hundreds, then the ' : ''}tens, then the ones. Ten ones make a new ten!`,
