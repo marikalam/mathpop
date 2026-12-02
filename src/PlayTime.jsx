@@ -57,7 +57,7 @@ export function PlayTimeCard({ players, gated, onAdd, onTimer }) {
 // Shown when time is up: the session timer (with the grown-up's message,
 // until a grown-up starts another timer) or today's limit (until tomorrow,
 // or a grown-up adds 15 minutes).
-export function TimesUp({ name, ja, onAdd, onTimer, onSheet }) {
+export function TimesUp({ name, ja, onAdd, onTimer, onSheet, onHome }) {
   const s = session();
   const timer = s.on && sessionLeft() <= 0;
   const earn = timer && earning() && onSheet;
@@ -84,6 +84,11 @@ export function TimesUp({ name, ja, onAdd, onTimer, onSheet }) {
             <button type="button" className="mi-sail pt-go pt-earn" onClick={onSheet}>
               Do a math sheet
             </button>
+            {onHome && (
+              <button type="button" className="hm-skip" onClick={onHome}>
+                Go to the main page
+              </button>
+            )}
           </>
         ) : (
           <>
@@ -98,6 +103,11 @@ export function TimesUp({ name, ja, onAdd, onTimer, onSheet }) {
         <button type="button" className="pt-grown" onClick={timer ? onTimer : onAdd}>
           {timer ? 'Grown-up: start another timer' : ja ? 'おとなの かた: 15ふん ふやす' : 'Grown-up: add 15 minutes'}
         </button>
+        {onHome && (
+          <button type="button" className="hm-skip" onClick={onHome}>
+            {ja ? 'ホームへ' : 'Go to the main page'}
+          </button>
+        )}
           </>
         )}
       </div>

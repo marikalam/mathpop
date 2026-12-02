@@ -805,7 +805,17 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeLeft]);
   // An earn timer's sheet: the sheet stays open while time is up.
-  const timeUp = timeLeft <= 0 && !(view === 'daily' && earning() && dailyLeft(currentProfile.id) > 0) && (view !== 'game' || gameEndAt > (timeZeroAt || Infinity) || Date.now() - (timeZeroAt || Date.now()) > 180000);
+  // "Go to the main page" on the time's-up card: the main page, settings and
+  // the sheets stay open; games and rounds show the card again.
+  const [upHome, setUpHome] = useState(false);
+  useEffect(() => {
+    if (timeLeft > 0 && upHome) setUpHome(false);
+  }, [timeLeft, upHome]);
+  const playView = ['game', 'games', 'madminute', 'question', 'feedback', 'complete', 'review'].includes(view);
+  const sheetOpen = view === 'daily' && earning() && dailyLeft(currentProfile.id) > 0;
+  const timeUp = upHome
+    ? timeLeft <= 0 && playView
+    : timeLeft <= 0 && !sheetOpen && (view !== 'game' || gameEndAt > (timeZeroAt || Infinity) || Date.now() - (timeZeroAt || Date.now()) > 180000);
   // Timer and play-time controls open straight away (no grown-up check);
   // the check stays only for buying, sharing and links (Apple requires it).
   const addTime = (id) => addMinutes(id, 15);
@@ -1963,6 +1973,13 @@ export default function App() {
             </section>
 
             {/* Daily Math (DailyMath.jsx): 3 short sheets a day on a mastery ladder. */}
+            {/* Time's up (after "Go to the main page"): games wait for a sheet. */}
+            {timeLeft <= 0 && upHome && (
+              <div className="pt-home-note">
+                <b>{earning() ? 'Math sheet time!' : "Game time's up"}</b>
+                <span>{earning() ? `Do a math sheet to play ${session().earnMinutes || session().minutes} more minutes.` : 'Games are closed for now.'}</span>
+              </div>
+            )}
             <DailyHomeCard
               playerId={currentProfile.id}
               grade={gradeInfo(level).id}
@@ -3309,7 +3326,19 @@ export default function App() {
       <EmailHandoff />
       {timeWarn && <div className="pt-warn">{langFor(currentProfile.id) === 'ja' ? 'あと 2ふん' : '2 minutes left'}</div>}
       {earnedNote > 0 && <div className="pt-warn pt-earned">You earned {earnedNote} more minutes of games!</div>}
-      {timeUp && <TimesUp name={currentProfile.name} ja={langFor(currentProfile.id) === 'ja'} onAdd={() => addTime(currentProfile.id)} onTimer={openTimer} onSheet={startSheet} />}
+      {timeUp && (
+        <TimesUp
+          name={currentProfile.name}
+          ja={langFor(currentProfile.id) === 'ja'}
+          onAdd={() => addTime(currentProfile.id)}
+          onTimer={openTimer}
+          onSheet={startSheet}
+          onHome={() => {
+            setUpHome(true);
+            goHome();
+          }}
+        />
+      )}
       {timerSheet && <TimerSheet players={profiles} current={currentProfile.id} onPick={changeProfile} onClose={() => setTimerSheet(false)} />}
       {gate && (
         <ParentGate

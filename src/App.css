@@ -17083,3 +17083,16 @@ button.sh-cell {
   margin-top: 1px;
   color: #3b6fef;
 }
+.pt-home-note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: #fef3c7;
+  color: #92400e;
+  font: 500 15px 'IBM Plex Sans', system-ui, sans-serif;
+}
+.pt-home-note b {
+  font: 700 17px 'Fredoka', ui-rounded, system-ui, sans-serif;
+}
