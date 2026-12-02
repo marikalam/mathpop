@@ -5,7 +5,8 @@ import WritePad from './WritePad.jsx';
 import { NumPad } from './gameKit.jsx';
 import { nearMisses } from './ops.js';
 import { playCorrectChime, playIncorrectBuzz, playStickerPick, playStickerStick, speak } from './sound.js';
-import { LEVELS, MUL_COUNT, SHEETS_A_DAY, STEPS, clock, dailyFor, finishSheet, goalSeconds, levelOf, makeSheet, mulMixing, mulStepOf, setMulOn, setStep, stepName } from './dailyMath.js';
+import { LEVELS, MUL_COUNT, SHEETS_A_DAY, STEPS, clock, dailyFor, finishSheet, goalSeconds, levelOf, makeSheet, helpOn, mulMixing, mulStepOf, setHelpOn, setMulOn, setStep, stepName } from './dailyMath.js';
+import { helpFor } from './SheetHelp.jsx';
 
 // Daily Math (dailyMath.js): the sheet, the home page card and the
 // grown-ups' card.
@@ -83,6 +84,9 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
   const q = phase === 'fix' ? missed[fixAt] : qs[i];
   const pickMode = answerMode === 'choice' || isDots(q?.text || '');
   const [choices, setChoices] = useState([]);
+  // Picture help (the Help button): the question drawn to count.
+  const [helpOpen, setHelpOpen] = useState(false);
+  const help = q && helpOn(d) ? helpFor(q.text) : null;
   // What the voice says before the next question: the answer just picked
   // and whether it was right ("7. Right!"), so a new question's speech
   // doesn't cut it off.
@@ -101,6 +105,7 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
   useEffect(() => {
     if (!q) return;
     setChoices([q.answer, ...nearMisses(q.answer, 3)].sort(() => Math.random() - 0.5));
+    setHelpOpen(false);
     // Every question is read out (after what was said about the last answer).
     speak(`${lead()}${sayQ(q)}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -279,6 +284,27 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
       <button type="button" className={`dm-q${isDots(q.text) ? ' dm-q-dots' : ''}`} onClick={() => speak(sayQ(q))}>
         {show || (isDots(q.text) ? q.text : showQ(q))}
       </button>
+      {help && !show && (
+        <button
+          type="button"
+          className={`dm-help${helpOpen ? ' dm-help-on' : ''}`}
+          onClick={() => {
+            if (!helpOpen) speak(help.say);
+            setHelpOpen(!helpOpen);
+          }}
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" fill="#fde047" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+          </svg>
+          {helpOpen ? 'Hide help' : 'Help: show me a picture'}
+        </button>
+      )}
+      {help && helpOpen && !show && (
+        <button type="button" className="dm-help-pic" onClick={() => speak(help.say)} aria-label={help.say}>
+          {help.pic}
+          <small>{help.say}</small>
+        </button>
+      )}
       {tries > 0 && !show && phase === 'go' && <p className="dm-note">Not quite. Try again!</p>}
       {pickMode ? (
         <div className="mi-choices">
@@ -355,6 +381,22 @@ export function DailyParentCard({ players, gated }) {
                 </div>
               </div>
             )}
+            <div className="dm-mul">
+              <span>
+                Picture help in sheets
+                <small>{helpOn(d) ? 'A Help button draws each question to count' : 'No Help button'}</small>
+              </span>
+              <div className="pt-opts" role="group" aria-label={`Picture help for ${p.name}`}>
+                {[
+                  [true, 'On'],
+                  [false, 'Off'],
+                ].map(([on, label]) => (
+                  <button key={label} type="button" className={`pt-opt${helpOn(d) === on ? ' pt-on' : ''}`} aria-pressed={helpOn(d) === on} onClick={() => gated(() => setHelpOn(p.id, p.grade, on))}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <label className="dm-move">
               <span>Move to step</span>
               <select
