@@ -16462,3 +16462,26 @@ body {
 .pi-game .pi-hint {
   font-size: 18px;
 }
+
+/* Daily Math: times tables in every sheet (grown-ups' card). */
+.dm-mul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+.dm-mul > span {
+  display: flex;
+  flex-direction: column;
+  font: 700 14px 'IBM Plex Sans', system-ui, sans-serif;
+  color: #173a66;
+}
+.dm-mul small {
+  font-weight: 500;
+  color: #64748b;
+}
+.dm-mul-up {
+  color: #7c3aed;
+  font-weight: 700;
+}

@@ -115,6 +115,21 @@ export const levelOf = (step) => {
 // from steps already mastered (from the step before, once past step 5).
 export const SHEET_SIZE = 20;
 const REVIEW = 2;
+// Times tables in every sheet (a grown-up turns it on for a player who
+// isn't at the times tables yet): 5 of the 20 questions come from the
+// player's own times-table step, which moves up after 2 sheets in a row
+// with all of them right. It stops once the player's own step reaches the
+// times tables.
+export const MUL_FIRST = STEPS.findIndex((x) => x[0] === 'Times 2 and 10');
+export const MUL_LAST = STEPS.findIndex((x) => x[0] === 'All the times tables');
+export const MUL_COUNT = 5;
+export const mulMixing = (d) => !!d.mulOn && d.step < MUL_FIRST;
+export const mulStepOf = (d) => Math.min(MUL_LAST, Math.max(MUL_FIRST, d.mulStep ?? MUL_FIRST));
+export function setMulOn(id, grade, on) {
+  const all = readAll();
+  all[id] = { ...dailyFor(id, grade), mulOn: on };
+  writeAll(all);
+}
 export const stepName = (i) => STEPS[Math.min(i, STEPS.length - 1)][0];
 // Where each grade starts: a little below their grade, so the first sheets
 // feel easy.
@@ -152,7 +167,7 @@ export function setStep(id, grade, step) {
   all[id] = { ...dailyFor(id, grade), step: Math.max(0, Math.min(STEPS.length - 1, step)), passes: 0, rough: 0 };
   writeAll(all);
 }
-export function makeSheet(step) {
+export function makeSheet(step, mulStep = null) {
   const [, make] = STEPS[step];
   const review = step >= 5 ? REVIEW : 0;
   const out = [];
@@ -180,6 +195,19 @@ export function makeSheet(step) {
     }
   }
   while (out.length < SHEET_SIZE) out.push(make());
+  // Times tables mixed in: spread through the sheet, in place of step questions.
+  if (mulStep !== null) {
+    const spots = [3, 7, 11, 15, 18].slice(0, MUL_COUNT);
+    for (const at of spots) {
+      for (let t = 0; t < 40; t++) {
+        const q = STEPS[mulStep][1]();
+        if (!out.some((x) => x.text === q.text)) {
+          out[at] = { ...q, mul: true };
+          break;
+        }
+      }
+    }
+  }
   return out;
 }
 export const goalSeconds = (step) => STEPS[step][2] * SHEET_SIZE;
@@ -188,7 +216,7 @@ export const goalSeconds = (step) => STEPS[step][2] * SHEET_SIZE;
 // newLevel when a step up starts a new level): 'up' (mastered: next step), 'great' (one more great sheet to move up),
 // 'slow' (right, but over the goal time), 'again' (practice this step
 // again) or 'down' (back one step).
-export function finishSheet(id, grade, { right, of, secs }) {
+export function finishSheet(id, grade, { right, of, secs, mulRight = 0, mulOf = 0 }) {
   const all = readAll();
   const d = dailyFor(id, grade);
   const goal = goalSeconds(d.step);
@@ -219,8 +247,22 @@ export function finishSheet(id, grade, { right, of, secs }) {
     result = accurate ? 'slow' : 'again';
   }
   const log = [...d.log, { day: today(), step: d.step, right, of, secs, goal }].slice(-30);
-  all[id] = { step, passes, rough, day: today(), done: d.done + 1, log };
+  // The times-table track: all right twice in a row moves it up.
+  let { mulStep, mulPasses = 0 } = d;
+  let mulUp = false;
+  if (mulOf > 0) {
+    mulStep = mulStepOf(d);
+    if (mulRight === mulOf) {
+      mulPasses += 1;
+      if (mulPasses >= 2 && mulStep < MUL_LAST) {
+        mulStep += 1;
+        mulPasses = 0;
+        mulUp = true;
+      }
+    } else mulPasses = 0;
+  }
+  all[id] = { ...d, step, passes, rough, day: today(), done: d.done + 1, log, mulStep, mulPasses };
   writeAll(all);
-  return { result, step, goal, newLevel: result === 'up' && levelOf(step).first === step };
+  return { result, step, goal, newLevel: result === 'up' && levelOf(step).first === step, mulUp, mulStep };
 }
 export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
