@@ -130,6 +130,13 @@ export function setMulOn(id, grade, on) {
   all[id] = { ...dailyFor(id, grade), mulOn: on };
   writeAll(all);
 }
+// Picture help in sheets (the Help button): on unless a grown-up turns it off.
+export const helpOn = (d) => d.help !== false;
+export function setHelpOn(id, grade, on) {
+  const all = readAll();
+  all[id] = { ...dailyFor(id, grade), help: on };
+  writeAll(all);
+}
 export const stepName = (i) => STEPS[Math.min(i, STEPS.length - 1)][0];
 // Where each grade starts: a little below their grade, so the first sheets
 // feel easy.
