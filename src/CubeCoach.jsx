@@ -31,12 +31,17 @@ const TWIST = "R' D' R D R' D' R D U R' D' R D R' D' R D R' D' R D R' D' R D U'"
 // up), play (turns to show), focus, view ('top' or 'bottom') }.
 export const LESSONS = [
   [
-    'Meet your cube',
+    'Start here: what is a cube?',
     '#3b82f6',
     [
-      { say: 'This is your cube! It has six sides. Each side has its own color: white, yellow, red, orange, blue and green. Tap the green button to rotate it.', play: 'y y y y' },
-      { say: 'Look at the middle square on each side. The middle squares never move! They tell you what color that side will be.', play: "x2 x2" },
-      { say: 'White is always across from yellow. Our goal: make every side all one color. Let’s learn how, one little step at a time!', start: "R U F' L D2 B2 U' R2 F" },
+      { say: 'This is a cube! It is a fun puzzle you hold in your hands. Tap the green button to spin it around.', play: 'y y y y' },
+      { say: 'A cube has six sides. Let’s count them! One, two, three, four, five, six!', play: 'y y y x x2' },
+      { say: 'Every side has its own color. White, yellow, red, orange, blue and green. Can you say them with me?', play: 'y y y y' },
+      { say: 'Uh oh! This cube is all mixed up. The colors are jumbled everywhere.', start: "R U F' L D2 B2 U' R2 F" },
+      { say: 'You can turn one side of the cube, like opening a door. Tap the green button to watch it turn!', play: 'R' },
+      { say: 'Now turn it back the other way, and it is fixed again! Twist, then twist back.', start: 'R', play: "R'" },
+      { say: 'Here is a secret: the middle square on each side never moves. It tells you the color of that side!', play: 'x2 x2' },
+      { say: 'Our goal: make every side just one color, like a rainbow box. We will learn it one tiny step at a time. You can do it!', play: 'y y y y' },
     ],
   ],
   [
@@ -134,12 +139,17 @@ export const LESSONS = [
 // lessons use too: the magic four moves, corners home, the twist.
 export const LESSONS_2 = [
   [
-    'Meet the 2\u00a0×\u00a02',
+    'Start here: what is a cube?',
     '#3b82f6',
     [
-      { say: 'This little cube is a two by two. It has only eight corners, and each corner has three colors. Tap the green button to rotate it.', play: 'y y y y' },
-      { say: 'There are no middle squares to help, so the corners tell you the colors. White is across from yellow, like on the big cube.', play: 'x2 x2' },
-      { say: 'Our goal: make every side one color. It takes just three tricks!', start: "R U F' R U' F2 R' U2" },
+      { say: 'This is a little cube! It is a fun puzzle you hold in your hands. Tap the green button to spin it around.', play: 'y y y y' },
+      { say: 'A cube has six sides. Let’s count them! One, two, three, four, five, six!', play: 'y y y x x2' },
+      { say: 'Every side has its own color. White, yellow, red, orange, blue and green. Can you say them with me?', play: 'y y y y' },
+      { say: 'Uh oh! This cube is all mixed up. The colors are jumbled everywhere.', start: "R U F' R U' F2 R' U2" },
+      { say: 'You can turn one side of the cube, like opening a door. Tap the green button to watch it turn!', play: 'R' },
+      { say: 'Now turn it back the other way, and it is fixed again! Twist, then twist back.', start: 'R', play: "R'" },
+      { say: 'This little cube has only corners. Each corner has three colors. White is always across from yellow.', play: 'x2 x2' },
+      { say: 'Our goal: make every side just one color, like a rainbow box. We will learn it one tiny step at a time. You can do it!', play: 'y y y y' },
     ],
   ],
   [

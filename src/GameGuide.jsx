@@ -60,6 +60,7 @@ const TEACHES = {
   carPark: ['', 'Logic, planning moves'],
   artStudio: ['Shapes; symmetry with the mirror', 'Symmetry, shapes and patterns'],
   piMemory: ['Circles: the way around and the way across', 'Pi, memory and number patterns'],
+  roboCode: ['Directions, counting steps, planning ahead', 'Coding: sequences, loops and debugging'],
   cubeCoach: ['Spatial sense: turning, faces and positions', 'Patterns, following steps (algorithms), persistence'],
   shipHunt: ['Position: rows and columns, reading a grid', 'Coordinates, logic and strategy'],
   lavaRun: ['Adding and taking away (× for older grades), number lines counting by 5s, 10s and 50s', 'Mental math'],

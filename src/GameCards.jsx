@@ -501,6 +501,25 @@ const ART = {
       <path d="M108.0 80.0 L122.0 72.0 L122.0 89.0 L108.0 97.0z" fill="#ff6a00" stroke="#111827" strokeWidth="2" strokeLinejoin="round" />
     </g>
   ),
+  roboCode: (
+    <g>
+      <rect x="20" y="14" width="80" height="80" rx="10" fill="#0c4a6e" />
+      {[0, 1, 2, 3].map((k) => (
+        <path key={k} d={`M${20 + (k + 1) * 16} 14 V94 M20 ${14 + (k + 1) * 16} H100`} stroke="#0369a1" strokeWidth="1.5" />
+      ))}
+      <rect x="38" y="64" width="12" height="12" rx="3" fill="#38bdf8" stroke="#e0f2fe" strokeWidth="1.5" />
+      <circle cx="42" cy="69" r="1.6" fill="#0f172a" />
+      <circle cx="47" cy="69" r="1.6" fill="#0f172a" />
+      <text x="76" y="40" fontSize="16" fill="#fde047" textAnchor="middle">★</text>
+      <path d="M50 70 H72 V42" fill="none" stroke="#fde047" strokeWidth="2.5" strokeDasharray="4 4" />
+      <rect x="108" y="22" width="30" height="20" rx="6" fill="#22c55e" />
+      <path d="M116 32 h12 m-5 -5 l5 5 l-5 5" stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="108" y="48" width="30" height="20" rx="6" fill="#f59e0b" />
+      <path d="M123 63 v-12 m-5 5 l5 -5 l5 5" stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="108" y="74" width="30" height="20" rx="6" fill="#a855f7" />
+      <text x="123" y="89" fontSize="12" fontWeight="700" fill="#fff" textAnchor="middle">×3</text>
+    </g>
+  ),
   shipHunt: (
     <g>
       <rect x="22" y="12" width="116" height="96" rx="8" fill="#1e40af" />
@@ -817,6 +836,7 @@ const INK = {
   mathIsland: '#fff',
   lavaRun: '#fff',
   shipHunt: '#fff',
+  roboCode: '#fff',
   cubeCoach: '#fff',
   piMemory: '#fff',
   artStudio: '#fff',
@@ -840,6 +860,7 @@ const BG = {
   mathIsland: '#38bdf8',
   lavaRun: '#fdba74',
   shipHunt: '#2563eb',
+  roboCode: '#0284c7',
   cubeCoach: '#374151',
   piMemory: '#6d28d9',
   artStudio: '#fb7185',
