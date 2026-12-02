@@ -813,7 +813,9 @@ export default function App() {
   }, [timeLeft, upHome]);
   const playView = ['game', 'games', 'madminute', 'question', 'feedback', 'complete', 'review'].includes(view);
   const sheetOpen = view === 'daily' && earning() && dailyLeft(currentProfile.id) > 0;
-  const timeUp = upHome
+  const timeUp = earning()
+    ? false
+    : upHome
     ? timeLeft <= 0 && playView
     : timeLeft <= 0 && !sheetOpen && (view !== 'game' || gameEndAt > (timeZeroAt || Infinity) || Date.now() - (timeZeroAt || Date.now()) > 180000);
   // Timer and play-time controls open straight away (no grown-up check);
@@ -845,7 +847,12 @@ export default function App() {
   // games show the Daily Math sheets instead.
   useLocks();
   const lockMode = lockFor(currentProfile.id);
-  const gamesLocked = lockMode === 'locked' || (lockMode === 'sheets' && dailyFor(currentProfile.id, gradeInfo(level).id).done < SHEETS_A_DAY);
+  // The math-sheet timer ran out: the games are locked until a sheet is done
+  // (a game being played gets a little time to finish first).
+  const timerLocked = timeLeft <= 0 && earning() && (view !== 'game' || gameEndAt > (timeZeroAt || Infinity) || Date.now() - (timeZeroAt || Date.now()) > 180000);
+  const sheetLocked = lockMode === 'locked' || (lockMode === 'sheets' && dailyFor(currentProfile.id, gradeInfo(level).id).done < SHEETS_A_DAY);
+  const gamesLocked = sheetLocked || timerLocked;
+  const lockShown = sheetLocked ? lockMode : 'timer';
   const startSheet = () => {
     unlockAudio();
     setDailyRun((n) => n + 1);
@@ -1974,7 +1981,7 @@ export default function App() {
 
             {/* Daily Math (DailyMath.jsx): 3 short sheets a day on a mastery ladder. */}
             {/* Time's up (after "Go to the main page"): games wait for a sheet. */}
-            {timeLeft <= 0 && upHome && (
+            {timeLeft <= 0 && upHome && !earning() && (
               <div className="pt-home-note">
                 <b>{earning() ? 'Math sheet time!' : "Game time's up"}</b>
                 <span>{earning() ? `Do a math sheet to play ${session().earnMinutes || session().minutes} more minutes.` : 'Games are closed for now.'}</span>
@@ -1991,7 +1998,7 @@ export default function App() {
             />
 
             {gamesLocked ? (
-              <GamesLocked playerId={currentProfile.id} grade={gradeInfo(level).id} mode={lockMode} onSheet={startSheet} />
+              <GamesLocked playerId={currentProfile.id} grade={gradeInfo(level).id} mode={lockShown} onSheet={startSheet} />
             ) : (
               <>
             {/* Games first, right under the greeting: Mad Minute and the games
@@ -2201,7 +2208,7 @@ export default function App() {
         {gamesLocked && ['game', 'games', 'madminute'].includes(view) && (
           <>
             <AppHeader level={level} players={headerPlayers} showBack onBack={goHome} />
-            <GamesLocked playerId={currentProfile.id} grade={gradeInfo(level).id} mode={lockMode} onSheet={startSheet} />
+            <GamesLocked playerId={currentProfile.id} grade={gradeInfo(level).id} mode={lockShown} onSheet={startSheet} />
           </>
         )}
 
