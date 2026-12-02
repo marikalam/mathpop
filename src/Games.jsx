@@ -9,6 +9,7 @@ import ShapeFit from './ShapeFit.jsx';
 import MathIsland from './MathIsland.jsx';
 import LavaRun from './LavaRun.jsx';
 import ShipHunt from './ShipHunt.jsx';
+import RoboCode from './RoboCode.jsx';
 import CubeCoach from './CubeCoach.jsx';
 import PiMemory from './PiMemory.jsx';
 import ArtStudio from './ArtStudio.jsx';
@@ -78,6 +79,7 @@ export const GAMES = [
   // Board games and a parking puzzle (BoardGames.jsx, CarPark.jsx).
   { id: 'chess', title: 'Chess', sub: 'Pawns only, then more pieces', how: 'Pick your pieces, then beat Pip! Tap a piece to see where it can go.', seconds: 0, color: ['#eedbb8', '#d9bf91'] },
   { id: 'checkers', title: 'Checkers', sub: 'Jump to take Pip’s pieces', how: 'Move forward on the dark squares, and jump over Pip’s pieces to take them!', seconds: 0, color: ['#c0392b', '#962d22'] },
+  { id: 'roboCode', title: 'Robo Code', sub: 'Code the robot to the star', how: 'Line up the arrow blocks, then press Run. The robot follows your code!', seconds: 0, color: ['#0ea5e9', '#0369a1'] },
   { id: 'artStudio', title: 'Art Studio', sub: 'Draw, paint and stamp', how: 'Draw with your finger! Try the mirror for symmetry.', seconds: 0, color: ['#fb7185', '#e11d48'] },
   { id: 'piMemory', title: 'Pi Memory', sub: 'How much pi can you remember?', how: 'Learn what pi is, then remember its digits!', seconds: 0, color: ['#7c3aed', '#5b21b6'] },
   { id: 'cubeCoach', title: 'Cube Coach', sub: 'Learn to solve a color cube', how: 'Learn to solve your cube, one little step at a time!', seconds: 0, color: ['#111827', '#1f2937'] },
@@ -129,10 +131,10 @@ export const POPULAR = ['snake', 'logicLock', 'make10'];
 export const GAME_TABS = [
   ['popular', 'Popular', ['snake', 'logicLock', 'make10', 'madminute', 'chess', 'lavaRun'], 'The most popular games!'],
   ['speed', 'Speed Math', ['madminute', 'bubbles', 'make10', 'snake', 'fruitSlice', 'numberRun', 'gardenGuard', 'snipDrop', 'pipHop', 'numberKeys', 'sweetTens', 'bondPop', 'makeTen', 'sumGridRush', 'timesTiles', 'shapes'], 'Speed math! Quick math facts.'],
-  ['puzzles', 'Puzzles', ['logicLock', 'takeTen', 'areaBoxes', 'tapMatch', 'shapeFit', 'carPark', 'patternStreak', 'equalDiff', 'goFish'], 'Puzzles! Games to think about.'],
+  ['puzzles', 'Puzzles', ['logicLock', 'roboCode', 'takeTen', 'areaBoxes', 'tapMatch', 'shapeFit', 'carPark', 'patternStreak', 'equalDiff', 'goFish'], 'Puzzles! Games to think about.'],
   ['board', 'Board Games', ['chess', 'checkers', 'reversi', 'fourInRow', 'domino', 'shipHunt', 'lavaRun'], 'Board games! Play against Pip.'],
   ['life', 'Real Life', ['bakery', 'toyShop', 'clock', 'pizza', 'barModel', 'mathIsland'], 'Real life math! Shops, money, time and stories.'],
-  ['create', 'Learn & Create', ['cubeCoach', 'piMemory', 'artStudio'], 'Learn and create! Cubes, pi and drawing.'],
+  ['create', 'Learn & Create', ['roboCode', 'cubeCoach', 'piMemory', 'artStudio'], 'Learn and create! Coding, cubes, pi and drawing.'],
   ['all', 'All', null, 'All the games!'],
 ];
 
@@ -915,6 +917,7 @@ const PLAY = {
   mathIsland: MathIsland,
   lavaRun: LavaRun,
   shipHunt: ShipHunt,
+  roboCode: RoboCode,
   cubeCoach: CubeCoach,
   piMemory: PiMemory,
   artStudio: ArtStudio,
@@ -965,13 +968,14 @@ const SCORE_WORD = {
   mathIsland: 'shells',
   lavaRun: 'points',
   shipHunt: 'ships',
+  roboCode: 'levels',
   cubeCoach: 'lessons',
   piMemory: 'digits',
   artStudio: 'drawings',
   reversi: 'points',
 };
 // The games that end with Time's up (the others end their own way).
-const NO_COUNTDOWN = ['chess', 'checkers', 'reversi', 'carPark', 'shapeFit', 'mathIsland', 'lavaRun', 'shipHunt', 'cubeCoach', 'piMemory', 'artStudio'];
+const NO_COUNTDOWN = ['chess', 'checkers', 'reversi', 'carPark', 'shapeFit', 'mathIsland', 'lavaRun', 'shipHunt', 'cubeCoach', 'piMemory', 'artStudio', 'roboCode'];
 // The games whose questions follow the + − / × ÷ choice (ops.js).
 const OPS_GAMES = ['bubbles', 'snake', 'fruitSlice', 'numberRun', 'gardenGuard', 'hoopHop'];
 const TIMED = ['bubbles', 'make10', 'shapes', 'bondPop', 'makeTen', 'sumGridRush', 'timesTiles'];
