@@ -300,10 +300,15 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
         </button>
       )}
       {help && helpOpen && !show && (
-        <button type="button" className="dm-help-pic" onClick={() => speak(help.say)} aria-label={help.say}>
+        <div className="dm-help-pic">
           {help.pic}
-          <small>{help.say}</small>
-        </button>
+          <button type="button" className="dm-help-say" onClick={() => speak(help.say)}>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
+            </svg>
+            {help.say}
+          </button>
+        </div>
       )}
       {tries > 0 && !show && phase === 'go' && <p className="dm-note">Not quite. Try again!</p>}
       {pickMode ? (

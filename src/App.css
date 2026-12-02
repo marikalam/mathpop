@@ -17028,3 +17028,58 @@ body {
   font: 700 16px 'Fredoka', ui-rounded, system-ui, sans-serif;
   text-align: center;
 }
+/* Picture help: tap-to-build ten frames. */
+button.sh-cell {
+  padding: 0;
+  border: none;
+  cursor: default;
+}
+.sh-cell.sh-live {
+  outline: 2px dashed #f59e0b;
+  outline-offset: -2px;
+  cursor: pointer;
+}
+.sh-build {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.sh-build .sh-frame {
+  grid-template-columns: repeat(5, 34px);
+  gap: 4px;
+}
+.sh-build .sh-cell {
+  width: 34px;
+  height: 34px;
+}
+.sh-build .sh-dot {
+  width: 26px;
+  height: 26px;
+}
+.sh-build-eq {
+  color: #173a66;
+  font: 700 20px 'Fredoka', ui-rounded, system-ui, sans-serif;
+}
+.sh-build-how {
+  color: #92400e;
+  font: 700 15px 'Fredoka', ui-rounded, system-ui, sans-serif;
+  text-align: center;
+}
+.dm-help-say {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #475569;
+  font: 600 14px/1.35 'IBM Plex Sans', system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+.dm-help-say svg {
+  flex: none;
+  margin-top: 1px;
+  color: #3b6fef;
+}
