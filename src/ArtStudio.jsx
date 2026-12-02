@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { playStickerPick, playStickerStick, speak } from './sound.js';
 import { setBackHandler } from './backButton.js';
 
@@ -202,7 +202,36 @@ function MirrorIcon({ n }) {
   );
 }
 
+// The paper as big as the screen allows: the full width, unless the tools
+// under it wouldn't fit, then as tall as the space left.
+function usePaperWidth(wrapRef, toolsRef) {
+  const [w, setW] = useState(null);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const wrap = wrapRef.current;
+      const tools = toolsRef.current;
+      if (!wrap || !tools) return;
+      const top = wrap.getBoundingClientRect().top + window.scrollY;
+      const room = window.innerHeight - top - tools.getBoundingClientRect().height - 24;
+      setW(Math.max(220, Math.floor((room * W) / H)));
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    // The tools change height (the stamps row): fit again.
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
+    if (ro && toolsRef.current) ro.observe(toolsRef.current);
+    return () => {
+      window.removeEventListener('resize', fit);
+      ro?.disconnect();
+    };
+  }, [wrapRef, toolsRef]);
+  return w;
+}
+
 export default function ArtStudio({ playerId = 'guest' }) {
+  const wrapRef = useRef(null);
+  const toolsRef = useRef(null);
+  const paperW = usePaperWidth(wrapRef, toolsRef);
   const canvasRef = useRef(null);
   const ctxRef = useRef(null);
   const [tool, setTool] = useState('pen');
@@ -375,7 +404,7 @@ export default function ArtStudio({ playerId = 'guest' }) {
 
   return (
     <div className="game game-pz art-studio">
-      <div className="art-canvas-wrap">
+      <div className="art-canvas-wrap" ref={wrapRef} style={paperW ? { maxWidth: `min(100%, ${paperW}px)` } : undefined}>
         <canvas
           ref={canvasRef}
           width={W}
@@ -392,6 +421,7 @@ export default function ArtStudio({ playerId = 'guest' }) {
         {mirror === 4 && <span className="art-guide art-guide-h" aria-hidden="true" />}
         {toast && <span className="art-toast">{toast}</span>}
       </div>
+      <div className="art-controls" ref={toolsRef}>
       <div className="art-row art-tools" role="group" aria-label="Tools">
         {TOOLS.map(([id, say]) => (
           <button key={id} type="button" className={`art-btn${tool === id ? ' art-on' : ''}`} aria-pressed={tool === id} aria-label={say} onClick={() => pick(() => setTool(id), say)}>
@@ -465,6 +495,7 @@ export default function ArtStudio({ playerId = 'guest' }) {
           </svg>
           {saved.length > 0 && <b className="art-count">{saved.length}</b>}
         </button>
+      </div>
       </div>
       {confirmClear && (
         <div className="pt-back pt-sheet-back" role="dialog" aria-modal="true" aria-label="Start over?">

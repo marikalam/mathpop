@@ -2234,7 +2234,8 @@ export default function App() {
           <>
             {/* Back: a game's own screen (like a chess lesson) goes to its menu first. */}
             <AppHeader level={level} players={headerPlayers} showBack onBack={() => handleBack() || goHome()} />
-            <h2 className="screen-title">{gameTitle(gameId, gradeInfo(level).id, langFor(currentProfile.id))}</h2>
+            {/* Art Studio skips the title, so the drawing paper can be bigger. */}
+            {gameId !== 'artStudio' && <h2 className="screen-title">{gameTitle(gameId, gradeInfo(level).id, langFor(currentProfile.id))}</h2>}
             <Game
               key={`${currentProfile.id}-${level}-${gameId}-${langFor(currentProfile.id)}`}
               game={gameId}

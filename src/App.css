@@ -16728,3 +16728,8 @@ body {
   opacity: 0.45;
   cursor: default;
 }
+.art-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
