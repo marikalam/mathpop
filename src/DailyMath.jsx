@@ -5,7 +5,7 @@ import WritePad from './WritePad.jsx';
 import { NumPad } from './gameKit.jsx';
 import { nearMisses } from './ops.js';
 import { playCorrectChime, playIncorrectBuzz, playStickerPick, playStickerStick, speak } from './sound.js';
-import { LEVELS, SHEETS_A_DAY, STEPS, clock, dailyFor, finishSheet, goalSeconds, levelOf, makeSheet, setStep, stepName } from './dailyMath.js';
+import { LEVELS, MUL_COUNT, SHEETS_A_DAY, STEPS, clock, dailyFor, finishSheet, goalSeconds, levelOf, makeSheet, mulMixing, mulStepOf, setMulOn, setStep, stepName } from './dailyMath.js';
 
 // Daily Math (dailyMath.js): the sheet, the home page card and the
 // grown-ups' card.
@@ -62,7 +62,7 @@ export function DailyHomeCard({ playerId, grade, onStart }) {
 export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
   const d = useDaily(playerId, grade);
   const [step] = useState(d.step);
-  const [qs] = useState(() => makeSheet(step));
+  const [qs] = useState(() => makeSheet(step, mulMixing(d) ? mulStepOf(d) : null));
   const [i, setI] = useState(0);
   const [value, setValue] = useState('');
   const [tries, setTries] = useState(0);
@@ -129,7 +129,9 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
   }
   function end(took = secs) {
     const right = qs.length - missedRef.current.length;
-    const r = finishSheet(playerId, grade, { right, of: qs.length, secs: took });
+    const mulOf = qs.filter((x) => x.mul).length;
+    const mulRight = mulOf - missedRef.current.filter((x) => x.mul).length;
+    const r = finishSheet(playerId, grade, { right, of: qs.length, secs: took, mulRight, mulOf });
     setResult({ ...r, right, of: qs.length, secs: took, from: step });
     setPhase('result');
     onDone?.(right, qs.length);
@@ -148,7 +150,7 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
       again: "Good practice! Let's do this step again.",
       down: "Let's go back one step and make it easy again.",
     }[r.result];
-    speak(`${lead()}${line}`);
+    speak(`${lead()}${line}${r.mulUp ? ` And a new times table: ${stepName(r.mulStep)}!` : ''}`);
   }
   // The full sentence with the right answer: "3 plus 4 is 7."
   const sayAnswer = () => isDots(q.text) ? `There are ${q.answer} dots.` : `${sayQ(q).replace(' what', '').replace(/\?$/, '').replace('equals', 'is')} ${q.answer}.`;
@@ -236,6 +238,7 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
                     ? `Step ${result.step + 1}: ${stepName(result.step)}. Easy wins, then up again!`
                     : 'Same step next time. Every sheet makes it easier.'}
           </p>
+          {result.mulUp && <p className="dm-why dm-mul-up">New times table: {stepName(result.mulStep)}!</p>}
           <Dots done={Math.min(done, SHEETS_A_DAY)} />
           <p className="dm-why">{done >= SHEETS_A_DAY ? 'All 3 sheets done today! See you tomorrow.' : `${done} of ${SHEETS_A_DAY} sheets today.`}</p>
           <div className="dm-actions">
@@ -331,6 +334,25 @@ export function DailyParentCard({ players, gated }) {
                     {s.right}/{s.of} · {clock(s.secs)}
                   </span>
                 ))}
+              </div>
+            )}
+            {/* Times tables in every sheet, for a player not at them yet. */}
+            {d.step < STEPS.findIndex((x) => x[0] === 'Times 2 and 10') && (
+              <div className="dm-mul">
+                <span>
+                  Times tables in every sheet
+                  <small>{d.mulOn ? `${MUL_COUNT} of the 20 questions: ${stepName(mulStepOf(d))}` : `Adds ${MUL_COUNT} times-table questions to each sheet`}</small>
+                </span>
+                <div className="pt-opts" role="group" aria-label={`Times tables for ${p.name}`}>
+                  {[
+                    [true, 'On'],
+                    [false, 'Off'],
+                  ].map(([on, label]) => (
+                    <button key={label} type="button" className={`pt-opt${!!d.mulOn === on ? ' pt-on' : ''}`} aria-pressed={!!d.mulOn === on} onClick={() => gated(() => setMulOn(p.id, p.grade, on))}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
             <label className="dm-move">
