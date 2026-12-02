@@ -7,6 +7,7 @@ import { nearMisses } from './ops.js';
 import { playCorrectChime, playIncorrectBuzz, playStickerPick, playStickerStick, speak } from './sound.js';
 import { LEVELS, MUL_COUNT, SHEETS_A_DAY, STEPS, clock, dailyFor, finishSheet, goalSeconds, levelOf, makeSheet, helpOn, mulMixing, mulStepOf, setHelpOn, setMulOn, setStep, stepName } from './dailyMath.js';
 import { helpFor } from './SheetHelp.jsx';
+import { session } from './playTime.js';
 
 // Daily Math (dailyMath.js): the sheet, the home page card and the
 // grown-ups' card.
@@ -495,8 +496,11 @@ export function GamesLocked({ playerId, grade, mode, onSheet }) {
   const d = useDaily(playerId, grade);
   const done = Math.min(d.done, SHEETS_A_DAY);
   const left = SHEETS_A_DAY - done;
+  const earn = session();
   const line =
-    mode === 'sheets'
+    mode === 'timer'
+      ? `Great playing! The games are locked until you finish a math sheet. Then you can play ${earn.earnMinutes || earn.minutes} more minutes!`
+      : mode === 'sheets'
       ? `The games are locked. Finish ${left === 1 ? 'one more Daily Math sheet' : `${left} more Daily Math sheets`} today to unlock them!`
       : 'The games are locked right now. Your Daily Math sheets are ready!';
   useEffect(() => {
@@ -513,7 +517,11 @@ export function GamesLocked({ playerId, grade, mode, onSheet }) {
       </svg>
       <h3>Games are locked</h3>
       <button type="button" className="gl-say" onClick={() => speak(line)}>
-        {mode === 'sheets' ? `Finish today’s ${SHEETS_A_DAY} Daily Math sheets to unlock the games!` : 'Daily Math sheets only, for now.'}
+        {mode === 'timer'
+          ? `Finish a math sheet to unlock the games for ${earn.earnMinutes || earn.minutes} more minutes!`
+          : mode === 'sheets'
+            ? `Finish today’s ${SHEETS_A_DAY} Daily Math sheets to unlock the games!`
+            : 'Daily Math sheets only, for now.'}
       </button>
       {mode === 'sheets' && (
         <div className="gl-progress">
@@ -524,7 +532,7 @@ export function GamesLocked({ playerId, grade, mode, onSheet }) {
         </div>
       )}
       <button type="button" className="mi-sail gl-go" onClick={onSheet}>
-        {d.done >= SHEETS_A_DAY ? 'Do an extra sheet' : `Do sheet ${done + 1}`}
+        {mode === 'timer' ? 'Do a math sheet' : d.done >= SHEETS_A_DAY ? 'Do an extra sheet' : `Do sheet ${done + 1}`}
       </button>
     </section>
   );
