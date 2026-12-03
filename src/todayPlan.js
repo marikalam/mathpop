@@ -51,9 +51,10 @@ function write(key, value) {
 
 // A finished round: the game played (a topic id, or 'random'), the grade
 // and the score.
-export function recordRound(playerId, mode, grade, correct, total) {
+// extra: { game: true } for a game (its score isn't a number right).
+export function recordRound(playerId, mode, grade, correct, total, extra = {}) {
   const all = read(LOG_KEY);
-  const entry = { day: dayKey(), mode, grade, correct, total };
+  const entry = { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, at: Date.now(), day: dayKey(), mode, grade, correct, total, ...extra };
   write(LOG_KEY, { ...all, [playerId]: [...(all[playerId] || []), entry].slice(-KEEP_ROUNDS) });
 }
 
@@ -176,8 +177,8 @@ export function weekSummary(playerId) {
   return {
     rounds: rounds.length,
     days: new Set(rounds.map((r) => r.day)).size,
-    correct: rounds.reduce((s, r) => s + r.correct, 0),
-    total: rounds.reduce((s, r) => s + r.total, 0),
+    correct: rounds.filter((r) => !r.game).reduce((s, r) => s + r.correct, 0),
+    total: rounds.filter((r) => !r.game).reduce((s, r) => s + r.total, 0),
     topGames: Object.entries(games)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 3)

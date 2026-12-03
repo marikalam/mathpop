@@ -363,7 +363,14 @@ export function saveSheetProgress(id, grade, state) {
 export function dailyPayload(id, grade) {
   const d = dailyFor(id, grade);
   const sheets = d.log.slice(-150).map((x, k, all) => (k < all.length - 40 && x.qs ? { ...x, qs: undefined } : x));
-  return { sheets, settings: d.set || {} };
+  const settings = { ...(d.set || {}) };
+  // Sheets from before syncing don't say where they led: send where this
+  // phone is, as of its last sheet (so other phones start there too).
+  if (!d.log.some((x) => x.after) && !settings.legacy) {
+    const last = d.log[d.log.length - 1];
+    settings.legacy = { v: { step: d.step, passes: d.passes || 0, rough: d.rough || 0, mulStep: d.mulStep ?? null, mulPasses: d.mulPasses || 0 }, at: last ? last.at : 1 };
+  }
+  return { sheets, settings };
 }
 // The account's copy (every phone's sheets together): this phone's sheets
 // plus the others', and the step, today's sheets and settings from the
@@ -382,7 +389,11 @@ export function applyDailyRemote(id, grade, remote) {
   const next = { ...d, log, set };
   const latest = [...log].reverse().find((x) => x.after);
   if (set.manual && (!latest || set.manual.at > latest.at)) Object.assign(next, { step: set.manual.v, passes: 0, rough: 0 });
-  else if (latest) {
+  else if (!latest && set.legacy) {
+    const a = set.legacy.v;
+    Object.assign(next, { step: a.step, passes: a.passes, rough: a.rough, mulPasses: a.mulPasses });
+    if (a.mulStep !== null && a.mulStep !== undefined) next.mulStep = a.mulStep;
+  } else if (latest) {
     const a = latest.after;
     Object.assign(next, { step: a.step, passes: a.passes, rough: a.rough, mulPasses: a.mulPasses });
     if (a.mulStep !== null && a.mulStep !== undefined) next.mulStep = a.mulStep;

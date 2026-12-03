@@ -451,6 +451,9 @@ export function spokenMath(text) {
 }
 
 export async function speak(rawText) {
+  // Japanese words go to the Japanese voice (MathPop's own voice is English
+  // and would say "Japanese letter" for each one).
+  if (/[\u3040-\u30ff\u3400-\u9fff]/.test(String(rawText ?? ''))) return speakInLanguage(String(rawText), LANG_TAGS.ja);
   const text = spokenMath(rawText);
   // Making the voice takes a moment: if stopSpeaking() (say, the kid left
   // the game) or a newer line came in meanwhile, this one isn't played.
