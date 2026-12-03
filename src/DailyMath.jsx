@@ -301,7 +301,7 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
         </button>
       )}
       {help && helpOpen && !show && (
-        <div className="dm-help-pic">
+        <div className="dm-help-pic" ref={(el) => el && !el.dataset.seen && ((el.dataset.seen = '1'), el.scrollIntoView({ behavior: 'smooth', block: 'start' }))}>
           {help.pic}
           <button type="button" className="dm-help-say" onClick={() => speak(help.say)}>
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
