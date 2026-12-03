@@ -217,7 +217,8 @@ export function makeSheet(step, mulStep = null) {
   }
   return out;
 }
-export const goalSeconds = (step) => STEPS[step][2] * SHEET_SIZE;
+// The goal time: 1.5 times each step's seconds per question (kid-friendly).
+export const goalSeconds = (step) => Math.round(STEPS[step][2] * 1.5) * SHEET_SIZE;
 
 // Saves a finished sheet and moves the step. Returns what happened (and
 // newLevel when a step up starts a new level): 'up' (mastered: next step), 'great' (one more great sheet to move up),

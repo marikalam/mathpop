@@ -17214,3 +17214,112 @@ button.sh-cell {
   background: #f0fdf4;
   color: #15803d;
 }
+
+/* The answer box (NumPad): yellow, labeled, and unlike the keys. */
+.game-pad-show {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 4px 14px;
+  border: 3px dashed #f59e0b;
+  border-radius: 16px;
+  background: #fffbeb;
+  box-shadow: none;
+}
+.game-pad-show small {
+  color: #b45309;
+  font: 700 14px 'Fredoka', ui-rounded, system-ui, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.game-pad-show b {
+  min-width: 60px;
+  color: #b45309;
+  font: 800 38px/1.1 'Fredoka', ui-rounded, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.game-pad-show.game-pad-has {
+  border-style: solid;
+  background: #fef3c7;
+}
+.game-pad-show.game-pad-has b {
+  color: #173a66;
+}
+
+/* Every button looks pressed when pressed. */
+button:not(:disabled):active,
+[role='button']:active {
+  filter: brightness(0.93);
+}
+
+/* Daily Math sheet: everything on one screen (no scrolling to OK). */
+.dm-sheet {
+  gap: 8px;
+}
+.dm-sheet .dm-top .dm-name {
+  font-size: 15px;
+}
+.dm-sheet .pz-level {
+  padding: 3px 10px;
+  font-size: 13px;
+}
+.dm-sheet .dm-timer {
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 16px;
+}
+.dm-sheet .dm-timer-icon {
+  width: 26px;
+  height: 26px;
+}
+.dm-sheet .dm-timer-main {
+  gap: 4px;
+}
+.dm-sheet .dm-timer-row b {
+  font-size: 26px;
+}
+.dm-sheet .dm-timer-row span {
+  font-size: 13px;
+}
+.dm-sheet .dm-timer-bar {
+  height: 8px;
+}
+.dm-sheet .dm-q {
+  min-height: 84px;
+  font-size: 44px;
+}
+.dm-sheet .dm-help {
+  padding: 5px 12px;
+  font-size: 14px;
+}
+.dm-sheet .mm-pad {
+  gap: 8px;
+}
+.dm-sheet .mm-key {
+  height: 52px;
+  padding: 0;
+}
+@media (max-height: 700px) {
+  .dm-sheet {
+    gap: 6px;
+  }
+  .dm-sheet .dm-q {
+    min-height: 58px;
+    font-size: 36px;
+  }
+  .dm-sheet .mm-key {
+    height: 42px;
+    font-size: 26px;
+  }
+  .dm-sheet .mm-pad {
+    gap: 6px;
+  }
+  .dm-sheet .game-pad-show {
+    min-height: 46px;
+  }
+  .dm-sheet .game-pad-show b {
+    font-size: 30px;
+  }
+}

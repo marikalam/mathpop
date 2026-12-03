@@ -2287,7 +2287,6 @@ export default function App() {
         {view === 'daily' && (
           <>
             <AppHeader level={level} players={headerPlayers} showBack onBack={goHome} />
-            <h2 className="screen-title">Daily Math</h2>
             <DailySheet
               key={`${currentProfile.id}-${dailyRun}`}
               playerId={currentProfile.id}
