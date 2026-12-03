@@ -17557,3 +17557,34 @@ button:not(:disabled):active,
 .ps-bests b {
   color: #173a66;
 }
+.ps-row {
+  cursor: pointer;
+}
+.ps-row-open td {
+  background: #f8fafc;
+}
+.ps-row-qs td {
+  padding: 6px 4px 12px;
+  background: #f8fafc;
+}
+.ps-qs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.ps-qs span {
+  padding: 4px 8px;
+  border-radius: 8px;
+  font: 600 13px 'IBM Plex Sans', system-ui, sans-serif;
+}
+.ps-q-ok {
+  background: #dcfce7;
+  color: #166534;
+}
+.ps-q-bad {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.ps-q-bad small {
+  font-weight: 500;
+}

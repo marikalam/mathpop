@@ -81,6 +81,7 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
   const [result, setResult] = useState(null);
   const [secs, setSecs] = useState(0);
   const startRef = useRef(Date.now());
+  const firstTry = useRef([]);
   // The clock waits while the picture help is open.
   const pausedAt = useRef(0);
   const goal = goalSeconds(step);
@@ -149,7 +150,8 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
     const right = qs.length - missedRef.current.length;
     const mulOf = qs.filter((x) => x.mul).length;
     const mulRight = mulOf - missedRef.current.filter((x) => x.mul).length;
-    const r = finishSheet(playerId, grade, { right, of: qs.length, secs: took, mulRight, mulOf });
+    const history = firstTry.current.filter(Boolean);
+    const r = finishSheet(playerId, grade, { right, of: qs.length, secs: took, mulRight, mulOf, qs: history.length ? history : null });
     setResult({ ...r, right, of: qs.length, secs: took, from: step });
     setPhase('result');
     onDone?.(right, qs.length);
@@ -174,6 +176,8 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
   const sayAnswer = () => isDots(q.text) ? `There are ${q.answer} dots.` : `${sayQ(q).replace(' what', '').replace(/\?$/, '').replace('equals', 'is')} ${q.answer}.`;
   function answer(n) {
     if (show || !q) return;
+    // The history: each question's first answer, and whether it was right.
+    if (phase === 'go' && !firstTry.current[i]) firstTry.current[i] = [q.text, q.answer, String(n), Number(n) === q.answer ? 1 : 0];
     if (Number(n) === q.answer) {
       playCorrectChime();
       sayFirst.current = `${n}. Right!`;

@@ -143,14 +143,16 @@ export const mulMixing = (d) => !!d.mulOn && d.step < MUL_FIRST;
 export const mulStepOf = (d) => Math.min(MUL_LAST, Math.max(MUL_FIRST, d.mulStep ?? MUL_FIRST));
 export function setMulOn(id, grade, on) {
   const all = readAll();
-  all[id] = { ...dailyFor(id, grade), mulOn: on };
+  const d = dailyFor(id, grade);
+  all[id] = { ...d, mulOn: on, set: { ...(d.set || {}), mulOn: { v: on, at: Date.now() } } };
   writeAll(all);
 }
 // Picture help in sheets (the Help button): on unless a grown-up turns it off.
 export const helpOn = (d) => d.help !== false;
 export function setHelpOn(id, grade, on) {
   const all = readAll();
-  all[id] = { ...dailyFor(id, grade), help: on };
+  const d = dailyFor(id, grade);
+  all[id] = { ...d, help: on, set: { ...(d.set || {}), help: { v: on, at: Date.now() } } };
   writeAll(all);
 }
 export const stepName = (i) => STEPS[Math.min(i, STEPS.length - 1)][0];
@@ -193,15 +195,31 @@ function migrate(d, grade) {
     log: (d.log || []).map((x) => ({ ...x, step: x.step + TRACE })),
   };
 }
+// Every sheet has an id and a time (sheets saved before syncing get ones
+// made from what they are, so they're the same on every read).
+function withIds(log) {
+  const seen = {};
+  return log.map((x) => {
+    if (x.id && x.at) return x;
+    const n = (seen[x.day] = (seen[x.day] || 0) + 1);
+    const [y, m, dd] = String(x.day).split('-').map(Number);
+    const at = new Date(y || 2026, (m || 1) - 1, dd || 1, 12).getTime() + n * 1000;
+    return { ...x, id: `old-${x.day}-${n}-${x.step}-${x.right}-${Math.round(x.secs)}`, at };
+  });
+}
 // { step, passes, rough, day, done, log: [{ day, step, right, of, secs, goal }] }
 export function dailyFor(id, grade) {
   const d = migrate(readAll()[id], grade);
   const base = d || { v: 2, step: START[grade] ?? TRACE + 13, passes: 0, rough: 0, day: '', done: 0, log: [] };
-  return { ...base, done: base.day === today() ? base.done : 0 };
+  const log = withIds(base.log || []);
+  const t = today();
+  return { ...base, log, done: Math.max(log.filter((x) => x.day === t).length, base.day === t && !log.some((x) => x.at) ? base.done : 0) };
 }
 export function setStep(id, grade, step) {
   const all = readAll();
-  all[id] = { ...dailyFor(id, grade), step: Math.max(0, Math.min(STEPS.length - 1, step)), passes: 0, rough: 0 };
+  const d = dailyFor(id, grade);
+  const to = Math.max(0, Math.min(STEPS.length - 1, step));
+  all[id] = { ...d, step: to, passes: 0, rough: 0, set: { ...(d.set || {}), manual: { v: to, at: Date.now() } } };
   writeAll(all);
 }
 export function makeSheet(step, mulStep = null) {
@@ -263,7 +281,7 @@ export const goalSeconds = (step) => (isTraceStep(step) ? STEPS[step][2] * TRACE
 // newLevel when a step up starts a new level): 'up' (mastered: next step), 'great' (one more great sheet to move up),
 // 'slow' (right, but over the goal time), 'again' (practice this step
 // again) or 'down' (back one step).
-export function finishSheet(id, grade, { right, of, secs, mulRight = 0, mulOf = 0 }) {
+export function finishSheet(id, grade, { right, of, secs, mulRight = 0, mulOf = 0, qs = null }) {
   const all = readAll();
   const d = dailyFor(id, grade);
   const goal = goalSeconds(d.step);
@@ -293,7 +311,6 @@ export function finishSheet(id, grade, { right, of, secs, mulRight = 0, mulOf = 
     rough = 0;
     result = accurate ? 'slow' : 'again';
   }
-  const log = [...d.log, { day: today(), step: d.step, right, of, secs, goal }].slice(-120);
   // The times-table track: all right twice in a row moves it up.
   let { mulStep, mulPasses = 0 } = d;
   let mulUp = false;
@@ -308,8 +325,65 @@ export function finishSheet(id, grade, { right, of, secs, mulRight = 0, mulOf = 
       }
     } else mulPasses = 0;
   }
+  // The sheet, with what it led to (so every phone ends up on the same step)
+  // and its questions (for the history: what was right and wrong).
+  const sheet = {
+    id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    at: Date.now(),
+    day: today(),
+    step: d.step,
+    right,
+    of,
+    secs: Math.round(secs * 10) / 10,
+    goal,
+    after: { step, passes, rough, mulStep: mulStep ?? null, mulPasses },
+    ...(qs ? { qs } : {}),
+  };
+  const log = [...d.log, sheet].slice(-150);
   all[id] = { ...d, step, passes, rough, day: today(), done: d.done + 1, log, mulStep, mulPasses };
   writeAll(all);
   return { result, step, goal, newLevel: result === 'up' && levelOf(step).first === step, mulUp, mulStep };
+}
+// ---- Sync (dailySync.js): the same Daily Math on every phone of the account ----
+// What this phone sends: its sheets (the newest keep their questions) and
+// the grown-up's settings, each with when it was changed.
+export function dailyPayload(id, grade) {
+  const d = dailyFor(id, grade);
+  const sheets = d.log.slice(-150).map((x, k, all) => (k < all.length - 40 && x.qs ? { ...x, qs: undefined } : x));
+  return { sheets, settings: d.set || {} };
+}
+// The account's copy (every phone's sheets together): this phone's sheets
+// plus the others', and the step, today's sheets and settings from the
+// newest. Returns whether anything changed here.
+export function applyDailyRemote(id, grade, remote) {
+  if (!remote || !Array.isArray(remote.sheets)) return false;
+  const d = dailyFor(id, grade);
+  const byId = new Map(d.log.map((x) => [x.id, x]));
+  for (const x of remote.sheets) {
+    const here = byId.get(x.id);
+    if (!here || (!here.qs && x.qs)) byId.set(x.id, here ? { ...here, qs: x.qs } : x);
+  }
+  const log = [...byId.values()].sort((a, b) => a.at - b.at).slice(-150);
+  const set = { ...(d.set || {}) };
+  for (const [k, v] of Object.entries(remote.settings || {})) if (!set[k] || (v?.at || 0) > (set[k].at || 0)) set[k] = v;
+  const next = { ...d, log, set };
+  const latest = [...log].reverse().find((x) => x.after);
+  if (set.manual && (!latest || set.manual.at > latest.at)) Object.assign(next, { step: set.manual.v, passes: 0, rough: 0 });
+  else if (latest) {
+    const a = latest.after;
+    Object.assign(next, { step: a.step, passes: a.passes, rough: a.rough, mulPasses: a.mulPasses });
+    if (a.mulStep !== null && a.mulStep !== undefined) next.mulStep = a.mulStep;
+  }
+  if (set.mulOn) next.mulOn = set.mulOn.v;
+  if (set.help) next.help = set.help.v;
+  const t = today();
+  next.day = t;
+  next.done = log.filter((x) => x.day === t).length;
+  const before = JSON.stringify(readAll()[id] || {});
+  if (JSON.stringify(next) === before) return false;
+  const all = readAll();
+  all[id] = next;
+  writeAll(all);
+  return true;
 }
 export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;

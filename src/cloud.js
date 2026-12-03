@@ -353,6 +353,18 @@ export async function mergeCloudStickers(profileId, stickers) {
   }
 }
 
+// Daily Math (dailyMath.js) for a family player: sends this phone's sheets
+// and settings, gets back every phone's together
+// (merge_mathpop_daily: the server keeps the union). Null when offline.
+export async function mergeCloudDaily(profileId, daily) {
+  try {
+    const { data, error } = await supabase.rpc('merge_mathpop_daily', { p_profile_key: profileId, p_daily: daily });
+    return error ? null : data;
+  } catch {
+    return null;
+  }
+}
+
 // Pip's Closet (pipCloset.js) for the family account's players: what Pip
 // is wearing and what's been tried on, kept on each player's row so every
 // phone signed in to the family shows the same Pip. Null when offline.

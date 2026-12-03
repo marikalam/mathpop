@@ -21,7 +21,24 @@ function lastDays(n) {
 }
 const great = (s) => s.right >= Math.ceil(s.of * 0.9) && s.secs <= s.goal;
 
+// One sheet's questions: what was asked, the first answer, right or wrong.
+function SheetHistory({ qs }) {
+  if (!qs || !qs.length) return <p className="ps-empty">The questions are saved for sheets done from now on.</p>;
+  const say = (t) => (t.includes('?') ? t : `${t} = ?`);
+  return (
+    <div className="ps-qs">
+      {qs.map(([text, answer, given, ok], k) => (
+        <span key={k} className={ok ? 'ps-q-ok' : 'ps-q-bad'}>
+          {ok ? '✓' : '✗'} {say(text).replace('?', String(answer))}
+          {!ok && <small> said {given}</small>}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function PlayerCard({ player, topicName }) {
+  const [open, setOpen] = useState(null);
   const grade = gradeInfo(player.grade).id;
   const d = dailyFor(player.id, grade);
   const log = d.log || [];
@@ -40,6 +57,12 @@ function PlayerCard({ player, topicName }) {
   // Days in a row with a sheet (today counts once a sheet is done).
   let sheetStreak = 0;
   for (let k = byDay.length - (byDay[byDay.length - 1].sheets.length ? 1 : 2); k >= 0 && byDay[k].sheets.length; k--) sheetStreak++;
+  // The questions missed most in the last 20 sheets.
+  const missCount = {};
+  for (const sh of log.slice(-20)) for (const [text, , , ok] of sh.qs || []) if (!ok) missCount[text] = (missCount[text] || 0) + 1;
+  const missed = Object.entries(missCount)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6);
   const ws = weekSummary(player.id);
   const bests = gameBests(player.id, grade).slice(0, 6);
   const lv = levelOf(d.step);
@@ -101,6 +124,12 @@ function PlayerCard({ player, topicName }) {
 
       <section className="ps-card">
         <h3>Recent sheets</h3>
+        <p className="ps-note">Tap a sheet to see every question: what they answered, right or wrong.</p>
+        {missed.length > 0 && (
+          <p className="ps-note">
+            <b>Often missed lately:</b> {missed.map(([t, n]) => `${t} (${n}×)`).join(', ')}
+          </p>
+        )}
         {log.length === 0 ? (
           <p className="ps-empty">No sheets yet.</p>
         ) : (
@@ -117,9 +146,11 @@ function PlayerCard({ player, topicName }) {
               {log
                 .slice(-10)
                 .reverse()
-                .map((s, k) => (
-                  <tr key={k} className={great(s) ? 'ps-row-great' : ''}>
-                    <td>{s.day.split('-').slice(1).join('/')}</td>
+                .map((s, k) => [
+                  <tr key={k} className={`ps-row${great(s) ? ' ps-row-great' : ''}${open === s.id ? ' ps-row-open' : ''}`} onClick={() => setOpen(open === s.id ? null : s.id)}>
+                    <td>
+                      {open === s.id ? '▾' : '▸'} {s.day.split('-').slice(1).join('/')}
+                    </td>
                     <td>{stepName(s.step)}</td>
                     <td>
                       {s.right}/{s.of}
@@ -127,8 +158,15 @@ function PlayerCard({ player, topicName }) {
                     <td className={s.secs > s.goal ? 'ps-slow' : ''}>
                       {clock(s.secs)} <small>/ {clock(s.goal)}</small>
                     </td>
-                  </tr>
-                ))}
+                  </tr>,
+                  open === s.id && (
+                    <tr key={`${k}-q`} className="ps-row-qs">
+                      <td colSpan={4}>
+                        <SheetHistory qs={s.qs} />
+                      </td>
+                    </tr>
+                  ),
+                ])}
             </tbody>
           </table>
         )}
