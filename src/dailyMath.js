@@ -39,8 +39,23 @@ function borrow(lo, hi, lo2, hi2, need) {
   return need ? sub(52, 27) : sub(58, 23);
 }
 
+// Tracing (the first level, for 2 to 4 year olds): a few big things to
+// trace with a finger on each sheet, no clock.
+export const TRACE_COUNT = 5;
+const tr = (id) => ({ text: `Trace ${id}`, trace: String(id), answer: null });
+const TRACE_STEPS = [
+  ['Trace lines', () => tr(pick(['line-h', 'line-v', 'line-d', 'zigzag'])), 60, TRACE_COUNT],
+  ['Trace a circle and waves', () => tr(pick(['circle', 'wave', 'circle', 'zigzag'])), 60, TRACE_COUNT],
+  ['Trace shapes', () => tr(pick(['circle', 'square', 'triangle'])), 60, TRACE_COUNT],
+  ['Trace 1, 2 and 3', () => tr(pick([1, 2, 3])), 60, TRACE_COUNT],
+  ['Trace 4, 5 and 6', () => tr(pick([4, 5, 6])), 60, TRACE_COUNT],
+  ['Trace 7, 8, 9 and 0', () => tr(pick([7, 8, 9, 0])), 60, TRACE_COUNT],
+];
+export const TRACE = TRACE_STEPS.length;
+export const isTraceStep = (step) => step < TRACE;
 // [name, make(), seconds per question for the goal time, questions a sheet]
 export const STEPS = [
+  ...TRACE_STEPS,
   ['Count the dots to 5', () => { const n = N(1, 5); return { text: dots(n), answer: n }; }, 6, 5],
   ['Count the dots to 10', () => { const n = N(4, 10); return { text: dots(n), answer: n }; }, 7, 5],
   ['What comes next? To 10', () => { const n = N(1, 9); return { text: `${n}, ?`, answer: n + 1 }; }, 6, 10],
@@ -96,13 +111,14 @@ export const STEPS = [
 // Times tables start only after adding and taking away with bigger numbers
 // are mastered.
 export const LEVELS = [
-  [0, 'Counting'],
-  [5, 'Adding'],
-  [15, 'Taking away'],
-  [20, 'Bigger numbers'],
-  [30, 'Times tables'],
-  [40, 'Dividing'],
-  [44, 'Big multiplying and dividing'],
+  [0, 'Tracing'],
+  [TRACE, 'Counting'],
+  [TRACE + 5, 'Adding'],
+  [TRACE + 15, 'Taking away'],
+  [TRACE + 20, 'Bigger numbers'],
+  [TRACE + 30, 'Times tables'],
+  [TRACE + 40, 'Dividing'],
+  [TRACE + 44, 'Big multiplying and dividing'],
 ];
 export const levelOf = (step) => {
   let k = 0;
@@ -140,7 +156,8 @@ export function setHelpOn(id, grade, on) {
 export const stepName = (i) => STEPS[Math.min(i, STEPS.length - 1)][0];
 // Where each grade starts: a little below their grade, so the first sheets
 // feel easy.
-const START = { p: 0, k: 5, 1: 13, 2: 20, 3: 30, 4: 35 };
+// Toddlers (ages 2 to 5) start with tracing.
+const START = { p: 0, k: TRACE + 5, 1: TRACE + 13, 2: TRACE + 20, 3: TRACE + 30, 4: TRACE + 35 };
 export const SHEETS_A_DAY = 3;
 
 const KEY = 'mathpop-daily-math-v1';
@@ -163,10 +180,23 @@ function writeAll(all) {
   }
   window.dispatchEvent(new Event('mathpop-daily-changed'));
 }
+// Saved before the tracing level was added: every step moves up by TRACE
+// (a toddler still at the very first counting step starts on tracing).
+function migrate(d, grade) {
+  if (!d || d.v === 2) return d;
+  const step = grade === 'p' && d.step === 0 ? 0 : d.step + TRACE;
+  return {
+    ...d,
+    v: 2,
+    step,
+    mulStep: d.mulStep === undefined ? undefined : d.mulStep + TRACE,
+    log: (d.log || []).map((x) => ({ ...x, step: x.step + TRACE })),
+  };
+}
 // { step, passes, rough, day, done, log: [{ day, step, right, of, secs, goal }] }
 export function dailyFor(id, grade) {
-  const d = readAll()[id];
-  const base = d || { step: START[grade] ?? 13, passes: 0, rough: 0, day: '', done: 0, log: [] };
+  const d = migrate(readAll()[id], grade);
+  const base = d || { v: 2, step: START[grade] ?? TRACE + 13, passes: 0, rough: 0, day: '', done: 0, log: [] };
   return { ...base, done: base.day === today() ? base.done : 0 };
 }
 export function setStep(id, grade, step) {
@@ -176,7 +206,16 @@ export function setStep(id, grade, step) {
 }
 export function makeSheet(step, mulStep = null) {
   const [, make] = STEPS[step];
-  const review = step >= 5 ? REVIEW : 0;
+  // Tracing: a few to trace, not the same one twice in a row.
+  if (isTraceStep(step)) {
+    const out = [];
+    for (let t = 0; out.length < TRACE_COUNT && t < 100; t++) {
+      const q = make();
+      if (!out.length || out[out.length - 1].trace !== q.trace) out.push(q);
+    }
+    return out;
+  }
+  const review = step >= TRACE + 5 ? REVIEW : 0;
   const out = [];
   const fresh = (q) => !(out.length && out[out.length - 1].text === q.text) && out.filter((x) => x.text === q.text).length < 2;
   for (let t = 0; out.length < SHEET_SIZE - review && t < 400; t++) {
@@ -187,7 +226,7 @@ export function makeSheet(step, mulStep = null) {
   // goal time still fits): earlier steps of this level first, else the
   // last few steps before it. None fit: no review on this sheet.
   const lv = levelOf(step);
-  const quick = (x) => STEPS[x][2] <= STEPS[step][2] + 1;
+  const quick = (x) => !isTraceStep(x) && STEPS[x][2] <= STEPS[step][2] + 1;
   let pool = [];
   for (let x = lv.first; x < step; x++) if (quick(x)) pool.push(x);
   if (!pool.length) for (let x = Math.max(0, step - 6); x < step; x++) if (quick(x)) pool.push(x);
@@ -218,7 +257,7 @@ export function makeSheet(step, mulStep = null) {
   return out;
 }
 // The goal time: 1.5 times each step's seconds per question (kid-friendly).
-export const goalSeconds = (step) => Math.round(STEPS[step][2] * 1.5) * SHEET_SIZE;
+export const goalSeconds = (step) => (isTraceStep(step) ? STEPS[step][2] * TRACE_COUNT : Math.round(STEPS[step][2] * 1.5) * SHEET_SIZE);
 
 // Saves a finished sheet and moves the step. Returns what happened (and
 // newLevel when a step up starts a new level): 'up' (mastered: next step), 'great' (one more great sheet to move up),
