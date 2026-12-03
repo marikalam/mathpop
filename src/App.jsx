@@ -35,6 +35,7 @@ import EmailHandoff from './EmailHandoff.jsx';
 import { earnSticker, settlePending } from './stickerStore.js';
 import { startStickerSync } from './stickerSync.js';
 import { startClosetSync } from './closetSync.js';
+import { startDailySync } from './dailySync.js';
 import { PlayButton } from './TodayPlan.jsx';
 import { assignedTopics, clearMistake, dayKey, loadMistakes, mistakeRound, recordMistake, recordRound, streakDays, weekSummary } from './todayPlan.js';
 import { pathRound, pathStatus, recordPathAnswer } from './myPath.js';
@@ -1525,9 +1526,12 @@ export default function App() {
     const stopStickers = startStickerSync(profileIds.split(','));
     // Pip's Closet too (closetSync.js), so Pip is dressed the same on every phone.
     const stopCloset = startClosetSync(profileIds.split(','));
+    // Daily Math too (dailySync.js): sheets done on any phone, offline or not, count everywhere.
+    const stopDaily = startDailySync(profilesRef.current.map((p) => ({ id: p.id, grade: gradeInfo(p.grade).id })));
     return () => {
       stopStickers();
       stopCloset();
+      stopDaily();
     };
   }, [signedIn, profileIds]);
 
