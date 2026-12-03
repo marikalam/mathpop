@@ -80,6 +80,8 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
   const [result, setResult] = useState(null);
   const [secs, setSecs] = useState(0);
   const startRef = useRef(Date.now());
+  // The clock waits while the picture help is open.
+  const pausedAt = useRef(0);
   const goal = goalSeconds(step);
   const little = grade === 'p' || grade === 'k';
   const q = phase === 'fix' ? missed[fixAt] : qs[i];
@@ -100,13 +102,17 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
 
   useEffect(() => {
     if (phase !== 'go') return undefined;
-    const t = setInterval(() => setSecs((Date.now() - startRef.current) / 1000), 250);
+    const t = setInterval(() => !pausedAt.current && setSecs((Date.now() - startRef.current) / 1000), 250);
     return () => clearInterval(t);
   }, [phase]);
   useEffect(() => {
     if (!q) return;
     setChoices([q.answer, ...nearMisses(q.answer, 3)].sort(() => Math.random() - 0.5));
     setHelpOpen(false);
+    if (pausedAt.current) {
+      startRef.current += Date.now() - pausedAt.current;
+      pausedAt.current = 0;
+    }
     // Every question is read out (after what was said about the last answer).
     speak(`${lead()}${sayQ(q)}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -290,7 +296,13 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
           type="button"
           className={`dm-help${helpOpen ? ' dm-help-on' : ''}`}
           onClick={() => {
-            if (!helpOpen) speak(help.say);
+            if (!helpOpen) {
+              speak(help.say);
+              pausedAt.current = Date.now();
+            } else if (pausedAt.current) {
+              startRef.current += Date.now() - pausedAt.current;
+              pausedAt.current = 0;
+            }
             setHelpOpen(!helpOpen);
           }}
         >

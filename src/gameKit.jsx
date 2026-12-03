@@ -87,7 +87,11 @@ export function NumPad({ value, onChange, onSubmit, max = 4, disabled }) {
   const press = (d) => !disabled && onChange((value + d).replace(/^0+(?=\d)/, '').slice(0, max));
   return (
     <div className="game-pad">
-      <div className="game-pad-show">{value || '?'}</div>
+      {/* The answer box: yellow and labeled, so it's easy to find. */}
+      <div className={`game-pad-show${value ? ' game-pad-has' : ''}`} aria-live="polite">
+        <small>Your answer</small>
+        <b>{value || '?'}</b>
+      </div>
       <div className="mm-pad">
         {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (
           <button key={d} type="button" className="mm-key" onClick={() => press(String(d))}>
