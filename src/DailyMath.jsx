@@ -7,6 +7,7 @@ import { nearMisses } from './ops.js';
 import { playCorrectChime, playIncorrectBuzz, playStickerPick, playStickerStick, speak } from './sound.js';
 import { LEVELS, MUL_COUNT, SHEETS_A_DAY, STEPS, clock, dailyFor, finishSheet, goalSeconds, levelOf, makeSheet, helpOn, mulMixing, mulStepOf, setHelpOn, setMulOn, setStep, stepName } from './dailyMath.js';
 import { helpFor } from './SheetHelp.jsx';
+import TracePad from './TracePad.jsx';
 import { session } from './playTime.js';
 
 // Daily Math (dailyMath.js): the sheet, the home page card and the
@@ -107,6 +108,11 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
   }, [phase]);
   useEffect(() => {
     if (!q) return;
+    if (q.trace) {
+      // Tracing says its own words (TracePad).
+      setHelpOpen(false);
+      return;
+    }
     setChoices([q.answer, ...nearMisses(q.answer, 3)].sort(() => Math.random() - 0.5));
     setHelpOpen(false);
     if (pausedAt.current) {
@@ -282,60 +288,73 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
           <i style={{ width: `${((phase === 'fix' ? qs.length : i) / qs.length) * 100}%` }} />
         </span>
       </div>
-      {phase === 'go' ? (
+      {q.trace ? (
+        <TracePad
+          key={`${i}-${q.trace}`}
+          id={q.trace}
+          onDone={() => {
+            playCorrectChime();
+            next();
+          }}
+        />
+      ) : phase === 'go' ? (
         <BigTimer secs={secs} goal={goal} />
       ) : (
         <p className="dm-fixnote">Fixing time: no clock. Take your time!</p>
       )}
-      {q.review && !show && <span className="dm-review">Review</span>}
-      <button type="button" className={`dm-q${isDots(q.text) ? ' dm-q-dots' : ''}`} onClick={() => speak(sayQ(q))}>
-        {show || (isDots(q.text) ? q.text : showQ(q))}
-      </button>
-      {help && !show && (
-        <button
-          type="button"
-          className={`dm-help${helpOpen ? ' dm-help-on' : ''}`}
-          onClick={() => {
-            if (!helpOpen) {
-              speak(help.say);
-              pausedAt.current = Date.now();
-            } else if (pausedAt.current) {
-              startRef.current += Date.now() - pausedAt.current;
-              pausedAt.current = 0;
-            }
-            setHelpOpen(!helpOpen);
-          }}
-        >
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-            <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" fill="#fde047" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-          </svg>
-          {helpOpen ? 'Hide help' : 'Help: show me a picture'}
+      {!q.trace && (
+        <>
+        {q.review && !show && <span className="dm-review">Review</span>}
+        <button type="button" className={`dm-q${isDots(q.text) ? ' dm-q-dots' : ''}`} onClick={() => speak(sayQ(q))}>
+          {show || (isDots(q.text) ? q.text : showQ(q))}
         </button>
-      )}
-      {help && helpOpen && !show && (
-        <div className="dm-help-pic" ref={(el) => el && !el.dataset.seen && ((el.dataset.seen = '1'), el.scrollIntoView({ behavior: 'smooth', block: 'start' }))}>
-          {help.pic}
-          <button type="button" className="dm-help-say" onClick={() => speak(help.say)}>
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-              <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
+        {help && !show && (
+          <button
+            type="button"
+            className={`dm-help${helpOpen ? ' dm-help-on' : ''}`}
+            onClick={() => {
+              if (!helpOpen) {
+                speak(help.say);
+                pausedAt.current = Date.now();
+              } else if (pausedAt.current) {
+                startRef.current += Date.now() - pausedAt.current;
+                pausedAt.current = 0;
+              }
+              setHelpOpen(!helpOpen);
+            }}
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" fill="#fde047" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
             </svg>
-            {help.say}
+            {helpOpen ? 'Hide help' : 'Help: show me a picture'}
           </button>
-        </div>
-      )}
-      {tries > 0 && !show && phase === 'go' && <p className="dm-note">Not quite. Try again!</p>}
-      {pickMode ? (
-        <div className="mi-choices">
-          {choices.map((n) => (
-            <button key={n} type="button" className="mi-choice dm-choice" disabled={Boolean(show)} onClick={() => answer(n)}>
-              {n}
+        )}
+        {help && helpOpen && !show && (
+          <div className="dm-help-pic" ref={(el) => el && !el.dataset.seen && ((el.dataset.seen = '1'), el.scrollIntoView({ behavior: 'smooth', block: 'start' }))}>
+            {help.pic}
+            <button type="button" className="dm-help-say" onClick={() => speak(help.say)}>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
+              </svg>
+              {help.say}
             </button>
-          ))}
-        </div>
-      ) : answerMode === 'write' ? (
-        <WritePad key={`${phase}-${i}-${fixAt}-${tries}`} onSubmit={(n) => answer(n)} />
-      ) : (
-        <NumPad value={value} onChange={setValue} onSubmit={() => answer(value)} max={5} disabled={Boolean(show)} />
+          </div>
+        )}
+        {tries > 0 && !show && phase === 'go' && <p className="dm-note">Not quite. Try again!</p>}
+        {pickMode ? (
+          <div className="mi-choices">
+            {choices.map((n) => (
+              <button key={n} type="button" className="mi-choice dm-choice" disabled={Boolean(show)} onClick={() => answer(n)}>
+                {n}
+              </button>
+            ))}
+          </div>
+        ) : answerMode === 'write' ? (
+          <WritePad key={`${phase}-${i}-${fixAt}-${tries}`} onSubmit={(n) => answer(n)} />
+        ) : (
+          <NumPad value={value} onChange={setValue} onSubmit={() => answer(value)} max={5} disabled={Boolean(show)} />
+        )}
+        </>
       )}
     </div>
   );
