@@ -1,0 +1,177 @@
+import { useState } from 'react';
+import { SHEETS_A_DAY, STEPS, clock, dailyFor, levelOf, stepName } from './dailyMath.js';
+import { gameBests } from './Games.jsx';
+import { streakDays, weekSummary } from './todayPlan.js';
+import { gradeInfo } from './grades.js';
+
+// Player stats, for grown-ups: how each child is doing. Daily Math (their
+// level and step, sheets each day for two weeks, scores and times, steps
+// moved up), the week's rounds, the streak, and best game scores. All from
+// what's kept for each player.
+const dayKey = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+const shortDay = (d) => d.toLocaleDateString(undefined, { weekday: 'short' }).slice(0, 2);
+function lastDays(n) {
+  const out = [];
+  for (let k = n - 1; k >= 0; k--) {
+    const d = new Date();
+    d.setDate(d.getDate() - k);
+    out.push(d);
+  }
+  return out;
+}
+const great = (s) => s.right >= Math.ceil(s.of * 0.9) && s.secs <= s.goal;
+
+function PlayerCard({ player, topicName }) {
+  const grade = gradeInfo(player.grade).id;
+  const d = dailyFor(player.id, grade);
+  const log = d.log || [];
+  const days = lastDays(14);
+  const byDay = days.map((dt) => {
+    const k = dayKey(dt);
+    const sheets = log.filter((s) => s.day === k);
+    return { dt, k, sheets, pct: sheets.length ? Math.round((sheets.reduce((a, s) => a + s.right / s.of, 0) / sheets.length) * 100) : null };
+  });
+  const week = byDay.slice(-7).flatMap((x) => x.sheets);
+  const weekPct = week.length ? Math.round((week.reduce((a, s) => a + s.right / s.of, 0) / week.length) * 100) : null;
+  const daysAllDone = byDay.slice(-7).filter((x) => x.sheets.length >= SHEETS_A_DAY).length;
+  // Steps moved up: the highest step reached in the log, past the first one.
+  const firstStep = log.length ? log[0].step : d.step;
+  const movedUp = Math.max(0, d.step - firstStep);
+  // Days in a row with a sheet (today counts once a sheet is done).
+  let sheetStreak = 0;
+  for (let k = byDay.length - (byDay[byDay.length - 1].sheets.length ? 1 : 2); k >= 0 && byDay[k].sheets.length; k--) sheetStreak++;
+  const ws = weekSummary(player.id);
+  const bests = gameBests(player.id, grade).slice(0, 6);
+  const lv = levelOf(d.step);
+  return (
+    <div className="ps-player">
+      <div className="ps-tiles">
+        <div className="ps-tile">
+          <b>Level {lv.n}</b>
+          <span>{lv.name}</span>
+        </div>
+        <div className="ps-tile">
+          <b>Step {d.step + 1}</b>
+          <span>
+            of {STEPS.length}: {stepName(d.step)}
+          </span>
+        </div>
+        <div className="ps-tile">
+          <b>{week.length}</b>
+          <span>sheets this week</span>
+        </div>
+        <div className="ps-tile">
+          <b>{weekPct === null ? '–' : `${weekPct}%`}</b>
+          <span>right on sheets this week</span>
+        </div>
+        <div className="ps-tile">
+          <b>{daysAllDone} of 7</b>
+          <span>days with all {SHEETS_A_DAY} sheets</span>
+        </div>
+        <div className="ps-tile">
+          <b>{Math.max(sheetStreak, 0)}</b>
+          <span>days in a row with sheets{streakDays(player.id) ? ` · ${streakDays(player.id)} playing` : ''}</span>
+        </div>
+      </div>
+
+      <section className="ps-card">
+        <h3>Daily Math sheets, last 2 weeks</h3>
+        <div className="ps-chart" role="img" aria-label="Sheets each day for the last two weeks">
+          {byDay.map((x) => (
+            <div key={x.k} className="ps-day" title={`${x.dt.toLocaleDateString()}: ${x.sheets.length} sheets${x.pct !== null ? `, ${x.pct}% right` : ''}`}>
+              <div className="ps-bars">
+                {Array.from({ length: Math.max(SHEETS_A_DAY, x.sheets.length) }, (_, j) => {
+                  const s = x.sheets[j];
+                  return <i key={j} className={s ? (great(s) ? 'ps-great' : 'ps-done') : 'ps-none'} />;
+                })}
+              </div>
+              <small>{shortDay(x.dt)}</small>
+            </div>
+          ))}
+        </div>
+        <p className="ps-key">
+          <i className="ps-great" /> great sheet (90% right, in time) <i className="ps-done" /> done <i className="ps-none" /> not done
+        </p>
+        {movedUp > 0 && (
+          <p className="ps-note">
+            Moved up {movedUp} {movedUp === 1 ? 'step' : 'steps'} since {log.length ? 'their first saved sheet' : 'starting'}.
+          </p>
+        )}
+      </section>
+
+      <section className="ps-card">
+        <h3>Recent sheets</h3>
+        {log.length === 0 ? (
+          <p className="ps-empty">No sheets yet.</p>
+        ) : (
+          <table className="ps-table">
+            <thead>
+              <tr>
+                <th>Day</th>
+                <th>Step</th>
+                <th>Right</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              {log
+                .slice(-10)
+                .reverse()
+                .map((s, k) => (
+                  <tr key={k} className={great(s) ? 'ps-row-great' : ''}>
+                    <td>{s.day.split('-').slice(1).join('/')}</td>
+                    <td>{stepName(s.step)}</td>
+                    <td>
+                      {s.right}/{s.of}
+                    </td>
+                    <td className={s.secs > s.goal ? 'ps-slow' : ''}>
+                      {clock(s.secs)} <small>/ {clock(s.goal)}</small>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+
+      <section className="ps-card">
+        <h3>Games and practice this week</h3>
+        {ws.rounds === 0 ? (
+          <p className="ps-empty">No practice rounds in the last 7 days.</p>
+        ) : (
+          <p className="ps-note">
+            {ws.rounds} {ws.rounds === 1 ? 'round' : 'rounds'} on {ws.days} {ws.days === 1 ? 'day' : 'days'}, {ws.total ? Math.round((ws.correct / ws.total) * 100) : 0}% right
+            {ws.fixed ? `, ${ws.fixed} mistakes fixed` : ''}. Most played: {ws.topGames.map((g) => topicName(g.mode)).join(', ')}.
+          </p>
+        )}
+        {bests.length > 0 && (
+          <div className="ps-bests">
+            {bests.map((g) => (
+              <span key={g.id}>
+                <b>{g.title}</b> best {g.best} {g.word}
+              </span>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+export default function PlayerStats({ players, current, topicName }) {
+  const [who, setWho] = useState(current || players[0]?.id);
+  const player = players.find((p) => p.id === who) || players[0];
+  if (!player) return null;
+  return (
+    <div className="ps">
+      <div className="home-tabs settings-tabs" role="tablist" aria-label="Which player">
+        {players.map((p) => (
+          <button key={p.id} type="button" role="tab" aria-selected={p.id === player.id} className={`home-tab${p.id === player.id ? ' home-tab-on' : ''}`} onClick={() => setWho(p.id)}>
+            {p.name}
+          </button>
+        ))}
+      </div>
+      <PlayerCard key={player.id} player={player} topicName={topicName} />
+    </div>
+  );
+}
