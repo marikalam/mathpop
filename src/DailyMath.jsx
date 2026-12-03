@@ -5,7 +5,7 @@ import WritePad from './WritePad.jsx';
 import { NumPad } from './gameKit.jsx';
 import { nearMisses } from './ops.js';
 import { playCorrectChime, playIncorrectBuzz, playStickerPick, playStickerStick, speak } from './sound.js';
-import { LEVELS, MUL_COUNT, SHEETS_A_DAY, STEPS, clock, dailyFor, finishSheet, goalSeconds, levelOf, makeSheet, helpOn, mulMixing, mulStepOf, setHelpOn, setMulOn, setStep, stepName } from './dailyMath.js';
+import { LEVELS, MUL_COUNT, SHEETS_A_DAY, STEPS, clock, dailyFor, finishSheet, goalSeconds, levelOf, makeSheet, helpOn, mulMixing, saveSheetProgress, savedSheet, mulStepOf, setHelpOn, setMulOn, setStep, stepName } from './dailyMath.js';
 import { helpFor } from './SheetHelp.jsx';
 import TracePad from './TracePad.jsx';
 import { session } from './playTime.js';
@@ -54,7 +54,13 @@ export function DailyHomeCard({ playerId, grade, onStart }) {
       <span className="dm-home-step">
         Step {d.step + 1}: {stepName(d.step)}
       </span>
-      <span className="dm-home-go">{finished ? 'All 3 done today! Tap for an extra sheet' : `Sheet ${d.done + 1} of ${SHEETS_A_DAY} today · Start`}</span>
+      <span className="dm-home-go">
+        {savedSheet(d)
+          ? `Continue sheet ${d.done + 1}: question ${Math.min(savedSheet(d).i + 1, savedSheet(d).qs.length)} of ${savedSheet(d).qs.length}`
+          : finished
+            ? 'All 3 done today! Tap for an extra sheet'
+            : `Sheet ${d.done + 1} of ${SHEETS_A_DAY} today · Start`}
+      </span>
     </button>
   );
 }
@@ -64,24 +70,27 @@ export function DailyHomeCard({ playerId, grade, onStart }) {
 // the ones missed, then the result.
 export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
   const d = useDaily(playerId, grade);
-  const [step] = useState(d.step);
-  const [qs] = useState(() => makeSheet(step, mulMixing(d) ? mulStepOf(d) : null));
-  const [i, setI] = useState(0);
+  // A sheet left in the middle (on this phone or another): pick it up
+  // at the same question, with the clock where it stopped.
+  const [saved] = useState(() => savedSheet(d));
+  const [step] = useState(saved ? saved.step : d.step);
+  const [qs] = useState(() => (saved ? saved.qs : makeSheet(step, mulMixing(d) ? mulStepOf(d) : null)));
+  const [i, setI] = useState(saved ? saved.i : 0);
   const [value, setValue] = useState('');
   const [tries, setTries] = useState(0);
-  const [missed, setMissedState] = useState([]);
-  const missedRef = useRef([]);
+  const [missed, setMissedState] = useState(() => (saved ? saved.missed.map((k) => qs[k]) : []));
+  const missedRef = useRef(missed);
   const setMissed = (list) => {
     missedRef.current = list;
     setMissedState(list);
   };
   const [show, setShow] = useState(null);
-  const [phase, setPhase] = useState('go'); // go | fix | result
-  const [fixAt, setFixAt] = useState(0);
+  const [phase, setPhase] = useState(saved ? saved.phase : 'go'); // go | fix | result
+  const [fixAt, setFixAt] = useState(saved ? saved.fixAt : 0);
   const [result, setResult] = useState(null);
-  const [secs, setSecs] = useState(0);
-  const startRef = useRef(Date.now());
-  const firstTry = useRef([]);
+  const [secs, setSecs] = useState(saved ? saved.secs : 0);
+  const startRef = useRef(Date.now() - (saved ? saved.secs : 0) * 1000);
+  const firstTry = useRef(saved ? saved.first || [] : []);
   // The clock waits while the picture help is open.
   const pausedAt = useRef(0);
   const goal = goalSeconds(step);
@@ -91,6 +100,8 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
   const [choices, setChoices] = useState([]);
   // Picture help (the Help button): the question drawn to count.
   const [helpOpen, setHelpOpen] = useState(false);
+  const helpOpenRef = useRef(false);
+  helpOpenRef.current = helpOpen;
   const help = q && helpOn(d) ? helpFor(q.text) : null;
   // What the voice says before the next question: the answer just picked
   // and whether it was right ("7. Right!"), so a new question's speech
@@ -102,6 +113,41 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
     return t ? `${t} ` : '';
   };
 
+  // Keep where the sheet is (after each question, when the app goes to the
+  // background, and when leaving the sheet), so it picks up from here.
+  const elapsed = () => (phase === 'go' ? ((pausedAt.current || Date.now()) - startRef.current) / 1000 : secs);
+  const finished = useRef(false);
+  const persist = () => {
+    if (finished.current || phase === 'result') return;
+    saveSheetProgress(playerId, grade, { step, qs, i, phase, fixAt, missed: missedRef.current.map((x) => qs.indexOf(x)), first: firstTry.current, secs: Math.round(elapsed() * 10) / 10 });
+  };
+  const persistRef = useRef(persist);
+  persistRef.current = persist;
+  useEffect(() => {
+    if (saved && saved.i + saved.fixAt > 0) speak('Welcome back! Let\'s keep going.');
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') {
+        // Off the phone: stop the clock here.
+        if (!pausedAt.current) pausedAt.current = Date.now();
+        persistRef.current();
+      } else if (pausedAt.current && !helpOpenRef.current) {
+        startRef.current += Date.now() - pausedAt.current;
+        pausedAt.current = 0;
+      }
+    };
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', onHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', onHide);
+      persistRef.current();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (phase !== 'result') persist();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [i, fixAt, phase]);
   useEffect(() => {
     if (phase !== 'go') return undefined;
     const t = setInterval(() => !pausedAt.current && setSecs((Date.now() - startRef.current) / 1000), 250);
@@ -147,11 +193,13 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
     }
   }
   function end(took = secs) {
+    finished.current = true;
     const right = qs.length - missedRef.current.length;
     const mulOf = qs.filter((x) => x.mul).length;
     const mulRight = mulOf - missedRef.current.filter((x) => x.mul).length;
     const history = firstTry.current.filter(Boolean);
     const r = finishSheet(playerId, grade, { right, of: qs.length, secs: took, mulRight, mulOf, qs: history.length ? history : null });
+    saveSheetProgress(playerId, grade, null);
     setResult({ ...r, right, of: qs.length, secs: took, from: step });
     setPhase('result');
     onDone?.(right, qs.length);
@@ -309,13 +357,15 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
       {!q.trace && (
         <>
         {q.review && !show && <span className="dm-review">Review</span>}
+        <div className="dm-q-wrap">
         <button type="button" className={`dm-q${isDots(q.text) ? ' dm-q-dots' : ''}`} onClick={() => speak(sayQ(q))}>
           {show || (isDots(q.text) ? q.text : showQ(q))}
         </button>
         {help && !show && (
           <button
             type="button"
-            className={`dm-help${helpOpen ? ' dm-help-on' : ''}`}
+            aria-label={helpOpen ? 'Hide help' : 'Help: show me a picture'}
+            className={`dm-help-q${helpOpen ? ' dm-help-on' : ''}`}
             onClick={() => {
               if (!helpOpen) {
                 speak(help.say);
@@ -327,12 +377,10 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
               setHelpOpen(!helpOpen);
             }}
           >
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-              <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" fill="#fde047" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-            </svg>
-            {helpOpen ? 'Hide help' : 'Help: show me a picture'}
+            {helpOpen ? '×' : '?'}
           </button>
         )}
+        </div>
         {help && helpOpen && !show && (
           <div className="dm-help-pic" ref={(el) => el && !el.dataset.seen && ((el.dataset.seen = '1'), el.scrollIntoView({ behavior: 'smooth', block: 'start' }))}>
             {help.pic}
@@ -356,7 +404,7 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
         ) : answerMode === 'write' ? (
           <WritePad key={`${phase}-${i}-${fixAt}-${tries}`} onSubmit={(n) => answer(n)} />
         ) : (
-          <NumPad value={value} onChange={setValue} onSubmit={() => answer(value)} max={5} disabled={Boolean(show)} />
+          <NumPad value={value} onChange={setValue} onSubmit={() => answer(value)} max={5} disabled={Boolean(show)} sayKeys />
         )}
         </>
       )}

@@ -344,6 +344,19 @@ export function finishSheet(id, grade, { right, of, secs, mulRight = 0, mulOf = 
   writeAll(all);
   return { result, step, goal, newLevel: result === 'up' && levelOf(step).first === step, mulUp, mulStep };
 }
+// A sheet in the middle (paused when the child gets off the phone): the
+// questions, where they are, and the clock, kept with the settings so it
+// syncs too and picks up on any phone. Only for today.
+export function savedSheet(d) {
+  const cur = d.set?.cur?.v;
+  return cur && cur.day === today() && cur.step === d.step ? cur : null;
+}
+export function saveSheetProgress(id, grade, state) {
+  const all = readAll();
+  const d = dailyFor(id, grade);
+  all[id] = { ...d, set: { ...(d.set || {}), cur: { v: state ? { ...state, day: today() } : null, at: Date.now() } } };
+  writeAll(all);
+}
 // ---- Sync (dailySync.js): the same Daily Math on every phone of the account ----
 // What this phone sends: its sheets (the newest keep their questions) and
 // the grown-up's settings, each with when it was changed.

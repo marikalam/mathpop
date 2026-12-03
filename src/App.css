@@ -17588,3 +17588,27 @@ button:not(:disabled):active,
 .ps-q-bad small {
   font-weight: 500;
 }
+
+/* Daily Math: Help is a small ? in the question's corner. */
+.dm-q-wrap {
+  position: relative;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+}
+.dm-help-q {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 38px;
+  height: 38px;
+  border: 2px solid #fde68a;
+  border-radius: 50%;
+  background: #fffbeb;
+  color: #b45309;
+  font: 800 22px/1 'Fredoka', ui-rounded, system-ui, sans-serif;
+  cursor: pointer;
+}
+.dm-help-q.dm-help-on {
+  background: #fde68a;
+}

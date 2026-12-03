@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { FINISH_EVENT, clockSeconds, finishRound, thinkMode } from './sgMode.js';
+import { speak } from './sound.js';
 
 // Shared pieces for the games (Games.jsx, GamesSG.jsx).
 export const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -83,8 +84,13 @@ export function RoundBar({ at, of, word = 'Round', score, label }) {
 }
 
 // A number pad that types into `value` (up to `max` digits).
-export function NumPad({ value, onChange, onSubmit, max = 4, disabled }) {
-  const press = (d) => !disabled && onChange((value + d).replace(/^0+(?=\d)/, '').slice(0, max));
+// sayKeys: the voice says each number as it's pressed.
+export function NumPad({ value, onChange, onSubmit, max = 4, disabled, sayKeys = false }) {
+  const press = (d) => {
+    if (disabled) return;
+    if (sayKeys) speak(d);
+    onChange((value + d).replace(/^0+(?=\d)/, '').slice(0, max));
+  };
   return (
     <div className="game-pad">
       {/* The answer box: yellow and labeled, so it's easy to find. */}
