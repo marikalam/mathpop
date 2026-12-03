@@ -49,9 +49,12 @@ export const session = () => ({ on: false, total: 0, used: 0, note: SESSION_NOTE
 // earn: when time's up, finishing a Daily Math sheet starts the same
 // timer again (play 10 minutes, do a sheet, play 10 more...).
 // earnMinutes: the play time each finished sheet gives (the first stretch is `minutes`).
+// An earn timer starts with the games locked: a math sheet comes FIRST,
+// then each finished sheet unlocks earnMinutes of games.
 export function startSession(minutes, note, earn = false, earnMinutes = minutes) {
   const all = read();
-  all.session = { on: true, total: minutes * 60, used: 0, note: note || SESSION_NOTES[0], minutes, earn, earnMinutes };
+  const total = (earn ? earnMinutes : minutes) * 60;
+  all.session = { on: true, total, used: earn ? total : 0, note: note || SESSION_NOTES[0], minutes: earn ? earnMinutes : minutes, earn, earnMinutes };
   write(all);
 }
 // Time's up on an earn timer.

@@ -143,25 +143,18 @@ export function TimerSheet({ players = [], current, onPick, onClose }) {
             </div>
           </>
         )}
-        <h4>{earn ? 'Play games for (then a math sheet)' : 'Play for'}</h4>
-        <div className="pt-opts">
-          {SESSION_MINUTES.map((m) => (
-            <button key={m} type="button" className={`pt-opt${minutes === m ? ' pt-on' : ''}`} aria-pressed={minutes === m} onClick={() => setMinutes(m)}>
-              {m} min
-            </button>
-          ))}
-        </div>
-        <h4>When time's up</h4>
+        <h4>How it works</h4>
         <div className="pt-opts" role="group" aria-label="When time's up">
           <button type="button" className={`pt-opt${earn ? ' pt-on' : ''}`} aria-pressed={earn} onClick={() => setEarn(true)}>
-            A math sheet earns more time
+            Math sheet first, then games
           </button>
           <button type="button" className={`pt-opt${!earn ? ' pt-on' : ''}`} aria-pressed={!earn} onClick={() => setEarn(false)}>
-            Stop with a message
+            Play, then stop with a message
           </button>
         </div>
         {earn && (
           <>
+            <p className="pt-now">Games stay locked until a math sheet is done. Each sheet unlocks this much game time:</p>
             <h4>Each math sheet earns</h4>
             <div className="pt-opts" role="group" aria-label="Each math sheet earns">
               {SESSION_MINUTES.map((m) => (
@@ -174,6 +167,14 @@ export function TimerSheet({ players = [], current, onPick, onClose }) {
         )}
         {!earn && (
           <>
+        <h4>Play for</h4>
+        <div className="pt-opts">
+          {SESSION_MINUTES.map((m) => (
+            <button key={m} type="button" className={`pt-opt${minutes === m ? ' pt-on' : ''}`} aria-pressed={minutes === m} onClick={() => setMinutes(m)}>
+              {m} min
+            </button>
+          ))}
+        </div>
         <h4>Then show</h4>
         <div className="pt-opts">
           {SESSION_NOTES.map((t) => (
@@ -194,7 +195,11 @@ export function TimerSheet({ players = [], current, onPick, onClose }) {
             onClose();
           }}
         >
-          {players.length > 1 ? `Start ${minutes} minutes for ${(players.find((p) => p.id === who) || {}).name || 'this player'}` : `Start ${minutes} minutes`}
+          {earn
+            ? `Start: math sheet first${players.length > 1 ? ` for ${(players.find((p) => p.id === who) || {}).name || 'this player'}` : ''}`
+            : players.length > 1
+              ? `Start ${minutes} minutes for ${(players.find((p) => p.id === who) || {}).name || 'this player'}`
+              : `Start ${minutes} minutes`}
         </button>
         {s.on && (
           <button
