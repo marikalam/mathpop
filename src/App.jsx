@@ -233,6 +233,7 @@ function openOutside(url) {
 function statTopicName(op) {
   if (op === 'random') return 'Random Mix';
   if (op === 'mistakes') return 'Fix my mistakes';
+  if (op.startsWith('game-')) return gameTitle(op.slice(5), 'k');
   if (op.startsWith('section:')) return `${op.slice(8).replace(/^./, (c) => c.toUpperCase())} mix`;
   return ALL_META[op]?.label || op;
 }
@@ -2274,6 +2275,8 @@ export default function App() {
               onDone={(id, score) => {
                 setGameEndAt(Date.now());
                 earnSticker(currentProfile.id);
+                // Counts in the player's week (and syncs to the family's other phones).
+                recordRound(currentProfile.id, `game-${id}`, gradeInfo(level).id, score, score, { game: true });
                 statRoundDone({ grade: gradeInfo(level).id, topic: `game-${id}`, lang: langFor(currentProfile.id) === 'ja' && hasJa(id) ? 'ja' : 'en', correct: score, total: Math.max(1, score) });
               }}
               onExit={goHome}
