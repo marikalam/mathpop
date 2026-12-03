@@ -293,7 +293,7 @@ export function finishSheet(id, grade, { right, of, secs, mulRight = 0, mulOf = 
     rough = 0;
     result = accurate ? 'slow' : 'again';
   }
-  const log = [...d.log, { day: today(), step: d.step, right, of, secs, goal }].slice(-30);
+  const log = [...d.log, { day: today(), step: d.step, right, of, secs, goal }].slice(-120);
   // The times-table track: all right twice in a row moves it up.
   let { mulStep, mulPasses = 0 } = d;
   let mulUp = false;

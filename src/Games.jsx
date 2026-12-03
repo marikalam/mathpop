@@ -158,6 +158,13 @@ export function gameTitle(id, grade, lang) {
   return t.replace('Make 10', `Make ${targetFor(grade)}`);
 }
 
+// A player's best scores at a grade, best first: [{ id, title, best, word }].
+export function gameBests(playerId, grade) {
+  const all = readBest();
+  return GAMES.filter((g) => all[`${playerId}:${grade}:${g.id}`] > 0)
+    .map((g) => ({ id: g.id, title: gameTitle(g.id, grade), best: all[`${playerId}:${grade}:${g.id}`], word: SCORE_WORD[g.id] || 'points' }))
+    .sort((a, b) => b.best - a.best);
+}
 export function gameBest(playerId, grade, game) {
   return readBest()[`${playerId}:${grade}:${game}`] || 0;
 }

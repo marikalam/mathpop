@@ -57,6 +57,7 @@ import {
 import { listenForAppLinks } from './appLink.js';
 import { statAppOpened, statRoundDone } from './stats.js';
 import StatsScreen from './StatsScreen.jsx';
+import PlayerStats from './PlayerStats.jsx';
 import PitchPopStats from './other/PitchPopStats.jsx';
 import { StockChart } from './StockTicker.jsx';
 import PinchZoom from './PinchZoom.jsx';
@@ -2530,6 +2531,14 @@ export default function App() {
           </>
         )}
 
+        {view === 'playerStats' && (
+          <>
+            <AppHeader level={level} players={headerPlayers} showBack onBack={() => setView('players')} />
+            <h2 className="screen-title">Player stats</h2>
+            <PlayerStats players={profiles} current={currentProfile.id} topicName={statTopicName} />
+          </>
+        )}
+
         {view === 'report' && reportFor && (
           <>
             <AppHeader level={level} players={headerPlayers} showBack onBack={() => setView('players')} />
@@ -2645,7 +2654,15 @@ export default function App() {
             )}
             {activeSettingsTab === 'family' && (
               <>
-            {/* For grown-ups: each player's week, and rating MathPop. */}
+            {/* For grown-ups: how each player is doing, their week, and rating MathPop. */}
+            <button className="rate-row ps-open" onClick={() => setView('playerStats')}>
+              <span className="rate-row-stars" aria-hidden="true">
+                <Icon name="growth" />
+              </span>
+              <span>
+                <strong>Player stats</strong>How each child is doing: Daily Math sheets, scores, times and games.
+              </span>
+            </button>
             <h3 className="section-label"><Icon name="growth" /> This week</h3>
             <div className="week-cards">
               {profiles.map((p) => (
