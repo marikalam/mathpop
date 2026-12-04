@@ -57,11 +57,10 @@ import {
 } from './cloud.js';
 import { listenForAppLinks } from './appLink.js';
 import { statAppOpened, statRoundDone } from './stats.js';
-import StatsScreen from './StatsScreen.jsx';
+import StatsScreen, { UsersCard } from './StatsScreen.jsx';
 import PlayerStats from './PlayerStats.jsx';
 import SoundOffButton from './SoundOffButton.jsx';
 import PitchPopStats from './other/PitchPopStats.jsx';
-import { StockChart } from './StockTicker.jsx';
 import PinchZoom from './PinchZoom.jsx';
 import { Printer } from '@capgo/capacitor-printer';
 import WeekCard from './WeekCard.jsx';
@@ -2709,7 +2708,7 @@ export default function App() {
             {activeSettingsTab === 'owner' && statsViewer && (
               <>
                 <p className="screen-sub">How MathPop is doing. Only you see these.</p>
-            {statsViewer && <StockChart onOpenStats={() => setView('stats')} />}
+            {statsViewer && <UsersCard onOpenStats={() => setView('stats')} />}
             {statsViewer && <MoneyCard app="mathpop" />}
             {statsViewer && <GiftsCard />}
               </>

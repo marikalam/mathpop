@@ -404,7 +404,7 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
         ) : answerMode === 'write' ? (
           <WritePad key={`${phase}-${i}-${fixAt}-${tries}`} onSubmit={(n) => answer(n)} />
         ) : (
-          <NumPad value={value} onChange={setValue} onSubmit={() => answer(value)} max={5} disabled={Boolean(show)} sayKeys />
+          <NumPad value={value} onChange={setValue} onSubmit={() => answer(value)} max={5} disabled={Boolean(show)} sayKeys okBelow />
         )}
         </>
       )}

@@ -85,7 +85,8 @@ export function RoundBar({ at, of, word = 'Round', score, label }) {
 
 // A number pad that types into `value` (up to `max` digits).
 // sayKeys: the voice says each number as it's pressed.
-export function NumPad({ value, onChange, onSubmit, max = 4, disabled, sayKeys = false }) {
+// okBelow: OK is a wide button under all the keys (Daily Math).
+export function NumPad({ value, onChange, onSubmit, max = 4, disabled, sayKeys = false, okBelow = false }) {
   const press = (d) => {
     if (disabled) return;
     if (sayKeys) speak(d);
@@ -98,7 +99,7 @@ export function NumPad({ value, onChange, onSubmit, max = 4, disabled, sayKeys =
         <small>Your answer</small>
         <b>{value || '?'}</b>
       </div>
-      <div className="mm-pad">
+      <div className={`mm-pad${okBelow ? ' mm-pad-okbelow' : ''}`}>
         {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (
           <button key={d} type="button" className="mm-key" onClick={() => press(String(d))}>
             {d}
