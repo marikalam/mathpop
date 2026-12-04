@@ -59,6 +59,7 @@ import { listenForAppLinks } from './appLink.js';
 import { statAppOpened, statRoundDone } from './stats.js';
 import StatsScreen from './StatsScreen.jsx';
 import PlayerStats from './PlayerStats.jsx';
+import SoundOffButton from './SoundOffButton.jsx';
 import PitchPopStats from './other/PitchPopStats.jsx';
 import { StockChart } from './StockTicker.jsx';
 import PinchZoom from './PinchZoom.jsx';
@@ -593,6 +594,7 @@ function AppHeader({ level, onBack, showBack, players, logoSignal = 0 }) {
           </button>
         </div>
         <div className="brand-actions">
+          <SoundOffButton />
           {/* The player's language, on every page: one tap switches between
               English and Japanese. */}
           {/* The player's language, on every page (like PitchPop's): a small
