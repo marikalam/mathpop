@@ -3370,7 +3370,7 @@ export default function App() {
           }}
         />
       )}
-      {timerSheet && <TimerSheet players={profiles} current={currentProfile.id} onPick={changeProfile} onClose={() => setTimerSheet(false)} />}
+      {timerSheet && <TimerSheet onClose={() => setTimerSheet(false)} />}
       {gate && (
         <ParentGate
           onPass={() => {
