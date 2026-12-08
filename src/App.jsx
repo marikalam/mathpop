@@ -788,7 +788,9 @@ export default function App() {
   // The parental gate (ParentGate.jsx): a grown-up check before buying
   // or leaving the app. `then` runs once it's passed.
   const [gate, setGate] = useState(null);
-  const withGate = (then) => setGate(() => then);
+  // The owner's account skips it (App Store reviewers and other families
+  // still get it: Apple's Kids category asks for it).
+  const withGate = (then) => (statsViewer ? then() : setGate(() => then));
   // Play time (playTime.js): today's minutes left for this player. When they
   // run out, a game in progress may finish (up to 3 minutes more), then the
   // Time's up screen closes the app for today; a grown-up can add time.

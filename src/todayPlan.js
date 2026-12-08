@@ -18,6 +18,7 @@ const KEEP_MISTAKES = 40;
 const BONUS_KEY = 'mathpop-today-bonus-v1';
 const FIXED_KEY = 'mathpop-mistakes-fixed-v1';
 const ASSIGN_KEY = 'mathpop-assigned-v1';
+const DAILY_KEY = 'mathpop-daily-math-v1';
 const MAX_ASSIGNED = 3;
 const KEEP_ROUNDS = 200;
 // A topic counts as tricky once tried this many times with fewer right.
@@ -174,11 +175,18 @@ export function weekSummary(playerId) {
     .reduce((sum, [, n]) => sum + n, 0);
   const games = {};
   for (const r of rounds) games[r.mode] = (games[r.mode] || 0) + 1;
+  // Daily Math sheets count too (many kids only do their sheets).
+  const from = new Date();
+  from.setHours(0, 0, 0, 0);
+  from.setDate(from.getDate() - 6);
+  const sheets = ((read(DAILY_KEY)[playerId] || {}).log || []).filter((x) => x.at >= from.getTime() && x.of > 0);
+  const scored = rounds.filter((r) => !r.game);
   return {
     rounds: rounds.length,
-    days: new Set(rounds.map((r) => r.day)).size,
-    correct: rounds.filter((r) => !r.game).reduce((s, r) => s + r.correct, 0),
-    total: rounds.filter((r) => !r.game).reduce((s, r) => s + r.total, 0),
+    sheets: sheets.length,
+    days: new Set([...rounds.map((r) => r.day), ...sheets.map((x) => dayKey(new Date(x.at)))]).size,
+    correct: scored.reduce((s, r) => s + r.correct, 0) + sheets.reduce((s, x) => s + (x.right || 0), 0),
+    total: scored.reduce((s, r) => s + r.total, 0) + sheets.reduce((s, x) => s + x.of, 0),
     topGames: Object.entries(games)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 3)
