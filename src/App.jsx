@@ -829,7 +829,7 @@ export default function App() {
   const addTime = (id) => addMinutes(id, 15);
   const [timerSheet, setTimerSheet] = useState(false);
   const [statsApp, setStatsApp] = useState('mathpop');
-  const [earnedNote, setEarnedNote] = useState(0);
+  const [earnedNote, setEarnedNote] = useState('');
   // The settings page's tab, remembered on this device.
   const [settingsTab, setSettingsTab] = useState(() => {
     try {
@@ -2305,12 +2305,24 @@ export default function App() {
               answerMode={answerFor(currentProfile.id)}
               onDone={(right, total) => {
                 earnSticker(currentProfile.id);
-                // An earn timer: a finished sheet starts the timer again.
-                const earned = earnMore();
-                if (earned) {
-                  setEarnedNote(earned);
-                  setTimeout(() => speak(`You earned ${earned} more minutes of games!`), 4500);
-                  setTimeout(() => setEarnedNote(0), 7000);
+                // The games stay locked until today's sheets are done ("sheets"
+                // lock), or for good ("locked"): no game minutes yet, and the
+                // timer isn't started, so it doesn't run down during the next sheets.
+                const mode = lockFor(currentProfile.id);
+                const left = mode === 'sheets' ? SHEETS_A_DAY - dailyFor(currentProfile.id, gradeInfo(level).id).done : 0;
+                let note = '';
+                if (left > 0) {
+                  note = left === 1 ? 'One more sheet to unlock the games!' : `${left} more sheets to unlock the games!`;
+                } else if (mode !== 'locked') {
+                  // An earn timer: a finished sheet starts the timer again.
+                  const earned = earnMore();
+                  if (earned) note = `You earned ${earned} more minutes of games!`;
+                  else if (mode === 'sheets' && dailyFor(currentProfile.id, gradeInfo(level).id).done === SHEETS_A_DAY) note = 'You unlocked the games!';
+                }
+                if (note) {
+                  setEarnedNote(note);
+                  setTimeout(() => speak(note), 4500);
+                  setTimeout(() => setEarnedNote(''), 7000);
                 }
                 statRoundDone({ grade: gradeInfo(level).id, topic: 'daily-math', lang: 'en', correct: right, total });
               }}
@@ -3358,7 +3370,7 @@ export default function App() {
       )}
       <EmailHandoff />
       {timeWarn && <div className="pt-warn">{langFor(currentProfile.id) === 'ja' ? 'あと 2ふん' : '2 minutes left'}</div>}
-      {earnedNote > 0 && <div className="pt-warn pt-earned">You earned {earnedNote} more minutes of games!</div>}
+      {earnedNote && <div className="pt-warn pt-earned">{earnedNote}</div>}
       {timeUp && (
         <TimesUp
           name={currentProfile.name}
