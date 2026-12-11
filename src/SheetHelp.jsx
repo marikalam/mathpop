@@ -303,6 +303,134 @@ function Strip({ cells }) {
   );
 }
 
+// A Singapore math tip for adding and taking away: a number bond picture
+// and a few short steps, the last one ending in "?" (never the answer).
+// Taking away: a number just under a ten (19, 28) is "take away the ten,
+// then add back"; otherwise split it into tens and ones, and when there
+// aren't enough ones, take them from a ten. Adding: make a ten, add the
+// tens then the ones, or add the ten and take back.
+export function tipFor(kind, a, b) {
+  if (kind !== 'add' && kind !== 'sub') return null;
+  const T = Math.floor(b / 10) * 10;
+  const O = b % 10;
+  const up = 10 - O;
+  // Taking ones from a number, from a ten if there aren't enough:
+  // 33 − 6: 33 = 23 + 10, 10 − 6 = 4, 23 + 4 = ?
+  const fromTen = (x, o) => [`${x} = ${x - 10} + 10`, `10 − ${o} = ${10 - o}`, `${x - 10} + ${10 - o} = ?`];
+  // Adding ones across a ten: 37 + 5: 37 + 3 = 40, 40 + 2 = ?
+  const makeTen = (x, o) => {
+    const need = 10 - (x % 10);
+    return [`${x} + ${need} = ${x + need}`, `${x + need} + ${o - need} = ?`];
+  };
+  if (kind === 'sub') {
+    if (b >= 10 && O >= 8 && a - (T + 10) >= 0) {
+      const R = T + 10;
+      return {
+        title: `${b} is close to ${R}`,
+        bond: [b, `${R}`, `−${up}`],
+        steps: [`${a} − ${R} = ${a - R}`, `${a - R} + ${up} = ?`],
+        say: `${b} is close to ${R}. Take away ${R}: ${a} minus ${R} is ${a - R}. That took away ${up} too many, so add ${up} back. What is ${a - R} plus ${up}?`,
+      };
+    }
+    if (b >= 10) {
+      const x = a - T;
+      const steps = [`${a} − ${T} = ${x}`];
+      if (O && x % 10 < O && x >= 10) steps.push(...fromTen(x, O));
+      else if (O) steps.push(`${x} − ${O} = ?`);
+      else steps[0] = `${a} − ${T} = ?`;
+      return {
+        title: 'Split it with a number bond',
+        bond: O ? [b, `${T}`, `${O}`] : null,
+        steps,
+        say: O
+          ? `Split ${b} into ${T} and ${O}. Take away the tens first: ${a} minus ${T} is ${x}. Then take away ${O}.${x % 10 < O ? ` Not enough ones? Take them from a ten: 10 minus ${O} is ${10 - O}.` : ''}`
+          : `Take away the tens: ${a} minus ${T}.`,
+      };
+    }
+    if (a % 10 < b && a >= 10)
+      return {
+        title: 'Take it from the ten',
+        bond: [a, `${a - 10}`, '10'],
+        steps: fromTen(a, b),
+        say: `Not enough ones, so take ${b} from a ten. ${a} is ${a - 10} and 10. 10 minus ${b} is ${10 - b}. Then add ${a - 10} and ${10 - b}.`,
+      };
+    return null;
+  }
+  // Adding.
+  if (b >= 10 && O >= 8) {
+    const R = T + 10;
+    return {
+      title: `${b} is close to ${R}`,
+      bond: [b, `${R}`, `−${up}`],
+      steps: [`${a} + ${R} = ${a + R}`, `${a + R} − ${up} = ?`],
+      say: `${b} is close to ${R}. Add ${R}: ${a} plus ${R} is ${a + R}. That's ${up} too many, so take ${up} back. What is ${a + R} minus ${up}?`,
+    };
+  }
+  if (b >= 10) {
+    const x = a + T;
+    const steps = [`${a} + ${T} = ${x}`];
+    if (O && (x % 10) + O >= 10) steps.push(...makeTen(x, O));
+    else if (O) steps.push(`${x} + ${O} = ?`);
+    else steps[0] = `${a} + ${T} = ?`;
+    return {
+      title: 'Add the tens, then the ones',
+      bond: O ? [b, `${T}`, `${O}`] : null,
+      steps,
+      say: O ? `Split ${b} into ${T} and ${O}. Add the tens first: ${a} plus ${T} is ${x}. Then add ${O}.` : `Add the tens: ${a} plus ${T}.`,
+    };
+  }
+  if ((a % 10) + b >= 10) {
+    const need = 10 - (a % 10);
+    return {
+      title: 'Make a ten',
+      bond: [b, `${need}`, `${b - need}`],
+      steps: makeTen(a, b),
+      say: `Make a ten! ${a} needs ${need} more to make ${a + need}. Split ${b} into ${need} and ${b - need}. Then what is ${a + need} plus ${b - need}?`,
+    };
+  }
+  return null;
+}
+
+function TipCard({ tip }) {
+  return (
+    <button type="button" className="sh-tip" onClick={() => speak(tip.say)} aria-label={`Singapore math tip: ${tip.say}`}>
+      <span className="sh-tip-head">Singapore math tip · {tip.title}</span>
+      <span className="sh-tip-body">
+        {tip.bond && (
+          <svg viewBox="0 0 120 92" className="sh-tip-bond" aria-hidden="true">
+            <path d="M60 28 L28 64 M60 28 L92 64" stroke="#173a66" strokeWidth="3" />
+            <circle cx="60" cy="24" r="20" fill="#ffd23f" stroke="#173a66" strokeWidth="3" />
+            <circle cx="28" cy="68" r="20" fill="#fff" stroke="#173a66" strokeWidth="3" />
+            <circle cx="92" cy="68" r="20" fill="#fff" stroke="#173a66" strokeWidth="3" />
+            <text x="60" y="31" textAnchor="middle" className="sh-tip-n">{tip.bond[0]}</text>
+            <text x="28" y="75" textAnchor="middle" className="sh-tip-n">{tip.bond[1]}</text>
+            <text x="92" y="75" textAnchor="middle" className="sh-tip-n">{tip.bond[2]}</text>
+          </svg>
+        )}
+        <span className="sh-tip-steps">
+          {tip.steps.map((st) => (
+            <span key={st} className={st.endsWith('?') ? 'sh-tip-last' : ''}>
+              {st}
+            </span>
+          ))}
+        </span>
+      </span>
+      <span className="sh-tip-hear">Tap to hear it</span>
+    </button>
+  );
+}
+const withTip = (kind, a, b, pic) => {
+  const tip = tipFor(kind, a, b);
+  return tip ? (
+    <>
+      <TipCard tip={tip} />
+      {pic}
+    </>
+  ) : (
+    pic
+  );
+};
+
 // The picture and what Pip says (the "say" is read out when Help is tapped).
 export function helpFor(text) {
   const p = parseQ(text);
@@ -315,17 +443,17 @@ export function helpFor(text) {
   if (kind === 'add' && a + b > 10 && a + b <= 999)
     return {
       say: `${a} is on the mat. Tap ${b}'s cubes to snap them on. Ten cubes make a ten! Then count the tens and the ones.`,
-      pic: <CubeMat key={text} kind="add" a={a} b={b} />,
+      pic: withTip('add', a, b, <CubeMat key={text} kind="add" a={a} b={b} />),
     };
   if (kind === 'sub' && a > 10 && a <= 999)
     return {
       say: `${a} is on the mat. Tap cubes to take ${b} away. Not enough ones? Tap a ten to break it into 10 ones!`,
-      pic: <CubeMat key={text} kind="sub" a={a} b={b} />,
+      pic: withTip('sub', a, b, <CubeMat key={text} kind="sub" a={a} b={b} />),
     };
   if (kind === 'add' && a + b <= 20)
-    return { say: `${a} is in the frame. Think in groups: tap the empty boxes to add ${b} more. Fill up the ten first!`, pic: <BuildFrames kind="add" a={a} b={b} /> };
+    return { say: `${a} is in the frame. Think in groups: tap the empty boxes to add ${b} more. Fill up the ten first!`, pic: withTip('add', a, b, <BuildFrames kind="add" a={a} b={b} />) };
   if (kind === 'sub' && a <= 20)
-    return { say: `Start with ${a}. Tap ${b} dots to take them away. How many are left?`, pic: <BuildFrames kind="sub" a={a} b={b} /> };
+    return { say: `Start with ${a}. Tap ${b} dots to take them away. How many are left?`, pic: withTip('sub', a, b, <BuildFrames kind="sub" a={a} b={b} />) };
   if (kind === 'mul' && a <= 10 && b <= 10) {
     // a × b: a groups of b. Count by b's.
     // Count by b's, stopping before the answer.
