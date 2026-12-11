@@ -310,6 +310,8 @@ function Strip({ cells }) {
 // aren't enough ones, take them from a ten. Adding: make a ten, add the
 // tens then the ones, or add the ten and take back.
 export function tipFor(kind, a, b) {
+  if (kind === 'mul') return timesTip(a, b);
+  if (kind === 'div') return divideTip(a, b);
   if (kind !== 'add' && kind !== 'sub') return null;
   const T = Math.floor(b / 10) * 10;
   const O = b % 10;
@@ -391,6 +393,81 @@ export function tipFor(kind, a, b) {
   return null;
 }
 
+// Times, the Singapore way: use a fact you know. × 9 is × 10 take away
+// one group; × 5 is half of × 10; × 4 and × 8 are doubling; × 6, × 7 and
+// × 3 split into easier parts. Bigger numbers split into tens and ones.
+function timesTip(a, b) {
+  const big = Math.max(a, b);
+  const small = Math.min(a, b);
+  if (big >= 11 && small <= 9 && small >= 2) {
+    const T = Math.floor(big / 10) * 10;
+    const O = big % 10;
+    if (!O) return { title: `${T} is ${T / 10} tens`, bond: null, steps: [`${small} × ${T / 10} = ${small * (T / 10)}`, `${small * (T / 10)} tens = ?`], say: `${T} is ${T / 10} tens. ${small} times ${T / 10} is ${small * (T / 10)}. So how much is ${small * (T / 10)} tens?` };
+    return {
+      title: 'Split it into tens and ones',
+      bond: [big, `${T}`, `${O}`],
+      steps: [`${T} × ${small} = ${T * small}`, `${O} × ${small} = ${O * small}`, `${T * small} + ${O * small} = ?`],
+      say: `Split ${big} into ${T} and ${O}. ${T} times ${small} is ${T * small}. ${O} times ${small} is ${O * small}. Now add them up!`,
+    };
+  }
+  if (big >= 11 && small >= 11) {
+    const T = Math.floor(b / 10) * 10;
+    const O = b % 10;
+    if (!O) return null;
+    return {
+      title: 'Split it into tens and ones',
+      bond: [b, `${T}`, `${O}`],
+      steps: [`${a} × ${T} = ${a * T}`, `${a} × ${O} = ${a * O}`, `${a * T} + ${a * O} = ?`],
+      say: `Split ${b} into ${T} and ${O}. ${a} times ${T} is ${a * T}. ${a} times ${O} is ${a * O}. Now add them up!`,
+    };
+  }
+  // A fact up to 10 × 10: the times table that has the best trick.
+  const order = [2, 9, 5, 4, 8, 6, 7, 3];
+  const t = order.find((k) => k === a || k === b);
+  if (!t) return null;
+  const n = t === a ? b : a;
+  if (n <= 1 || n === 10) return null;
+  const tips = {
+    9: { title: '9 is 10 take away 1', bond: [9, '10', '−1'], steps: [`${n} × 10 = ${n * 10}`, `${n * 10} − ${n} = ?`], say: `9 is one less than 10. ${n} times 10 is ${n * 10}. Take away one group of ${n}. What is ${n * 10} minus ${n}?` },
+    5: { title: '5 is half of 10', bond: null, steps: [`${n} × 10 = ${n * 10}`, `half of ${n * 10} = ?`], say: `5 is half of 10. ${n} times 10 is ${n * 10}. What is half of ${n * 10}?` },
+    4: { title: 'Times 4: double, then double again', bond: null, steps: [`${n} × 2 = ${n * 2}`, `${n * 2} × 2 = ?`], say: `Times 4 is double, then double again. Double ${n} is ${n * 2}. What is double ${n * 2}?` },
+    8: { title: 'Times 8: double three times', bond: null, steps: [`${n} × 2 = ${n * 2}`, `${n * 2} × 2 = ${n * 4}`, `${n * 4} × 2 = ?`], say: `Times 8 is double, double, double. Double ${n} is ${n * 2}. Double again is ${n * 4}. What is double ${n * 4}?` },
+    6: { title: '6 is 5 and 1', bond: [6, '5', '1'], steps: [`${n} × 5 = ${n * 5}`, `${n * 5} + ${n} = ?`], say: `6 is 5 and 1. ${n} times 5 is ${n * 5}. Add one more group of ${n}. What is ${n * 5} plus ${n}?` },
+    7: { title: '7 is 5 and 2', bond: [7, '5', '2'], steps: [`${n} × 5 = ${n * 5}`, `${n} × 2 = ${n * 2}`, `${n * 5} + ${n * 2} = ?`], say: `7 is 5 and 2. ${n} times 5 is ${n * 5}. ${n} times 2 is ${n * 2}. Now add them up!` },
+    3: { title: '3 is 2 and 1', bond: [3, '2', '1'], steps: [`${n} × 2 = ${n * 2}`, `${n * 2} + ${n} = ?`], say: `3 is 2 and 1. Double ${n} is ${n * 2}. Add one more ${n}. What is ${n * 2} plus ${n}?` },
+    2: { title: 'Times 2 is double', bond: null, steps: [`${n} + ${n} = ?`], say: `Times 2 means double. What is ${n} plus ${n}?` },
+  };
+  return tips[t];
+}
+
+// Dividing, the Singapore way: think of the times fact (? × 4 = 24),
+// halve for ÷ 2 and ÷ 4, and split a big number into friendly parts.
+function divideTip(a, b) {
+  if (!b || a % b) return null;
+  const q = a / b;
+  if (q > 10 && b >= 2 && b <= 9) {
+    const k = Math.floor(a / (10 * b));
+    const big = k * 10 * b;
+    const rest = a - big;
+    if (!rest) return { title: 'Think in tens', bond: null, steps: [`${b} × 10 = ${b * 10}`, `How many ${b * 10}s make ${a}?`, `${a} ÷ ${b} = ? tens`], say: `${b} times 10 is ${b * 10}. How many ${b * 10}s make ${a}? That many tens is the answer.` };
+    return {
+      title: 'Split it into friendly parts',
+      bond: [a, `${big}`, `${rest}`],
+      steps: [`${big} ÷ ${b} = ${big / b}`, `${rest} ÷ ${b} = ?`, `${big / b} + ? = the answer`],
+      say: `Split ${a} into ${big} and ${rest}, two numbers that ${b} goes into. ${big} divided by ${b} is ${big / b}. What is ${rest} divided by ${b}? Then add the two answers.`,
+    };
+  }
+  if (b === 2) return { title: 'Divide by 2 is half', bond: null, steps: [`half of ${a} = ?`, `? + ? = ${a}`], say: `Dividing by 2 means half. What number plus itself makes ${a}?` };
+  if (b === 4 && a % 2 === 0) return { title: 'Divide by 4: half, then half again', bond: null, steps: [`${a} ÷ 2 = ${a / 2}`, `${a / 2} ÷ 2 = ?`], say: `Dividing by 4 is half, then half again. Half of ${a} is ${a / 2}. What is half of ${a / 2}?` };
+  const count = Array.from({ length: Math.min(3, q - 1) }, (_, i) => b * (i + 1));
+  return {
+    title: 'Think of the times fact',
+    bond: null,
+    steps: [`? × ${b} = ${a}`, count.length ? `${count.join(', ')}, … ${a}` : `Count by ${b}s to ${a}`],
+    say: `Think: what times ${b} makes ${a}? Count by ${b}s: ${count.join(', ')}, and keep going to ${a}. How many ${b}s did you count?`,
+  };
+}
+
 function TipCard({ tip }) {
   return (
     <button type="button" className="sh-tip" onClick={() => speak(tip.say)} aria-label={`Singapore math tip: ${tip.say}`}>
@@ -458,7 +535,7 @@ export function helpFor(text) {
     // a × b: a groups of b. Count by b's.
     // Count by b's, stopping before the answer.
     const by = Array.from({ length: Math.min(a - 1, 3) }, (_, k) => b * (k + 1)).join(', ');
-    return { say: `${a} ${a === 1 ? 'group' : 'groups'} of ${b}.${by ? ` Count by ${b}s: ${by}, and keep going!` : ' Count them!'}`, pic: <Groups groups={a} each={b} /> };
+    return { say: `${a} ${a === 1 ? 'group' : 'groups'} of ${b}.${by ? ` Count by ${b}s: ${by}, and keep going!` : ' Count them!'}`, pic: withTip('mul', a, b, <Groups groups={a} each={b} />) };
   }
   if (kind === 'mul' && b <= 9) {
     // Two- or three-digit × one digit: break the big number into place values.
@@ -468,7 +545,7 @@ export function helpFor(text) {
       .filter(Boolean);
     return {
       say: `Break ${a} into ${parts.join(' and ')}. Times each part by ${b}, then add them up.`,
-      pic: (
+      pic: withTip('mul', a, b, (
         <div className="sh-area">
           {parts.map((x) => (
             <span key={x} className="sh-area-part" style={{ flex: Math.max(1, Math.log10(x + 1)) }}>
@@ -478,13 +555,13 @@ export function helpFor(text) {
             </span>
           ))}
         </div>
-      ),
+      )),
     };
   }
   if (kind === 'mul')
     return {
       say: `Break ${b} into ${Math.floor(b / 10) * 10} and ${b % 10}. Times ${a} by each part, then add them up.`,
-      pic: (
+      pic: withTip('mul', a, b, (
         <div className="sh-area">
           <span className="sh-area-part" style={{ flex: 2 }}>
             <b>
@@ -497,10 +574,10 @@ export function helpFor(text) {
             </b>
           </span>
         </div>
-      ),
+      )),
     };
-  if (kind === 'factor' && c <= 90) return { say: `How many groups of ${b} make ${c}? Count the groups.`, pic: <Groups groups={c / b} each={b} empty /> };
-  if (kind === 'div' && a <= 100) return { say: `Share ${a} into groups of ${b}. How many groups?`, pic: <Groups groups={a / b} each={b} /> };
+  if (kind === 'factor' && c <= 90) return { say: `How many groups of ${b} make ${c}? Count the groups.`, pic: withTip('div', c, b, <Groups groups={c / b} each={b} empty />) };
+  if (kind === 'div' && a <= 100) return { say: `Share ${a} into groups of ${b}. How many groups?`, pic: withTip('div', a, b, <Groups groups={a / b} each={b} />) };
   if (kind === 'div') {
     // A first step that doesn't give the answer away.
     const q = a / b;
@@ -508,7 +585,7 @@ export function helpFor(text) {
     if (tens === q) tens = q % 20 === 0 ? q / 2 : tens - 10;
     return {
       say: `How many ${b}s fit in ${a}? Try ${b} times ${tens || 10} first, then count on.`,
-      pic: (
+      pic: withTip('div', a, b, (
         <div className="sh-area">
           <span className="sh-area-part">
             <b>
@@ -519,7 +596,7 @@ export function helpFor(text) {
             <b>then {b} × ?</b>
           </span>
         </div>
-      ),
+      )),
     };
   }
   return null;
