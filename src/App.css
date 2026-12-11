@@ -17872,3 +17872,49 @@ button:not(:disabled):active,
 .pt-simple .pt-go {
   align-self: stretch;
 }
+
+/* Daily Math help: the Singapore math tip (SheetHelp.jsx). */
+.sh-tip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 2px solid #f5c542;
+  border-radius: 18px;
+  background: #fffbea;
+  color: #173a66;
+  text-align: left;
+  cursor: pointer;
+}
+.sh-tip-head {
+  font: 700 15px 'Fredoka', ui-rounded, system-ui, sans-serif;
+  color: #8a5a00;
+}
+.sh-tip-body {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sh-tip-bond {
+  flex: none;
+  width: 104px;
+}
+.sh-tip-n {
+  font: 700 15px 'Fredoka', ui-rounded, system-ui, sans-serif;
+  fill: #173a66;
+}
+.sh-tip-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font: 700 20px 'Fredoka', ui-rounded, system-ui, sans-serif;
+}
+.sh-tip-last {
+  color: #3b6fef;
+}
+.sh-tip-hear {
+  font: 600 12px 'IBM Plex Sans', sans-serif;
+  color: #b08a4a;
+}
