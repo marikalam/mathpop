@@ -11,13 +11,15 @@ import { ModeHeader } from './BoardHelp.jsx';
 //   take all of Pip's pawns first), Knight Feast (only knights move),
 //   Queen vs Pawns (your queen stops Pip's pawns crossing the board),
 //   Two-Rook Checkmate (the ladder).
-//   Puzzles: Check! (put the king in check), Safe King Walk (walk the king
+//   Puzzles: Check! (put the king in check), Checkmate! (mate in one:
+//   the queen and king, a rook on the edge, the back rank), Safe King Walk (walk the king
 //   to the star without stepping where a piece guards), Pawn Magic
 //   (taking in passing: en passant) and Skewer (check the king, then take
 //   the piece behind it).
 
 export const SCHOOL = [
   ['check', 'Check!', 'Move your piece to put Pip’s king in check.', 'q'],
+  ['mate', 'Checkmate!', 'Find the move that checkmates Pip’s king: it’s in check and can’t get away!', 'k'],
   ['walk', 'Safe King Walk', 'Walk your king to the star. Never step where a piece guards!', 'k'],
   ['rookHunt', 'Rook Hunt', 'Only rooks move. Take all of Pip’s pawns first!', 'r'],
   ['bishopHunt', 'Bishop Hunt', 'Only bishops move. Take all of Pip’s pawns first!', 'b'],
@@ -421,6 +423,67 @@ function skewerPuzzle() {
     return { b: ok.nb, behind };
   }
 }
+// Checkmate in one: Pip's king is stuck, and one move (or a couple) wins.
+// Three patterns kids learn first: the queen with her king next to her,
+// a rook on the edge with the king holding the next row, and the back
+// rank (the king boxed in by its own pawns). Checked by the computer: the
+// answer really is checkmate, and nothing is in check before.
+const legalMoves = (b, side) => pseudo(b, side).filter((m) => !inCheck(chessPlay(b, m, 'school'), side));
+const isMate = (b) => inCheck(b, 'b') && legalMoves(b, 'b').length === 0;
+const near = (i, j) => {
+  const [r1, c1] = rc(i);
+  const [r2, c2] = rc(j);
+  return Math.max(Math.abs(r1 - r2), Math.abs(c1 - c2)) <= 1;
+};
+const MATE_KINDS = ['queen', 'back', 'rook', 'queen', 'back', 'rook'];
+let mateCount = 0;
+export function matePuzzle() {
+  const kind = MATE_KINDS[mateCount++ % MATE_KINDS.length];
+  for (let tries = 0; tries < 4000; tries++) {
+    const b = empty();
+    let bk;
+    if (kind === 'back') {
+      // The king on the back row, its own pawns in front of it.
+      const c = [0, 1, 6, 7][rand(0, 3)];
+      bk = at(0, c);
+      for (let dc = -1; dc <= 1; dc++) if (at(1, c + dc) >= 0) b[at(1, c + dc)] = { c: 'b', t: 'p' };
+      b[bk] = { c: 'b', t: 'k' };
+      b[at(7, rand(0, 7))] = { c: 'w', t: 'k' };
+      const piece = Math.random() < 0.6 ? 'r' : 'q';
+      const w = at(rand(3, 7), rand(0, 7));
+      if (b[w]) continue;
+      b[w] = { c: 'w', t: piece };
+      // a few of your pawns, to look like a real game
+      putRandom(b, { c: 'w', t: 'p' }, 3, [5, 6]);
+    } else {
+      // The king on an edge (more often the top), your king close by.
+      const edge = rand(0, 3);
+      const k = rand(0, 7);
+      bk = edge === 0 || edge === 3 ? at(0, k) : edge === 1 ? at(k, 0) : at(k, 7);
+      b[bk] = { c: 'b', t: 'k' };
+      const [kr, kc] = rc(bk);
+      const wk = at(kr + rand(-2, 2) + (kr === 0 ? 2 : 0), kc + rand(-2, 2) + (kc === 0 ? 2 : kc === 7 ? -2 : 0));
+      if (wk < 0 || b[wk] || near(wk, bk)) continue;
+      b[wk] = { c: 'w', t: 'k' };
+      const w = rand(0, 63);
+      if (b[w]) continue;
+      b[w] = { c: 'w', t: kind === 'queen' ? 'q' : 'r' };
+    }
+    const wk = b.findIndex((p) => p && p.c === 'w' && p.t === 'k');
+    if (wk < 0 || near(wk, bk) || inCheck(b, 'b') || inCheck(b, 'w')) continue;
+    if (!legalMoves(b, 'b').length) continue; // not stuck already (no stalemate)
+    const goals = legalMoves(b, 'w').filter((m) => isMate(chessPlay(b, m, 'school')));
+    if (goals.length < 1 || goals.length > 2) continue;
+    return { b, goals, kind };
+  }
+  return matePuzzle();
+}
+// Where the king can still go after a check that isn't checkmate.
+const escapes = (b) => {
+  const k = b.findIndex((p) => p && p.c === 'b' && p.t === 'k');
+  return legalMoves(b, 'b').filter((m) => m.from === k).map((m) => m.to);
+};
+
 const isSkewer = (b, to) => {
   const k = b.findIndex((p) => p && p.c === 'b' && p.t === 'k');
   if (!attacksOf(b, to).includes(k)) return false;
@@ -437,8 +500,9 @@ const isSkewer = (b, to) => {
 };
 
 function Puzzles({ mode, info, onEnd, onBack }) {
-  const make = { check: checkPuzzle, walk: walkPuzzle, magic: magicPuzzle, skewer: skewerPuzzle }[mode];
-  const N = 5;
+  const make = { check: checkPuzzle, walk: walkPuzzle, magic: magicPuzzle, skewer: skewerPuzzle, mate: matePuzzle }[mode];
+  const N = mode === 'mate' ? 6 : 5;
+  const [escape, setEscape] = useState([]);
   const [n, setN] = useState(0);
   const [pz, setPz] = useState(make);
   const [b, setB] = useState(() => pz.b);
@@ -488,6 +552,7 @@ function Puzzles({ mode, info, onEnd, onBack }) {
       setLast(null);
       setSteps(0);
       setShowGuard(false);
+      setEscape([]);
       setStep(0);
       if (mode === 'magic') pipJump(p);
     }, 1400);
@@ -502,7 +567,7 @@ function Puzzles({ mode, info, onEnd, onBack }) {
   const myPiece = (i) => b[i] && b[i].c === 'w';
   let targets = [];
   if (sel !== null && mode !== 'walk') {
-    targets = pseudo(b, 'w').filter((m) => m.from === sel).map((m) => m.to);
+    targets = (mode === 'mate' ? legalMoves(b, 'w') : pseudo(b, 'w')).filter((m) => m.from === sel).map((m) => m.to);
     if (mode === 'magic' && step === 1 && sel === pz.mine) targets = [...targets, pz.ep];
   }
   function tap(i) {
@@ -533,6 +598,33 @@ function Puzzles({ mode, info, onEnd, onBack }) {
       return;
     }
     if (sel !== null && targets.includes(i)) {
+      if (mode === 'mate') {
+        const m = { from: sel, to: i };
+        const nb = chessPlay(b, m, 'school');
+        setB(nb);
+        setSel(null);
+        setLast(m);
+        if (pz.goals.some((g) => g.from === m.from && g.to === m.to)) {
+          playCorrectChime();
+          playStickerStick();
+          setEscape([]);
+          setNote('Checkmate! The king is in check and can’t get away. You win!');
+          speak('Checkmate! The king is in check, and it can’t get away. You win!');
+          next(true);
+          return;
+        }
+        if (inCheck(nb, 'b')) {
+          const run = escapes(nb);
+          setEscape(run);
+          miss(run.length ? `Check! But the king can run away${run.length === 1 ? ' to the yellow square' : ' to the yellow squares'}. Try again!` : 'Check! But Pip can take your piece or block it. Try again!');
+        } else miss('That isn’t check. Checkmate always starts with a check on the king!');
+        later(timers, () => {
+          setB(pz.b);
+          setLast(null);
+          setEscape([]);
+        }, 2200);
+        return;
+      }
       if (mode === 'check') {
         const nb = chessPlay(b, { from: sel, to: i }, 'school');
         setB(nb);
@@ -625,8 +717,10 @@ function Puzzles({ mode, info, onEnd, onBack }) {
     }
   }
   if (mode === 'check' && sel === null && b[pz.from] && b[pz.from].c === 'w') marks[pz.from] = 'bg-must';
+  if (mode === 'mate') escape.forEach((j) => (marks[j] = 'cs-guard'));
   const ask = {
     check: `Move the ${b[pz.from] ? NAMES[b[pz.from].t] : 'piece'} so it checks the king`,
+    mate: 'Find the checkmate: check the king so it can’t get away!',
     walk: 'Tap a square next to your king to step. Get to the star!',
     magic: step === 0 ? 'Watch Pip’s pawn…' : 'Take Pip’s pawn in passing!',
     skewer: step === 0 ? 'Check the king so a piece is stuck behind it' : step === 1 ? 'The king moves…' : 'Take the piece behind!',
@@ -638,7 +732,7 @@ function Puzzles({ mode, info, onEnd, onBack }) {
         <span className="pz-level">
           Puzzle {n + 1} of {N}
         </span>
-        <span className="mm-right">{stars} stars</span>
+        <span className="mm-right">{stars} {stars === 1 ? 'star' : 'stars'}</span>
       </div>
       <p className="game-ask bg-turn">{note || ask}</p>
       <Board b={b} sel={sel} targets={targets} last={last} marks={marks} onTap={tap} />
@@ -658,7 +752,7 @@ function Puzzles({ mode, info, onEnd, onBack }) {
 
 export default function ChessSchool({ mode, onEnd, onBack }) {
   const info = SCHOOL.find((x) => x[0] === mode);
-  if (['check', 'walk', 'magic', 'skewer'].includes(mode)) return <Puzzles mode={mode} info={info} onEnd={onEnd} onBack={onBack} />;
+  if (['check', 'walk', 'magic', 'skewer', 'mate'].includes(mode)) return <Puzzles mode={mode} info={info} onEnd={onEnd} onBack={onBack} />;
   return <VsPip mode={mode} info={info} onEnd={onEnd} onBack={onBack} />;
 }
 void VAL;

@@ -244,6 +244,7 @@ const MODE_INFO = {
   minor: ['Knights & bishops', 'Mini chess game', 'Knights, bishops and pawns. Get a pawn across, or take all of Pip’s pieces.'],
   full: ['Full chess', 'Real chess game', 'All the pieces. Checkmate Pip’s king to win.'],
   check: ['Check!', 'Chess rule', 'Check means the king is being attacked. The king must get safe right away.'],
+  mate: ['Checkmate!', 'Checkmate puzzle', 'Checkmate means the king is in check and can’t get away: no safe square to run to, and nothing can block or take your piece. That wins the game!'],
   walk: ['Safe King Walk', 'Chess rule', 'A king may never step onto a square where it could be taken.'],
   rookHunt: ['Rook Hunt', 'How pieces move', 'Rooks go straight, up, down, left and right.'],
   bishopHunt: ['Bishop Hunt', 'How pieces move', 'Bishops go slanting and stay on their own color.'],
