@@ -556,17 +556,10 @@ function TipCard({ tip }) {
     </button>
   );
 }
-const withTip = (kind, a, b, pic) => {
-  const tip = tipFor(kind, a, b);
-  return tip ? (
-    <>
-      <TipCard tip={tip} />
-      {pic}
-    </>
-  ) : (
-    pic
-  );
-};
+// The yellow "Singapore math tip" card is turned off (only the hands-on
+// picture shows); TipCard and tipFor are kept in case it comes back.
+const withTip = (kind, a, b, pic) => pic;
+void TipCard;
 
 // The picture and what Pip says (the "say" is read out when Help is tapped).
 export function helpFor(text) {
