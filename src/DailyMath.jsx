@@ -594,7 +594,7 @@ export function GamesLocked({ playerId, grade, mode, onSheet }) {
     mode === 'timer'
       ? `Great playing! The games are locked until you finish a math sheet. Then you can play ${earn.earnMinutes || earn.minutes} more minutes!`
       : mode === 'sheets'
-      ? `The games are locked. Finish ${left === 1 ? 'one more Daily Math sheet' : `${left} more Daily Math sheets`} today to unlock them!`
+      ? `The games are locked. Do one math sheet to play ${earn.on && earn.earn ? earn.earnMinutes || earn.minutes : 5} minutes of games!`
       : 'The games are locked right now. Your Daily Math sheets are ready!';
   useEffect(() => {
     speak(line);
@@ -613,10 +613,10 @@ export function GamesLocked({ playerId, grade, mode, onSheet }) {
         {mode === 'timer'
           ? `Finish a math sheet to unlock the games for ${earn.earnMinutes || earn.minutes} more minutes!`
           : mode === 'sheets'
-            ? `Finish today’s ${SHEETS_A_DAY} Daily Math sheets to unlock the games!`
+            ? `Do 1 math sheet to play ${earn.on && earn.earn ? earn.earnMinutes || earn.minutes : 5} minutes of games!`
             : 'Daily Math sheets only, for now.'}
       </button>
-      {mode === 'sheets' && (
+      {false && (
         <div className="gl-progress">
           <Dots done={done} />
           <span>
@@ -625,7 +625,7 @@ export function GamesLocked({ playerId, grade, mode, onSheet }) {
         </div>
       )}
       <button type="button" className="mi-sail gl-go" onClick={onSheet}>
-        {mode === 'timer' ? 'Do a math sheet' : d.done >= SHEETS_A_DAY ? 'Do an extra sheet' : `Do sheet ${done + 1}`}
+        {mode === 'timer' || mode === 'sheets' ? 'Do a math sheet' : d.done >= SHEETS_A_DAY ? 'Do an extra sheet' : `Do sheet ${done + 1}`}
       </button>
     </section>
   );
