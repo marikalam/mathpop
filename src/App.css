@@ -17918,3 +17918,105 @@ button:not(:disabled):active,
   font: 600 12px 'IBM Plex Sans', sans-serif;
   color: #b08a4a;
 }
+
+/* Cubes help: tap anywhere, and 10, 20, 30 above each ten. */
+.ck-tapzone {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ck-tapzone:active {
+  filter: brightness(0.96);
+}
+.ck-wait.ck-tapzone {
+  border: 3px dashed #94a3b8;
+}
+.ck-mat.ck-tapzone {
+  border-style: dashed;
+  border-color: #fca5a5;
+}
+.ck-stick,
+.ck-flat {
+  position: relative;
+}
+.ck-row {
+  padding-top: 18px;
+}
+.ck-tag {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #173a66;
+  font: 700 12px 'Fredoka', ui-rounded, system-ui, sans-serif;
+  white-space: nowrap;
+}
+.ck-wait .ck-stick,
+.ck-wait .ck-flat {
+  pointer-events: none;
+}
+
+/* Daily Math: the number pad and OK stay on screen (pinned to the bottom)
+   while the help is open, so there's no scrolling to press OK. */
+.dm-sheet .game-pad,
+.dm-sheet .mi-choices {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  padding: 6px 0 calc(6px + env(safe-area-inset-bottom));
+  background: var(--bg, #f2f4f9);
+}
+
+/* While the help is open: a compact sheet, so the cubes and the number
+   pad (pinned at the bottom) both fit on the screen. */
+.dm-helping .dm-timer,
+.dm-helping .dm-top,
+.dm-helping .dm-review {
+  display: none;
+}
+.dm-helping .dm-q {
+  min-height: 52px;
+  font-size: 32px;
+}
+.dm-helping .game-pad-show {
+  min-height: 40px;
+}
+.dm-helping .game-pad-show b {
+  font-size: 28px;
+}
+.dm-helping .mm-key {
+  height: 40px;
+  font-size: 22px;
+}
+.dm-helping .mm-pad {
+  gap: 5px;
+}
+.dm-helping .dm-help-pic {
+  padding: 6px;
+}
+.dm-helping .ck-stick .ck-cube,
+.dm-helping .ck-stick .ck-slot {
+  height: 11px;
+}
+.dm-helping .ck-tag {
+  font-size: 11px;
+}
+.dm-help-qtext {
+  align-self: center;
+  color: #173a66;
+  font: 800 24px 'Fredoka', ui-rounded, system-ui, sans-serif;
+}
+.dm-helping .ck-wait {
+  padding: 4px 6px;
+}
+.dm-helping .ck-mat {
+  padding: 4px 6px;
+}
+.dm-helping .ck-wait > b {
+  display: none;
+}
+.dm-helping .sh-build-how {
+  font-size: 13px;
+}
+.dm-helping .dm-help-say {
+  display: none;
+}

@@ -108,18 +108,20 @@ const CUBE_COLORS = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b
 const colorOf = (k) => CUBE_COLORS[k % CUBE_COLORS.length];
 const split = (n) => ({ h: Math.floor(n / 100), t: Math.floor((n % 100) / 10), o: n % 10 });
 
-function Stick({ n = 10, color, onTap, label, dim, slots = 10 }) {
+function Stick({ n = 10, color, onTap, label, dim, slots = 10, tag }) {
   return (
     <button type="button" className={`ck-stick${dim ? ' ck-dim' : ''}`} onClick={onTap} aria-label={label} disabled={!onTap}>
+      {tag !== undefined && <b className="ck-tag">{tag}</b>}
       {Array.from({ length: slots }, (_, k) => (
         <i key={k} className={k < n ? 'ck-cube' : 'ck-slot'} style={k < n ? { '--c': color } : undefined} />
       ))}
     </button>
   );
 }
-function Flat({ onTap, label, dim }) {
+function Flat({ onTap, label, dim, tag }) {
   return (
     <button type="button" className={`ck-flat${dim ? ' ck-dim' : ''}`} onClick={onTap} aria-label={label} disabled={!onTap}>
+      {tag !== undefined && <b className="ck-tag">{tag}</b>}
       {CUBE_COLORS.map((c) => (
         <i key={c} style={{ '--c': c }} />
       ))}
@@ -141,25 +143,36 @@ function CubeMat({ kind, a, b }) {
     playCorrectChime();
   };
 
-  // Adding: bring one cube / one ten / one hundred over.
-  function bring(type) {
+  // Adding, one tap anywhere on the grey cubes: the next hundred, the next
+  // ten, or the loose ones (as many as fill the stick to 10 first: make a
+  // ten; the rest on the next tap).
+  function bringNext() {
+    if (done) return;
+    if (wait.h) return bring('h', 1);
+    if (wait.t) return bring('t', 1);
+    const fill = mat.o > 0 ? Math.min(wait.o, 10 - mat.o) : wait.o;
+    return bring('o', fill);
+  }
+  function bring(type, count) {
     playStickerPick();
     const m = { ...mat };
-    const w = { ...wait, [type]: wait[type] - 1 };
-    m[type] += 1;
+    const w = { ...wait, [type]: wait[type] - count };
+    const before = m.o;
+    m[type] += count;
     let said = '';
+    if (type === 'o' && m.o === 10) said = `${before} and ${count} more make ten! `;
     if (m.o === 10) {
       m.o = 0;
       m.t += 1;
       ding();
-      said = 'Ten! The cubes make a new ten.';
-    } else if (type === 'o') said = String(m.o);
+      said += 'A new ten!';
+    } else if (type === 'o') said = `${count} ${count === 1 ? 'one' : 'ones'}.`;
     if (m.t === 10) {
       m.t = 0;
       m.h += 1;
       ding();
       said = 'Ten tens make a hundred!';
-    } else if (type === 't' && !said) said = `${m.t} ${m.t === 1 ? 'ten' : 'tens'}`;
+    } else if (type === 't' && !said) said = `${m.h * 100 + m.t * 10}`;
     if (type === 'h') said = `${m.h} ${m.h === 1 ? 'hundred' : 'hundreds'}`;
     setMat(m);
     setWait(w);
@@ -207,44 +220,91 @@ function CubeMat({ kind, a, b }) {
     setMat(m);
     speak(need.h - 1 ? `${took.h + 1} ${took.h + 1 === 1 ? 'hundred' : 'hundreds'}` : 'Hundreds done!');
   }
-  const tap = kind === 'add' ? null : take;
+  // Taking away, one tap anywhere on the cubes: break a ten when there
+  // aren't enough ones, else take away all the ones, then the tens, then
+  // the hundreds.
+  function takeNext() {
+    if (done) return;
+    const m = { ...mat };
+    const t = { ...took };
+    playStickerPick();
+    if (need.o > 0) {
+      if (m.o < need.o) {
+        if (m.t > 0) {
+          m.t -= 1;
+          m.o += 10;
+          setMat(m);
+          return speak('Not enough ones! The ten breaks into 10 ones.');
+        }
+        m.h -= 1;
+        m.t += 10;
+        setMat(m);
+        return speak('The hundred breaks into 10 tens!');
+      }
+      m.o -= need.o;
+      t.o += need.o;
+      setMat(m);
+      setTook(t);
+      return speak(`Take away ${need.o} ${need.o === 1 ? 'one' : 'ones'}.${need.t || need.h ? ' Tap again for the tens.' : " Now count what's left."}`);
+    }
+    if (need.t > 0) {
+      if (m.t < need.t) {
+        m.h -= 1;
+        m.t += 10;
+        setMat(m);
+        return speak('The hundred breaks into 10 tens!');
+      }
+      m.t -= need.t;
+      t.t += need.t;
+      setMat(m);
+      setTook(t);
+      return speak(`Take away ${need.t} ${need.t === 1 ? 'ten' : 'tens'}.${need.h ? ' Tap again for the hundreds.' : " Now count what's left."}`);
+    }
+    m.h -= need.h;
+    t.h += need.h;
+    setMat(m);
+    setTook(t);
+    speak(`Take away ${need.h} ${need.h === 1 ? 'hundred' : 'hundreds'}. Now count what's left.`);
+  }
+  void take;
+  const tap = null;
   // The mat: hundreds, the tens (each its own color), and the stick being
   // built from the loose ones (the next color, with empty spots to 10).
   const nextColor = colorOf(mat.h * 10 + mat.t);
   return (
     <div className="ck">
       {kind === 'add' && !done && (
-        <div className="ck-wait">
+        <div className="ck-wait ck-tapzone" role="button" tabIndex={0} onClick={bringNext} aria-label={`Bring ${b}'s cubes over`}>
           <b>{b}</b>
           <div className="ck-row">
             {Array.from({ length: wait.h }, (_, k) => (
-              <Flat key={`h${k}`} dim onTap={() => bring('h')} label="Bring a hundred" />
+              <Flat key={`h${k}`} dim label="A hundred" />
             ))}
             {Array.from({ length: wait.t }, (_, k) => (
-              <Stick key={`t${k}`} color="#cbd5e1" dim onTap={() => bring('t')} label="Bring a ten" />
+              <Stick key={`t${k}`} color="#cbd5e1" dim label="A ten" />
             ))}
             <span className="ck-loose">
               {Array.from({ length: wait.o }, (_, k) => (
-                <button key={`o${k}`} type="button" className="ck-cube ck-one" style={{ '--c': '#cbd5e1' }} onClick={() => bring('o')} aria-label="Bring a one" />
+                <i key={`o${k}`} className="ck-cube ck-one" style={{ '--c': '#cbd5e1' }} />
               ))}
             </span>
           </div>
-          <small>Tap to bring them over</small>
+          <small>Tap here to bring them over</small>
         </div>
       )}
-      <div className="ck-mat">
+      <div className={`ck-mat${kind === 'sub' && !done ? ' ck-tapzone' : ''}`} onClick={kind === 'sub' ? takeNext : undefined} role={kind === 'sub' ? 'button' : undefined}>
         <div className="ck-row">
           {Array.from({ length: mat.h }, (_, k) => (
-            <Flat key={`h${k}`} onTap={tap && (() => take('h'))} label="A hundred" />
+            <Flat key={`h${k}`} onTap={tap} label="A hundred" tag={(k + 1) * 100} />
           ))}
           {Array.from({ length: mat.t }, (_, k) => (
-            <Stick key={`t${k}`} color={colorOf(mat.h * 10 + k)} onTap={tap && (() => take('t'))} label="A ten" />
+            <Stick key={`t${k}`} color={colorOf(mat.h * 10 + k)} onTap={tap} label="A ten" tag={mat.h * 100 + (k + 1) * 10} />
           ))}
           {(mat.o > 0 || kind === 'add') && (
             <Stick
               n={mat.o}
               color={nextColor}
-              onTap={kind === 'sub' && mat.o > 0 ? () => take('o') : null}
+              onTap={null}
               label={kind === 'sub' ? 'Take away a one' : 'The ones'}
             />
           )}
@@ -266,11 +326,11 @@ function CubeMat({ kind, a, b }) {
         {kind === 'add'
           ? done
             ? 'All together! Count the tens and the ones.'
-            : 'Tap the grey cubes to snap them on. 10 cubes make a ten!'
+            : 'Tap the grey cubes to bring them over. 10 cubes make a ten!'
           : done
             ? "Now count what's left!"
             : need.o > mat.o
-              ? 'Not enough ones? Tap a ten to break it into 10 ones!'
+              ? 'Not enough ones? Tap the cubes to break a ten into 10 ones!'
               : 'Tap the cubes to take them away.'}
       </small>
     </div>
