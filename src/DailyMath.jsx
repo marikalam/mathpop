@@ -327,7 +327,7 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
   }
   if (!q) return null;
   return (
-    <div className="game game-pz dm-sheet">
+    <div className={`game game-pz dm-sheet${helpOpen ? ' dm-helping' : ''}`}>
       <div className="dm-top">
         <span className="pz-level">
           Level {levelOf(step).n} · Step {step + 1}
@@ -382,7 +382,17 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
         )}
         </div>
         {help && helpOpen && !show && (
-          <div className="dm-help-pic" ref={(el) => el && !el.dataset.seen && ((el.dataset.seen = '1'), el.scrollIntoView({ behavior: 'smooth', block: 'start' }))}>
+          <div
+            className="dm-help-pic"
+            ref={(el) => {
+              // Once, when the help opens: bring it to the top of the screen
+              // (the number pad stays pinned below it). No moving after that.
+              if (!el || el.dataset.placed) return;
+              el.dataset.placed = '1';
+              requestAnimationFrame(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+            }}
+          >
+            <b className="dm-help-qtext">{showQ(q)}</b>
             {help.pic}
             <button type="button" className="dm-help-say" onClick={() => speak(help.say)}>
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
