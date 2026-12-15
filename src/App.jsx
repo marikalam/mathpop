@@ -77,7 +77,7 @@ import { dailyFor, SHEETS_A_DAY } from './dailyMath.js';
 import { lockFor, useLocks } from './gameLock.js';
 import { handleBack } from './backButton.js';
 import { GameLockCard, PlayTimeCard, TimerSheet, TimesUp } from './PlayTime.jsx';
-import { addMinutes, clockText, dailyLeft, earnMore, earning, minutesText, session, sessionLeft, usePlayClock } from './playTime.js';
+import { addMinutes, clockText, dailyLeft, earnMore, earning, minutesText, session, sessionLeft, startSession, usePlayClock } from './playTime.js';
 import SignupCard from './SignupCard.jsx';
 import { canRemind, hourLabel, reminderState, turnOffReminder, turnOnReminder } from './reminder.js';
 import PlusScreen from './PlusScreen.jsx';
@@ -856,7 +856,10 @@ export default function App() {
   // The math-sheet timer ran out: the games are locked until a sheet is done
   // (a game being played gets a little time to finish first).
   const timerLocked = timeLeft <= 0 && earning() && (view !== 'game' || gameEndAt > (timeZeroAt || Infinity) || Date.now() - (timeZeroAt || Date.now()) > 180000);
-  const sheetLocked = lockMode === 'locked' || (lockMode === 'sheets' && dailyFor(currentProfile.id, gradeInfo(level).id).done < SHEETS_A_DAY);
+  // Sheets first: a math sheet unlocks a few minutes of games (no game time
+  // running: locked); when that time runs out, the timer lock shows.
+  const gameTimeLeft = session().on && session().earn && sessionLeft() > 0;
+  const sheetLocked = lockMode === 'locked' || (lockMode === 'sheets' && !gameTimeLeft && !earning());
   const gamesLocked = sheetLocked || timerLocked;
   const lockShown = sheetLocked ? lockMode : 'timer';
   const startSheet = () => {
@@ -2305,6 +2308,9 @@ export default function App() {
               answerMode={answerFor(currentProfile.id)}
               onDone={(right, total) => {
                 earnSticker(currentProfile.id);
+                // Sheets first with no game time yet: this sheet starts 5
+                // minutes (or the timer's minutes) of games.
+                if (lockFor(currentProfile.id) === 'sheets' && !(session().on && session().earn)) startSession(5, undefined, true, 5);
                 // An earn timer: a finished sheet starts the timer again.
                 const earned = earnMore();
                 if (earned) {
