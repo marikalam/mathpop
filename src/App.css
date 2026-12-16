@@ -18020,3 +18020,57 @@ button:not(:disabled):active,
 .dm-helping .dm-help-say {
   display: none;
 }
+
+/* Chess School: real puzzles */
+.rp-coach {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+.rp-bubble {
+  flex: 1;
+  background: #fff;
+  color: #1e2235;
+  border-radius: 16px;
+  padding: 8px 14px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
+}
+.rp-bubble b {
+  color: #1f8a4c;
+  font-size: 1.15em;
+}
+.rp-bad {
+  color: #b42318;
+}
+.rp-hearts {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+.rp-heart path {
+  fill: none;
+  stroke: #9ca3af;
+  stroke-width: 2;
+}
+.rp-heart.rp-clean path {
+  fill: #5fb84a;
+  stroke: #5fb84a;
+}
+.rp-heart.rp-help path {
+  fill: #f5a524;
+  stroke: #f5a524;
+}
+.bg-sq.pz-wrong {
+  background: #f8a5a5;
+}
+.bg-sq.pz-hint-to {
+  box-shadow: inset 0 0 0 4px #5fb84a;
+}
+.rp-next {
+  background: #5fb84a;
+  color: #fff;
+}

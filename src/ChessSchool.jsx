@@ -4,6 +4,7 @@ import { rand, shuffle } from './gameKit.jsx';
 import { playCorrectChime, playIncorrectBuzz, playStickerPick, playStickerStick, speak } from './sound.js';
 import { ChessPiece, NAMES, VAL, at, chessPlay, inCheck, later, pipMove, pseudo, rc } from './BoardGames.jsx';
 import { ModeHeader } from './BoardHelp.jsx';
+import { KINDS, PUZZLES } from './chessPuzzles.js';
 
 // Chess School: small games and puzzles that practice one idea at a time
 // (the way chess is taught to children), inside Chess.
@@ -18,6 +19,7 @@ import { ModeHeader } from './BoardHelp.jsx';
 //   the piece behind it).
 
 export const SCHOOL = [
+  ['tactics', 'Puzzles', 'Real chess puzzles from real games. Pip moves, then find the best move!', 'n'],
   ['check', 'Check!', 'Move your piece to put Pip’s king in check.', 'q'],
   ['mate', 'Checkmate!', 'Find the move that checkmates Pip’s king: it’s in check and can’t get away!', 'k'],
   ['walk', 'Safe King Walk', 'Walk your king to the star. Never step where a piece guards!', 'k'],
@@ -750,8 +752,216 @@ function Puzzles({ mode, info, onEnd, onBack }) {
   );
 }
 
+// ------------------------------------------- real puzzles (like chess.com)
+// Pip plays the first move, then you find the best one. Longer puzzles go
+// on: Pip answers and you find the next. Your puzzle rating goes up when you
+// solve one on the first try, so the puzzles grow with you.
+const PZ_KEY = 'mathpop-chess-puzzles-v1';
+const ROUND = 5;
+const sqi = (s) => (8 - Number(s[1])) * 8 + (s.charCodeAt(0) - 97);
+const uciMove = (u) => ({ from: sqi(u.slice(0, 2)), to: sqi(u.slice(2, 4)) });
+const boardOf = (str) => [...str].map((ch) => (ch === '.' ? null : { c: ch === ch.toUpperCase() ? 'w' : 'b', t: ch.toLowerCase() }));
+const PRAISE = ['You made that look easy!', 'Great eyes!', 'Super move!', 'Wow, just like a chess master!', 'You found it!'];
+function loadPz() {
+  try {
+    const v = JSON.parse(localStorage.getItem(PZ_KEY));
+    if (v && typeof v.r === 'number') return { r: v.r, done: Array.isArray(v.done) ? v.done : [] };
+  } catch {
+    /* no saved puzzles yet */
+  }
+  return { r: 500, done: [] };
+}
+function savePz(v) {
+  try {
+    localStorage.setItem(PZ_KEY, JSON.stringify({ r: v.r, done: v.done.slice(-250) }));
+  } catch {
+    /* private mode: just don't save */
+  }
+}
+// A puzzle near your rating that you haven't done lately.
+function pickPuzzle(r, done) {
+  const seen = new Set(done);
+  let pool = PUZZLES.map((p, i) => i).filter((i) => !seen.has(i));
+  if (pool.length < 10) pool = PUZZLES.map((p, i) => i);
+  pool.sort((a, b) => Math.abs(PUZZLES[a][2] - r) - Math.abs(PUZZLES[b][2] - r));
+  return pool[rand(0, Math.min(7, pool.length - 1))];
+}
+
+function RealPuzzles({ info, onEnd, onBack }) {
+  const [save, setSave] = useState(loadPz);
+  const [idx, setIdx] = useState(() => pickPuzzle(save.r, save.done));
+  const pz = PUZZLES[idx];
+  const moves = pz[1].split(' ').map(uciMove);
+  const [b, setB] = useState(() => boardOf(pz[0]));
+  const [ply, setPly] = useState(0); // the next move in `moves` (even = Pip's, odd = yours)
+  const [sel, setSel] = useState(null);
+  const [last, setLast] = useState(null);
+  const [wrong, setWrong] = useState(null);
+  const [hint, setHint] = useState(0);
+  const [missed, setMissed] = useState(false);
+  const [solved, setSolved] = useState(null); // the praise line once solved
+  const [hearts, setHearts] = useState([]); // 'clean' | 'help' for each puzzle this round
+  const timers = useRef([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  useEffect(() => {
+    speak(info[2]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Pip plays the puzzle's first move (and each answer later on).
+  useEffect(() => {
+    if (ply % 2 !== 0 || ply >= moves.length || solved) return;
+    later(timers, () => {
+      const m = moves[ply];
+      setB((cur) => chessPlay(cur, m, 'full'));
+      setLast(m);
+      setPly(ply + 1);
+      playStickerPick();
+    }, ply === 0 ? 900 : 650);
+  }, [ply, idx]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const myTurn = ply % 2 === 1 && !solved && !wrong;
+  const targets = sel !== null && myTurn ? legalMoves(b, 'w').filter((m) => m.from === sel).map((m) => m.to) : [];
+  function finish() {
+    const clean = !missed;
+    const line = PRAISE[rand(0, PRAISE.length - 1)];
+    setSolved(line);
+    playCorrectChime();
+    playStickerStick();
+    speak(`Solved! ${line}`);
+    const r = Math.max(400, Math.min(1600, save.r + (clean ? 30 : 5)));
+    const s = { r, done: [...save.done, idx] };
+    setSave(s);
+    savePz(s);
+    setHearts((h) => [...h, clean ? 'clean' : 'help']);
+  }
+  function tap(i) {
+    if (!myTurn) return;
+    if (sel !== null && targets.includes(i)) {
+      const m = { from: sel, to: i };
+      const want = moves[ply];
+      const nb = chessPlay(b, m, 'full');
+      setSel(null);
+      setB(nb);
+      setLast(m);
+      setHint(0);
+      const isLast = ply === moves.length - 1;
+      // The puzzle's move, or on the last move any checkmate.
+      if ((m.from === want.from && m.to === want.to) || (isLast && isMate(nb))) {
+        playStickerPick();
+        if (isLast) finish();
+        else setPly(ply + 1);
+        return;
+      }
+      playIncorrectBuzz();
+      setWrong(m);
+      if (!missed) {
+        const s = { ...save, r: Math.max(400, save.r - 15) };
+        setSave(s);
+        savePz(s);
+      }
+      setMissed(true);
+      speak('Not quite. Try again!');
+      const before = b;
+      const lastBefore = last;
+      later(timers, () => {
+        setB(before);
+        setLast(lastBefore);
+        setWrong(null);
+      }, 1100);
+      return;
+    }
+    if (b[i] && b[i].c === 'w') {
+      playStickerPick();
+      setSel(i);
+      return;
+    }
+    setSel(null);
+  }
+  function showHint() {
+    if (!myTurn) return;
+    setMissed(true);
+    setHint((h) => Math.min(2, h + 1));
+    setSel(null);
+    speak(hint === 0 ? 'Try moving this piece!' : 'Move it here!');
+  }
+  function nextPuzzle() {
+    if (hearts.length >= ROUND) {
+      onEnd(hearts.reduce((t, h) => t + (h === 'clean' ? 2 : 1), 0));
+      return;
+    }
+    const n = pickPuzzle(save.r, save.done);
+    setIdx(n);
+    setB(boardOf(PUZZLES[n][0]));
+    setPly(0);
+    setSel(null);
+    setLast(null);
+    setWrong(null);
+    setHint(0);
+    setMissed(false);
+    setSolved(null);
+  }
+  const marks = {};
+  if (myTurn && hint >= 1) marks[moves[ply].from] = 'bg-must';
+  if (myTurn && hint >= 2) marks[moves[ply].to] = 'pz-hint-to';
+  if (wrong) marks[wrong.to] = 'pz-wrong';
+  const yourMoves = Math.ceil((moves.length - 1) / 2);
+  const say = solved
+    ? null
+    : wrong
+      ? 'Not quite. Try again!'
+      : ply === 0
+        ? 'Watch Pip’s move…'
+        : ply % 2 === 0
+          ? 'Good! Pip answers…'
+          : ply > 1
+            ? 'Keep going! Find the next move.'
+            : 'Your move! Find the best move.';
+  return (
+    <div className="game game-pz">
+      <ModeHeader mode="tactics" />
+      <div className="mm-top pz-top">
+        <span className="pz-level">{KINDS[pz[3]]}{yourMoves > 1 && !KINDS[pz[3]].startsWith('Mate') ? ` · ${yourMoves} moves` : ''}</span>
+        <span className="mm-right">Rating {save.r}</span>
+      </div>
+      {solved ? (
+        <div className="rp-coach">
+          <Pip size={56} mood="cheer" />
+          <div className="rp-bubble">
+            <b>Solved!</b>
+            <span>{solved}</span>
+          </div>
+        </div>
+      ) : (
+        <p className={`game-ask bg-turn${wrong ? ' rp-bad' : ''}`}>{say}</p>
+      )}
+      <Board b={b} sel={sel} targets={targets} last={last} marks={marks} onTap={tap} />
+      <div className="rp-hearts" aria-label={`${hearts.length} of ${ROUND} puzzles solved`}>
+        {Array.from({ length: ROUND }, (_, k) => (
+          <svg key={k} viewBox="0 0 24 22" width="30" height="28" className={`rp-heart ${hearts[k] ? `rp-${hearts[k]}` : ''}`} aria-hidden="true">
+            <path d="M12 21s-9-5.6-9-12.2C3 5.1 5.6 2.5 8.6 2.5c1.6 0 2.7.7 3.4 1.8.7-1.1 1.8-1.8 3.4-1.8 3 0 5.6 2.6 5.6 6.3C21 15.4 12 21 12 21z" />
+          </svg>
+        ))}
+      </div>
+      <div className="bakery-actions">
+        {solved ? (
+          <button type="button" className="bakery-btn rp-next" onClick={nextPuzzle}>
+            {hearts.length >= ROUND ? 'Finish' : 'Next puzzle'}
+          </button>
+        ) : (
+          <button type="button" className="bakery-btn" onClick={showHint} disabled={!myTurn}>
+            {hint === 0 ? 'Hint' : hint === 1 ? 'Show move' : 'Hint shown'}
+          </button>
+        )}
+        <button type="button" className="bakery-btn" onClick={onBack}>
+          Chess School
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function ChessSchool({ mode, onEnd, onBack }) {
   const info = SCHOOL.find((x) => x[0] === mode);
+  if (mode === 'tactics') return <RealPuzzles info={info} onEnd={onEnd} onBack={onBack} />;
   if (['check', 'walk', 'magic', 'skewer', 'mate'].includes(mode)) return <Puzzles mode={mode} info={info} onEnd={onEnd} onBack={onBack} />;
   return <VsPip mode={mode} info={info} onEnd={onEnd} onBack={onBack} />;
 }
