@@ -108,18 +108,17 @@ const ACCOUNT_PLAYERS_KEY = 'mathpop-account-players-v1';
 // The account players this phone has seen in the account (withUnsyncedPlayers).
 const SEEN_PLAYERS_KEY = 'mathpop-account-seen-v1';
 const WELCOME_KEY = 'mathpop-welcomed-v1';
-// When the sign-up card was last put off with "Not now" (it asks again
-// after SIGNUP_ASK_AGAIN_DAYS).
 // The home page shows only Pip's Closet and the games for now: today's
 // round and the Practice a topic tiles are hidden (true shows them).
 const SHOW_PRACTICE = false;
-const SIGNUP_LATER_KEY = 'mathpop-signup-later-v1';
 // The day the end-of-trial recap (TrialRecap.jsx) was last shown.
 const RECAP_SEEN_KEY = 'mathpop-trial-recap-v1';
-const SIGNUP_ASK_AGAIN_DAYS = 3;
 // Set once this device has finished a round: a new family plays first and
 // is asked to sign up after that.
 const PLAYED_KEY = 'mathpop-played-once-v1';
+// What a new family has tried before the family account is required:
+// { sheet: true once a Daily Math sheet is done, games: games finished }.
+const TRIED_KEY = 'mathpop-tried-v1';
 const ACTIVE_PLAYER_KEY = 'mathpop-active-player-v1';
 const SETTINGS_KEY = 'mathpop-settings-v1';
 const GRADE_KEY = 'mathpop-grade-v1';
@@ -951,27 +950,46 @@ export default function App() {
   const showWelcome =
     !welcomeDone && view === 'home' && profileOwner === 'guest' && profiles.length === 1 && isUntouchedStarter(profiles[0], progress);
 
-  // Without a family account, MathPop opens on a sign-up card for a
-  // grown-up (SignupCard.jsx), before the welcome card. "Not now" plays as
-  // a guest, and it asks again a few days later.
-  const [signupLater, setSignupLater] = useState(() => readJson(SIGNUP_LATER_KEY));
+  // Without a family account: the sign-up card for a grown-up
+  // (SignupCard.jsx), once the family has tried MathPop (below).
   const [accountMode, setAccountMode] = useState('sign-in');
-  // Once Plus has started, it's the 7-day free trial's card, and "just
-  // play" (today's free round) asks again the next day.
+  // In the free trial, the card says the trial goes on in the account.
   const trialOffer = !plusStatus.plus;
-  // A new family plays one round before being asked (those who already
-  // went through the old welcome card are asked as before).
+  // A finished round also counts as trying MathPop (and families who
+  // already went through the welcome card are asked straight away).
   const [playedOnce, setPlayedOnce] = useState(() => Boolean(readJson(PLAYED_KEY) || readJson(WELCOME_KEY)));
-  const showSignup =
-    !cloudUser &&
-    playedOnce &&
-    view === 'home' &&
-    !(
-      signupLater &&
-      (trialOffer
-        ? new Date(signupLater).toDateString() === new Date().toDateString()
-        : Date.now() - signupLater < SIGNUP_ASK_AGAIN_DAYS * 86400000)
-    );
+  // A family account is required (like PitchPop): a new family tries one
+  // Daily Math sheet and a game (or two games, or a round) first, then a
+  // grown-up signs up or signs in to keep playing. Offline, kids can play
+  // for now (signing up needs the internet); it asks again once back online.
+  const [tried, setTried] = useState(() => readJson(TRIED_KEY) || {});
+  function markTried(kind) {
+    setTried((t) => {
+      const next = { ...t, [kind]: kind === 'games' ? (t.games || 0) + 1 : true };
+      writeJson(TRIED_KEY, next);
+      return next;
+    });
+  }
+  const triedEnough = playedOnce || (tried.sheet && tried.games >= 1) || tried.games >= 2;
+  const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));
+  const [offlinePlay, setOfflinePlay] = useState(false);
+  useEffect(() => {
+    const on = () => {
+      setOnline(true);
+      setOfflinePlay(false);
+    };
+    const off = () => setOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, []);
+  // Only between screens (home, or a game's or sheet's end), never in the
+  // middle of a sheet or game; the account screen itself and the parental
+  // gate stay reachable.
+  const showSignup = !cloudUser && triedEnough && !offlinePlay && !gate && ['home', 'games', 'plus', 'players', 'stats', 'playerStats', 'guide', 'closet'].includes(view);
   // In the free trial's last two days, once a day on the home page: what
   // each child did this week, for a grown-up deciding whether to keep
   // MathPop (TrialRecap.jsx). Only once a child has finished a round, and
@@ -989,16 +1007,9 @@ export default function App() {
     writeJson(RECAP_SEEN_KEY, dayKey());
     setRecapSeen(dayKey());
   }
-  function signupNotNow() {
-    const now = Date.now();
-    writeJson(SIGNUP_LATER_KEY, now);
-    setSignupLater(now);
-  }
   // Signing in or up opens the account screen straight away (no
   // check first: the email and password are the grown-up’s own).
   function signupOpen(mode) {
-    // If they back out of the account screen, don't ask again at once.
-    signupNotNow();
     setAccountMode(mode);
     setView('account');
   }
@@ -2284,6 +2295,7 @@ export default function App() {
               onDone={(id, score) => {
                 setGameEndAt(Date.now());
                 earnSticker(currentProfile.id);
+                markTried('games');
                 // Counts in the player's week (and syncs to the family's other phones).
                 recordRound(currentProfile.id, `game-${id}`, gradeInfo(level).id, score, score, { game: true });
                 statRoundDone({ grade: gradeInfo(level).id, topic: `game-${id}`, lang: langFor(currentProfile.id) === 'ja' && hasJa(id) ? 'ja' : 'en', correct: score, total: Math.max(1, score) });
@@ -2311,6 +2323,7 @@ export default function App() {
               answerMode={answerFor(currentProfile.id)}
               onDone={(right, total) => {
                 earnSticker(currentProfile.id);
+                markTried('sheet');
                 // An earn timer: a finished sheet starts the timer again.
                 const earned = earnMore();
                 if (earned) {
@@ -3391,13 +3404,11 @@ export default function App() {
       {showSignup && (
         <SignupCard
           trial={trialOffer}
-          onSignUp={() => signupOpen('sign-up')}
-          onSignIn={() => signupOpen('sign-in')}
-          onSubscribe={() => {
-            signupNotNow();
-            openPlus('home');
-          }}
-          onLater={signupNotNow}
+          offline={!online}
+          names={profiles.map((p) => p.name).filter((n) => n && n !== 'Player 1')}
+          onSignUp={() => withGate(() => signupOpen('sign-up'))}
+          onSignIn={() => withGate(() => signupOpen('sign-in'))}
+          onOffline={() => setOfflinePlay(true)}
         />
       )}
       {showWelcome && !showSignup && <WelcomeCard onDone={finishWelcome} onSkip={() => finishWelcome()} />}
