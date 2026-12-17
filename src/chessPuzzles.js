@@ -3,7 +3,7 @@
 // capital letters are white pieces, small are black, '.' is empty. Every puzzle was turned so you play
 // white from the bottom. moves: Pip's move first, then yours, Pip's, yours… (from-square to-square).
 // Checked to need no castling or en passant.
-export const KINDS = ["Fork", "Free piece", "Mate in 1", "Mate in 2", "Pin", "Skewer", "Sneak attack", "Trapped piece"];
+export const KINDS = ["Fork", "Free piece", "Mate in 1", "Mate in 2", "Pin", "Skewer", "Sneak attack", "Trapped piece", "Mate in 3"];
 export const PUZZLES = [
   ["......k...b.p..pp...r.pB.p.....q.P.P......P..R.P....nKP...Q.....", "e2c1 f3f8", 399, 2],
   [".....r.k......ppp...p....p..q.......P...P.N..QPP.P...P.....R..K.", "f8f3 d1d8 f3f8 d8f8", 400, 3],
@@ -325,4 +325,8 @@ export const PUZZLES = [
   [".....rk..b...ppppp........b.........q.N.P.PrN.Q.BP....PP.....R.K", "c5e3 g4f6 g8h8 f6e4", 1484, 4],
   [".kr....rppnb...p.q.p..pB...Pbp...P..P...P.....P....Q...P.RR..B.K", "a7a6 h6e3 b6e3 d2e3", 1484, 7],
   [".b..r.k.pp.q.ppp..p..n....Pp.....P.P...PP.NB.QP......P.......RK.", "d7h3 d3f5 h3f5 f3f5", 1493, 7],
+  // From chess.com-style puzzles you liked:
+  ["............k......n..K....................R....................", "d6e4 d3e3 e7d6 e3e4", 650, 4],
+  ["r.bqkbnrpppp..pp..n.P........................Q..PPPP.PPPRNB.KBNR", "c6d4 f3f7", 450, 2],
+  ["..r...k.Q....ppp............b.....Bp...P.P.P......n.q....K.R.R..", "c2e3 a7f7 g8h8 f7f8 c8f8 f1f8", 900, 8],
 ];
