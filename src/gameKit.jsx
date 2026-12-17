@@ -86,19 +86,28 @@ export function RoundBar({ at, of, word = 'Round', score, label }) {
 // A number pad that types into `value` (up to `max` digits).
 // sayKeys: the voice says each number as it's pressed.
 // okBelow: OK is a wide button under all the keys (Daily Math).
-export function NumPad({ value, onChange, onSubmit, max = 4, disabled, sayKeys = false, okBelow = false }) {
+// raw: keep every digit as typed (a stacked sum fills its boxes ones
+// first, so a 0 first is a real digit); hideShow: no answer box (the
+// question shows its own).
+export function NumPad({ value, onChange, onSubmit, max = 4, disabled, sayKeys = false, okBelow = false, raw = false, hideShow = false }) {
   const press = (d) => {
     if (disabled) return;
     if (sayKeys) speak(d);
+    if (raw) {
+      if (value.length < max) onChange(value + d);
+      return;
+    }
     onChange((value + d).replace(/^0+(?=\d)/, '').slice(0, max));
   };
   return (
     <div className="game-pad">
       {/* The answer box: yellow and labeled, so it's easy to find. */}
-      <div className={`game-pad-show${value ? ' game-pad-has' : ''}`} aria-live="polite">
-        <small>Your answer</small>
-        <b>{value || '?'}</b>
-      </div>
+      {!hideShow && (
+        <div className={`game-pad-show${value ? ' game-pad-has' : ''}`} aria-live="polite">
+          <small>Your answer</small>
+          <b>{value || '?'}</b>
+        </div>
+      )}
       <div className={`mm-pad${okBelow ? ' mm-pad-okbelow' : ''}`}>
         {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (
           <button key={d} type="button" className="mm-key" onClick={() => press(String(d))}>

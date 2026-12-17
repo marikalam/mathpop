@@ -102,7 +102,31 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
   const [helpOpen, setHelpOpen] = useState(false);
   const helpOpenRef = useRef(false);
   helpOpenRef.current = helpOpen;
-  const help = q && helpOn(d) ? helpFor(q.text) : null;
+  // Two digits and up: adding and taking away stacked, the paper way.
+  const stack = q ? stackOf(q.text, step) : null;
+  const steps3 = stack && Math.max(stack.a, stack.b) >= 100 ? columnSteps(stack) : null;
+  const [colShown, setColShown] = useState(0);
+  useEffect(() => setColShown(0), [i, fixAt, phase]);
+  const help =
+    q && helpOn(d)
+      ? steps3
+        ? {
+            say: 'Do it column by column, starting with the ones on the right. Tap the button for each column.',
+            pic: (
+              <ColumnHelp
+                steps={steps3}
+                shown={colShown}
+                onNext={() => {
+                  const x = steps3[colShown];
+                  setColShown(colShown + 1);
+                  speak(x.line);
+                }}
+              />
+            ),
+          }
+        : helpFor(q.text)
+      : null;
+  const mark = steps3 && helpOpen && colShown > 0 ? steps3[colShown - 1] : null;
   // What the voice says before the next question: the answer just picked
   // and whether it was right ("7. Right!"), so a new question's speech
   // doesn't cut it off.
@@ -357,7 +381,7 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
         {q.review && !show && <span className="dm-review">Review</span>}
         <div className="dm-q-wrap">
         <button type="button" className={`dm-q${isDots(q.text) ? ' dm-q-dots' : ''}`} onClick={() => speak(sayQ(q))}>
-          {show || (isDots(q.text) ? q.text : showQ(q))}
+          {show || (stack ? <Stack s={stack} typed={[...value]} mark={mark} /> : isDots(q.text) ? q.text : showQ(q))}
         </button>
         {help && !show && (
           <button
@@ -413,7 +437,11 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
         ) : answerMode === 'write' ? (
           <WritePad key={`${phase}-${i}-${fixAt}-${tries}`} onSubmit={(n) => answer(n)} />
         ) : (
-          <NumPad value={value} onChange={setValue} onSubmit={() => answer(value)} max={5} disabled={Boolean(show)} sayKeys okBelow />
+          stack ? (
+            <NumPad value={value} onChange={setValue} onSubmit={() => answer(String(Number([...value].reverse().join(''))))} max={stack.width} disabled={Boolean(show)} sayKeys okBelow raw hideShow />
+          ) : (
+            <NumPad value={value} onChange={setValue} onSubmit={() => answer(value)} max={5} disabled={Boolean(show)} sayKeys okBelow />
+          )
         )}
         </>
       )}
@@ -626,5 +654,124 @@ export function GamesLocked({ playerId, grade, mode, onSheet }) {
         {mode === 'timer' || mode === 'sheets' ? 'Do a math sheet' : d.done >= SHEETS_A_DAY ? 'Do an extra sheet' : 'Do today’s sheet'}
       </button>
     </section>
+  );
+}
+
+// ------------------------------------------------- stacked (Kumon-style)
+// From two digits up, adding and taking away show stacked, the way they're
+// done on paper (Kumon level B): the answer goes in a box under each
+// column, ones first, right to left.
+const COLS = ['Ones', 'Tens', 'Hundreds', 'Thousands'];
+const FIRST_STACK = STEPS.findIndex((s) => s[0] === 'Two digits + one digit');
+export function stackOf(text, step) {
+  const m = /^(\d+) ([+−]) (\d+)$/.exec(text || '');
+  if (!m || step < FIRST_STACK) return null;
+  const a = Number(m[1]);
+  const b = Number(m[3]);
+  if (a < 10) return null;
+  const op = m[2];
+  const width = Math.max(m[1].length, m[3].length) + (op === '+' ? 1 : 0);
+  return { a, b, op, width };
+}
+const digitsOf = (n, w) => String(n).padStart(w, ' ').split('').reverse(); // ones first
+// Column by column, the paper way: each step's words, and what it writes
+// above the columns (a carried 1, or a digit after borrowing).
+export function columnSteps({ a, b, op }) {
+  const A = String(a).split('').reverse().map(Number);
+  const B = String(b).split('').reverse().map(Number);
+  const n = Math.max(A.length, B.length);
+  const out = [];
+  if (op === '+') {
+    let carry = 0;
+    const above = {};
+    for (let k = 0; k < n; k++) {
+      const da = A[k] || 0;
+      const db = B[k] || 0;
+      const s = da + db + carry;
+      const parts = [da, db, ...(carry ? [carry] : [])].join(' + ');
+      const last = k === n - 1;
+      const line = last || s < 10 ? `${COLS[k]}: ${parts} = ${s}. Write ${s}.` : `${COLS[k]}: ${parts} = ${s}. Write ${s % 10}, carry the 1.`;
+      carry = !last && s >= 10 ? 1 : 0;
+      if (carry) above[k + 1] = '1';
+      out.push({ col: k, line, above: { ...above }, strike: [] });
+    }
+    return out;
+  }
+  const T = [...A];
+  const above = {};
+  const strike = new Set();
+  for (let k = 0; k < n; k++) {
+    const db = B[k] || 0;
+    let line;
+    if (T[k] < db) {
+      let j = k + 1;
+      while (T[j] === 0) j++;
+      T[j] -= 1;
+      for (let m2 = k + 1; m2 < j; m2++) T[m2] = 9;
+      const was = T[k];
+      T[k] += 10;
+      for (let m2 = k; m2 <= j; m2++) {
+        above[m2] = String(T[m2]);
+        strike.add(m2);
+      }
+      line =
+        j === k + 1
+          ? `${COLS[k]}: ${was} is less than ${db}, so take 1 from the ${COLS[k + 1].toLowerCase()}. ${T[k]} − ${db} = ${T[k] - db}. Write ${T[k] - db}.`
+          : `${COLS[k]}: ${was} is less than ${db}, and there are no ${COLS[k + 1].toLowerCase()}, so take 1 from the ${COLS[j].toLowerCase()}. The ${COLS[k + 1].toLowerCase()} become 9. ${T[k]} − ${db} = ${T[k] - db}. Write ${T[k] - db}.`;
+    } else if (k >= B.length) {
+      line = T[k] ? `${COLS[k]}: nothing to take away. Write ${T[k]}.` : `${COLS[k]}: 0 left. Nothing to write.`;
+    } else line = `${COLS[k]}: ${T[k]} − ${db} = ${T[k] - db}. Write ${T[k] - db}.`;
+    out.push({ col: k, line, above: { ...above }, strike: [...strike] });
+  }
+  return out;
+}
+// The stacked problem with its answer boxes. typed: the digits typed, ones first.
+function Stack({ s, typed, mark }) {
+  const w = s.width;
+  const top = digitsOf(s.a, w);
+  const bot = digitsOf(s.b, w);
+  const cols = Array.from({ length: w }, (_, k) => w - 1 - k); // left to right, as place index
+  const strike = new Set(mark ? mark.strike : []);
+  return (
+    <span className="dm-stack" style={{ gridTemplateColumns: `1.1em repeat(${w}, 1.25em)` }} aria-hidden="true">
+      <i />
+      {cols.map((k) => (
+        <i key={`c${k}`} className={`dm-st-above${mark && mark.col === k ? ' dm-st-now' : ''}`}>{mark && mark.above[k]}</i>
+      ))}
+      <i />
+      {cols.map((k) => (
+        <i key={`a${k}`} className={`${strike.has(k) ? 'dm-st-strike' : ''}${mark && mark.col === k ? ' dm-st-now' : ''}`}>{top[k].trim()}</i>
+      ))}
+      <i className="dm-st-op">{s.op}</i>
+      {cols.map((k) => (
+        <i key={`b${k}`} className={mark && mark.col === k ? 'dm-st-now' : ''}>{bot[k].trim()}</i>
+      ))}
+      <i className="dm-st-line" style={{ gridColumn: `1 / span ${w + 1}` }} />
+      <i />
+      {cols.map((k) => (
+        <i key={`r${k}`} className={`dm-st-box${typed[k] !== undefined ? ' dm-st-filled' : ''}${k === typed.length ? ' dm-st-next' : ''}`}>
+          {typed[k] ?? ''}
+        </i>
+      ))}
+    </span>
+  );
+}
+// The Help for a stacked problem: one column at a time, the paper way.
+function ColumnHelp({ steps, shown, onNext }) {
+  return (
+    <div className="dm-colhelp">
+      <ol>
+        {steps.slice(0, shown).map((x) => (
+          <li key={x.col}>{x.line}</li>
+        ))}
+      </ol>
+      {shown < steps.length ? (
+        <button type="button" className="mi-sail dm-colhelp-next" onClick={onNext}>
+          {shown === 0 ? `Start with the ones` : `Next: the ${COLS[shown].toLowerCase()}`}
+        </button>
+      ) : (
+        <p className="dm-colhelp-done">Now type the answer, ones first!</p>
+      )}
+    </div>
   );
 }
