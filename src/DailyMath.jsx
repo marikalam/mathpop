@@ -714,7 +714,7 @@ export function GamesLocked({ playerId, grade, mode, onSheet }) {
     mode === 'timer'
       ? `Great playing! The games are locked until you finish a math sheet. Then you can play ${earn.earnMinutes || earn.minutes} more minutes!`
       : mode === 'sheets'
-      ? `The games are locked. Do one math sheet to play ${earn.earnMinutes || 5} minutes of games!`
+      ? 'The games are locked. Do today’s math sheet, then play as long as you like!'
       : 'The games are locked right now. Your Daily Math sheets are ready!';
   useEffect(() => {
     speak(line);
