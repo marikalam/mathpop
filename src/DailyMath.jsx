@@ -8,6 +8,8 @@ import { playCorrectChime, playIncorrectBuzz, playStickerPick, playStickerStick,
 import { LEVELS, MUL_COUNT, SHEETS_A_DAY, STEPS, clock, dailyFor, finishSheet, goalSeconds, levelOf, makeSheet, helpOn, mulMixing, saveSheetProgress, savedSheet, mulStepOf, setHelpOn, setMulOn, setStep, stepName } from './dailyMath.js';
 import { helpFor } from './SheetHelp.jsx';
 import TracePad from './TracePad.jsx';
+import { loadDigitModel } from './digitModel.js';
+import { recognizeNumber } from './handwriting.js';
 import { session } from './playTime.js';
 
 // Daily Math (dailyMath.js): the sheet, the home page card and the
@@ -106,7 +108,66 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
   const stack = q ? stackOf(q.text, step) : null;
   const steps3 = stack && Math.max(stack.a, stack.b) >= 100 ? columnSteps(stack) : null;
   const [colShown, setColShown] = useState(0);
-  useEffect(() => setColShown(0), [i, fixAt, phase]);
+  // Carries and borrows marked on the stacked problem (scratch, like
+  // pencil marks; not checked).
+  const [scratch, setScratch] = useState({ carry: {}, borrow: {} });
+  useEffect(() => {
+    setColShown(0);
+    setScratch({ carry: {}, borrow: {} });
+  }, [i, fixAt, phase]);
+  // Write the answer in the boxes (like Kumon's iPad sheets) or type it.
+  const [penOn, setPenOn] = useState(() => {
+    try {
+      const v = localStorage.getItem('mathpop-stack-pen-v1');
+      return v ? v === '1' : answerMode === 'write';
+    } catch {
+      return answerMode === 'write';
+    }
+  });
+  const usePen = (on) => {
+    setPenOn(on);
+    try {
+      localStorage.setItem('mathpop-stack-pen-v1', on ? '1' : '0');
+    } catch {
+      /* private mode */
+    }
+  };
+  const boxes = useRef([]);
+  const [inked, setInked] = useState(0);
+  useEffect(() => {
+    if (penOn) loadDigitModel();
+  }, [penOn]);
+  function readBoxes() {
+    // Left to right; empty boxes on the left are fine.
+    let out = '';
+    for (let k = stack.width - 1; k >= 0; k--) {
+      const c = boxes.current[k];
+      if (!c || !c.dataset.ink) {
+        if (out) out += '?';
+        continue;
+      }
+      const t = recognizeNumber(c).text;
+      out += t ? t[0] : '?';
+    }
+    return out;
+  }
+  function clearBoxes() {
+    boxes.current.forEach((c) => {
+      if (!c) return;
+      c.getContext('2d').clearRect(0, 0, c.width, c.height);
+      delete c.dataset.ink;
+    });
+    setInked(0);
+  }
+  function submitInk() {
+    const t = readBoxes();
+    if (!t || t.includes('?')) {
+      speak('I can’t read that. Write one number in each box, then try again!');
+      return;
+    }
+    answer(String(Number(t)));
+    clearBoxes();
+  }
   const help =
     q && helpOn(d)
       ? steps3
@@ -380,9 +441,20 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
         <>
         {q.review && !show && <span className="dm-review">Review</span>}
         <div className="dm-q-wrap">
-        <button type="button" className={`dm-q${isDots(q.text) ? ' dm-q-dots' : ''}`} onClick={() => speak(sayQ(q))}>
-          {show || (stack ? <Stack s={stack} typed={[...value]} mark={mark} /> : isDots(q.text) ? q.text : showQ(q))}
-        </button>
+        {stack && !show ? (
+          <div className="dm-q dm-q-stack">
+            <button type="button" className="dm-st-say" aria-label="Say the question" onClick={() => speak(sayQ(q))}>
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
+              </svg>
+            </button>
+            <Stack key={`${phase}-${i}-${fixAt}-${tries}`} s={stack} typed={[...value]} mark={mark} scratch={scratch} onScratch={(x) => { playStickerPick(); setScratch(x); }} write={penOn} boxes={boxes} onInk={() => setInked((n) => n + 1)} />
+          </div>
+        ) : (
+          <button type="button" className={`dm-q${isDots(q.text) ? ' dm-q-dots' : ''}`} onClick={() => speak(sayQ(q))}>
+            {show || (isDots(q.text) ? q.text : showQ(q))}
+          </button>
+        )}
         {help && !show && (
           <button
             type="button"
@@ -434,14 +506,36 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
               </button>
             ))}
           </div>
+        ) : stack ? (
+          <>
+          <div className="dm-pen-pick" role="group" aria-label="How to answer">
+            <button type="button" className={penOn ? 'dm-pen-on' : ''} aria-pressed={penOn} onClick={() => usePen(true)}>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path d="M4 20l1-5L15 5l4 4L9 19zM14 6l4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+              </svg>
+              Write
+            </button>
+            <button type="button" className={!penOn ? 'dm-pen-on' : ''} aria-pressed={!penOn} onClick={() => usePen(false)}>
+              123 Keys
+            </button>
+          </div>
+          {penOn ? (
+            <div className="dm-pen-bar">
+              <button type="button" className="bakery-btn" onClick={clearBoxes} disabled={!inked || Boolean(show)}>
+                Clear
+              </button>
+              <button type="button" className="mm-key mm-key-go dm-pen-ok" onClick={submitInk} disabled={!inked || Boolean(show)}>
+                OK
+              </button>
+            </div>
+          ) : (
+            <NumPad value={value} onChange={setValue} onSubmit={() => answer(String(Number([...value].reverse().join(''))))} max={stack.width} disabled={Boolean(show)} sayKeys okBelow raw hideShow />
+          )}
+          </>
         ) : answerMode === 'write' ? (
           <WritePad key={`${phase}-${i}-${fixAt}-${tries}`} onSubmit={(n) => answer(n)} />
         ) : (
-          stack ? (
-            <NumPad value={value} onChange={setValue} onSubmit={() => answer(String(Number([...value].reverse().join(''))))} max={stack.width} disabled={Boolean(show)} sayKeys okBelow raw hideShow />
-          ) : (
-            <NumPad value={value} onChange={setValue} onSubmit={() => answer(value)} max={5} disabled={Boolean(show)} sayKeys okBelow />
-          )
+          <NumPad value={value} onChange={setValue} onSubmit={() => answer(value)} max={5} disabled={Boolean(show)} sayKeys okBelow />
         )}
         </>
       )}
@@ -725,35 +819,117 @@ export function columnSteps({ a, b, op }) {
   }
   return out;
 }
-// The stacked problem with its answer boxes. typed: the digits typed, ones first.
-function Stack({ s, typed, mark }) {
+// The stacked problem, like a sheet of paper (Kumon's iPad worksheets are
+// paper you write on): adding, tap above a column to mark a carried 1;
+// taking away, tap a top digit to borrow from it (it's crossed out, one
+// less is written above, and the column to its right gets 10 more). The
+// answer: typed ones first, or written with a finger, a digit in each box.
+// mark: the Help's step (its carries and borrows show instead).
+function Stack({ s, typed, mark, scratch, onScratch, write, boxes, onInk }) {
   const w = s.width;
   const top = digitsOf(s.a, w);
   const bot = digitsOf(s.b, w);
   const cols = Array.from({ length: w }, (_, k) => w - 1 - k); // left to right, as place index
-  const strike = new Set(mark ? mark.strike : []);
+  const topN = (k) => Number(top[k].trim() || 0);
+  // Taking away: each top digit after the borrows tapped so far.
+  const after = (k) => topN(k) + (scratch.borrow[k + 1] ? 10 : 0) - (scratch.borrow[k] ? 1 : 0);
+  const above = {};
+  const strike = new Set();
+  if (mark) {
+    Object.assign(above, mark.above);
+    mark.strike.forEach((k) => strike.add(k));
+  } else if (s.op === '+') {
+    Object.keys(scratch.carry).forEach((k) => scratch.carry[k] && (above[k] = '1'));
+  } else {
+    cols.forEach((k) => {
+      if (top[k].trim() && after(k) !== topN(k)) {
+        above[k] = String(after(k));
+        strike.add(k);
+      }
+    });
+  }
+  const now = (k) => (mark && mark.col === k ? ' dm-st-now' : '');
+  const lastTop = String(s.a).length - 1;
   return (
-    <span className="dm-stack" style={{ gridTemplateColumns: `1.1em repeat(${w}, 1.25em)` }} aria-hidden="true">
+    <span className="dm-stack" style={{ gridTemplateColumns: `1.1em repeat(${w}, 1.25em)` }}>
       <i />
-      {cols.map((k) => (
-        <i key={`c${k}`} className={`dm-st-above${mark && mark.col === k ? ' dm-st-now' : ''}`}>{mark && mark.above[k]}</i>
-      ))}
+      {cols.map((k) =>
+        s.op === '+' && k >= 1 && k < w && !mark ? (
+          <button key={`c${k}`} type="button" className={`dm-st-above dm-st-carry${above[k] ? ' dm-st-on' : ''}`} aria-label={`Carry a 1 to the ${COLS[k].toLowerCase()}`} onClick={() => onScratch({ ...scratch, carry: { ...scratch.carry, [k]: !scratch.carry[k] } })}>
+            {above[k] || ''}
+          </button>
+        ) : (
+          <i key={`c${k}`} className={`dm-st-above${now(k)}`}>{above[k] || ''}</i>
+        ),
+      )}
       <i />
-      {cols.map((k) => (
-        <i key={`a${k}`} className={`${strike.has(k) ? 'dm-st-strike' : ''}${mark && mark.col === k ? ' dm-st-now' : ''}`}>{top[k].trim()}</i>
-      ))}
+      {cols.map((k) =>
+        s.op === '−' && k >= 1 && k <= lastTop && !mark && (scratch.borrow[k] || after(k) >= 1) ? (
+          <button key={`a${k}`} type="button" className={`dm-st-dig${strike.has(k) ? ' dm-st-strike' : ''}`} aria-label={`Borrow from the ${COLS[k].toLowerCase()}`} onClick={() => onScratch({ ...scratch, borrow: { ...scratch.borrow, [k]: !scratch.borrow[k] } })}>
+            {top[k].trim()}
+          </button>
+        ) : (
+          <i key={`a${k}`} className={`${strike.has(k) ? 'dm-st-strike' : ''}${now(k)}`}>{top[k].trim()}</i>
+        ),
+      )}
       <i className="dm-st-op">{s.op}</i>
       {cols.map((k) => (
-        <i key={`b${k}`} className={mark && mark.col === k ? 'dm-st-now' : ''}>{bot[k].trim()}</i>
+        <i key={`b${k}`} className={now(k)}>{bot[k].trim()}</i>
       ))}
       <i className="dm-st-line" style={{ gridColumn: `1 / span ${w + 1}` }} />
       <i />
-      {cols.map((k) => (
-        <i key={`r${k}`} className={`dm-st-box${typed[k] !== undefined ? ' dm-st-filled' : ''}${k === typed.length ? ' dm-st-next' : ''}`}>
-          {typed[k] ?? ''}
-        </i>
-      ))}
+      {cols.map((k) =>
+        write ? (
+          <InkBox key={`r${k}`} boxRef={(el) => (boxes.current[k] = el)} onInk={onInk} />
+        ) : (
+          <i key={`r${k}`} className={`dm-st-box${typed[k] !== undefined ? ' dm-st-filled' : ''}${k === typed.length ? ' dm-st-next' : ''}`}>
+            {typed[k] ?? ''}
+          </i>
+        ),
+      )}
     </span>
+  );
+}
+// One answer box to write a digit in with a finger (or a pencil).
+function InkBox({ boxRef, onInk }) {
+  const last = useRef(null);
+  const pos = (e) => {
+    const c = e.currentTarget;
+    const r = c.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) * c.width) / r.width, y: ((e.clientY - r.top) * c.height) / r.height };
+  };
+  return (
+    <canvas
+      ref={boxRef}
+      width={120}
+      height={120}
+      className="dm-st-box dm-st-ink"
+      onPointerDown={(e) => {
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        last.current = pos(e);
+      }}
+      onPointerMove={(e) => {
+        if (!last.current) return;
+        const ctx = e.currentTarget.getContext('2d');
+        const p = pos(e);
+        ctx.strokeStyle = '#232842';
+        ctx.lineWidth = 9;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(last.current.x, last.current.y);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+        last.current = p;
+        e.currentTarget.dataset.ink = '1';
+      }}
+      onPointerUp={() => {
+        last.current = null;
+        onInk();
+      }}
+      onPointerCancel={() => (last.current = null)}
+    />
   );
 }
 // The Help for a stacked problem: one column at a time, the paper way.
