@@ -19,11 +19,15 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     // Back in front (from another app such as PitchPop, or the screen
     // turned back on): switch MathPop's sound back on, so it isn't left
-    // silent.
+    // silent. Not while other audio is playing (Spotify in the car): then
+    // MathPop leaves the audio alone, and only takes it when it plays a
+    // sound itself (never with sound off), so the music isn't interrupted.
     func sceneDidBecomeActive(_ scene: UIScene) {
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.playback, options: [.mixWithOthers])
-        try? session.setActive(true)
+        if !session.isOtherAudioPlaying {
+            try? session.setActive(true)
+        }
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {

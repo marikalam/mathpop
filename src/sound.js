@@ -1,3 +1,4 @@
+import { soundIsOff } from './muteGuard.js';
 import { playerName } from './storyNames.js';
 
 let audioCtx = null;
@@ -29,8 +30,13 @@ function setNowPlaying() {
 }
 
 function ensureAudio() {
+  if (soundIsOff()) {
+    // Sound off: a silent stand-in (muteGuard.js), never kept, so a real
+    // one is made once sound is back on. No Now Playing either.
+    return new (window.AudioContext || window.webkitAudioContext)();
+  }
   setNowPlaying();
-  if (!audioCtx || audioCtx.state === 'closed') {
+  if (!audioCtx || audioCtx.state === 'closed' || audioCtx.__silent) {
     // On iPhone, web sounds are silenced by the ring/silent switch unless
     // the page asks to be "playback" audio (iOS 17+), like a video app.
     try {
@@ -58,6 +64,7 @@ function ensureAudio() {
 // with other apps' audio (e.g. Spotify over CarPlay) instead of muting it —
 // speechSynthesis, by contrast, always takes exclusive control there.
 export function unlockAudio() {
+  if (soundIsOff()) return;
   ensureAudio();
 }
 
@@ -92,7 +99,7 @@ if (typeof document !== 'undefined') {
   // (opening the account, say) mustn't start the sound and stop other
   // music (Spotify over CarPlay).
   const onTap = () => {
-    if (audioCtx && (audioStale || audioCtx.state !== 'running')) freshAudio();
+    if (audioCtx && !soundIsOff() && (audioStale || audioCtx.state !== 'running')) freshAudio();
   };
   // Before anything else handles the tap, so its own sound plays.
   document.addEventListener('pointerdown', onTap, true);

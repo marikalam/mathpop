@@ -458,7 +458,7 @@ export const heartsFor = (grade) => (grade === 'p' || grade === 'k' ? 5 : 3);
 let actx = null;
 export function playNote(freq, dur = 0.35) {
   try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (!actx || actx.state === 'closed' || actx.__silent) actx = new (window.AudioContext || window.webkitAudioContext)();
     if (actx.state === 'suspended') actx.resume();
     const t0 = actx.currentTime;
     const o = actx.createOscillator();
