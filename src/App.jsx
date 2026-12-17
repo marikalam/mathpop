@@ -68,7 +68,6 @@ import TrialRecap from './TrialRecap.jsx';
 import MoneyCard from './MoneyCard.jsx';
 import WelcomeCard from './WelcomeCard.jsx';
 import { CardArt, cardColors, hasCardArt } from './GameCards.jsx';
-import SgModeCard from './SgModeCard.jsx';
 import GameGuide from './GameGuide.jsx';
 import GiftsCard from './GiftsCard.jsx';
 import ParentGate from './ParentGate.jsx';
@@ -2644,8 +2643,7 @@ export default function App() {
             )}
             {activeSettingsTab === 'learning' && (
               <>
-                <p className="screen-sub">How each player learns: Daily Math sheets, think time and picture hints, and what the games teach.</p>
-            <SgModeCard />
+                <p className="screen-sub">How each player learns: Daily Math sheets and what the games teach.</p>
             <DailyParentCard players={profiles} gated={(f) => f()} />
             <button
               type="button"
