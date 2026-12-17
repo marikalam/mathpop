@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
-import LevelSwitcher from './LevelSwitcher.jsx';
 import { CheckIcon, ClockFace, XIcon } from './icons.jsx';
 import { getVoiceQuality, languagesWithVoices, playFeedbackAndSpeak, playLogoSound, playStickerPick, prewarmVoices, speak, speakInLanguage, speakProblem, speakResults, unlockAudio, stopSpeaking } from './sound.js';
 import Pip from './Pip.jsx';
@@ -72,7 +71,7 @@ import GameGuide from './GameGuide.jsx';
 import GiftsCard from './GiftsCard.jsx';
 import ParentGate from './ParentGate.jsx';
 import { DailyHomeCard, DailyParentCard, DailySheet, GamesLocked } from './DailyMath.jsx';
-import { dailyFor, SHEETS_A_DAY } from './dailyMath.js';
+import { dailyFor, gradeOfStep, levelOf, SHEETS_A_DAY } from './dailyMath.js';
 import { lockFor, useLocks } from './gameLock.js';
 import { handleBack } from './backButton.js';
 import { GameLockCard, PlayTimeCard, TimerSheet, TimesUp } from './PlayTime.jsx';
@@ -669,7 +668,6 @@ function AppHeader({ level, onBack, showBack, players, logoSignal = 0 }) {
           </button>
           {/* The grade is the player's, set on the home page or the Players
               screen; inside a game it's only shown. */}
-          <LevelSwitcher level={level} readOnly />
         </div>
       )}
     </>
@@ -765,7 +763,10 @@ export default function App() {
   const [guestMove, setGuestMove] = useState(null);
   const currentProfile = profiles.find((p) => p.id === profile) || profiles[0];
   // Each player plays at their own grade.
-  const level = gradeInfo(currentProfile.grade).id;
+  // The grade a player was set up with only picks where Daily Math starts;
+  // after that the games follow the sheets (the player's Daily Math step).
+  const profileGrade = gradeInfo(currentProfile.grade).id;
+  const level = gradeOfStep(dailyFor(currentProfile.id, profileGrade).step);
   // The player's own name turns up in word problems, and MathPop calls
   // them by it.
   setStoryPlayer(currentProfile.name);
@@ -1968,7 +1969,7 @@ export default function App() {
               {/* Grade and streak in one quiet line (the grade is set by a
                   grown-up in Players & grades). The free trial, small. */}
               <p className="home-hero-line">
-                {gradeInfo(level).label}
+                {`Level ${levelOf(dailyFor(currentProfile.id, profileGrade).step).n}: ${levelOf(dailyFor(currentProfile.id, profileGrade).step).name}`}
                 {streakDays(currentProfile.id) >= 2 && ` · ${streakDays(currentProfile.id)} days in a row`}
                 {Number.isFinite(dailyLeft(currentProfile.id)) && dailyLeft(currentProfile.id) > 0 && ` · ${minutesText(dailyLeft(currentProfile.id))} left today`}
               </p>
@@ -2000,7 +2001,7 @@ export default function App() {
             )}
             <DailyHomeCard
               playerId={currentProfile.id}
-              grade={gradeInfo(level).id}
+              grade={profileGrade}
               onStart={() => {
                 unlockAudio();
                 setDailyRun((n) => n + 1);
@@ -2009,7 +2010,7 @@ export default function App() {
             />
 
             {gamesLocked ? (
-              <GamesLocked playerId={currentProfile.id} grade={gradeInfo(level).id} mode={lockShown} onSheet={startSheet} />
+              <GamesLocked playerId={currentProfile.id} grade={profileGrade} mode={lockShown} onSheet={startSheet} />
             ) : (
               <>
             {/* Games first, right under the greeting: Mad Minute and the games
@@ -2219,7 +2220,7 @@ export default function App() {
         {gamesLocked && ['game', 'games', 'madminute'].includes(view) && (
           <>
             <AppHeader level={level} players={headerPlayers} showBack onBack={goHome} />
-            <GamesLocked playerId={currentProfile.id} grade={gradeInfo(level).id} mode={lockShown} onSheet={startSheet} />
+            <GamesLocked playerId={currentProfile.id} grade={profileGrade} mode={lockShown} onSheet={startSheet} />
           </>
         )}
 
@@ -2303,7 +2304,7 @@ export default function App() {
             <DailySheet
               key={`${currentProfile.id}-${dailyRun}`}
               playerId={currentProfile.id}
-              grade={gradeInfo(level).id}
+              grade={profileGrade}
               answerMode={answerFor(currentProfile.id)}
               onDone={(right, total) => {
                 earnSticker(currentProfile.id);
