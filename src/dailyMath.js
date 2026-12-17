@@ -120,6 +120,17 @@ export const LEVELS = [
   [TRACE + 40, 'Dividing'],
   [TRACE + 44, 'Big multiplying and dividing'],
 ];
+// The games follow the sheets: which grade's games fit the player's Daily
+// Math step (tracing and counting: toddler; adding to 10: K; within 20:
+// 1st; bigger numbers: 2nd; times tables and dividing: 3rd; then 4th).
+export function gradeOfStep(step) {
+  if (step < TRACE + 5) return 'p';
+  if (step < TRACE + 10) return 'k';
+  if (step < TRACE + 20) return '1';
+  if (step < TRACE + 30) return '2';
+  if (step < TRACE + 44) return '3';
+  return '4';
+}
 export const levelOf = (step) => {
   let k = 0;
   LEVELS.forEach(([start], i) => {

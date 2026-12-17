@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { deleteAccount, requestPasswordReset, signIn, signOut, signUp, updatePassword } from './cloud.js';
 import Avatar from './Avatar.jsx';
-import { GRADES } from './grades.js';
 import Icon from './Icon.jsx';
 
 // A password input with an eye button that shows or hides what's typed.
@@ -65,23 +64,6 @@ export function PlayerSettingsCard({ profile, onUpdate, onRemove, canRemove, sta
           ? `${stats.total} ${stats.total === 1 ? 'problem' : 'problems'} solved · ${Math.round((stats.correct / stats.total) * 100)}% right`
           : 'Hasn’t played yet'}
       </p>
-      <p className="settings-help">Grade</p>
-      <div className="grade-settings-grid" role="radiogroup" aria-label={`${profile.name} grade`}>
-        {GRADES.map((g) => (
-          <button
-            key={g.id}
-            type="button"
-            role="radio"
-            aria-checked={profile.grade === g.id}
-            className={`grade-setting${profile.grade === g.id ? ' grade-setting-active' : ''}`}
-            style={{ '--grade-color': g.color }}
-            onClick={() => onUpdate({ grade: g.id })}
-          >
-            <span className="grade-setting-name">{g.short}</span>
-            <span className="grade-setting-sg">{g.sg}</span>
-          </button>
-        ))}
-      </div>
       <p className="settings-help">How to answer</p>
       <div className="answer-settings-grid" role="radiogroup" aria-label={`How ${profile.name} answers`}>
         {ANSWER_WAYS.map((w) => (
