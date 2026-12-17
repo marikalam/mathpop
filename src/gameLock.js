@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 const KEY = 'mathpop-game-lock-v1';
 export const LOCK_MODES = [
   ['open', 'Open', 'All games'],
-  ['sheets', 'Sheets first', 'Each math sheet unlocks 5 minutes of games'],
+  ['sheets', 'Sheets first', 'Each math sheet unlocks game time (set the minutes in Game time)'],
   ['locked', 'Sheets only', 'Only Daily Math'],
 ];
 function read() {
