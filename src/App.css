@@ -18071,6 +18071,7 @@ button:not(:disabled):active,
   box-shadow: inset 0 0 0 4px #5fb84a;
 }
 .rp-next {
+  flex: 1;
   background: #5fb84a;
   color: #fff;
 }
@@ -18245,4 +18246,100 @@ button:not(:disabled):active,
 }
 .dm-pen-bar .dm-pen-ok {
   min-height: 64px;
+}
+
+/* Chess puzzles: coach bubble, coordinates, solved badge, score bar */
+.rp-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rp-bubble.rp-bad .rp-title {
+  color: #b42318;
+}
+.rp-check {
+  width: 22px;
+  height: 22px;
+  border: 2px solid #9ca3af;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  flex: none;
+}
+.rp-check.rp-done {
+  border: none;
+  border-radius: 50%;
+  background: #5fb84a;
+  color: #fff;
+}
+.bg-rank,
+.bg-file {
+  position: absolute;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  color: #b58863;
+  pointer-events: none;
+}
+.bg-dark .bg-rank,
+.bg-dark .bg-file {
+  color: #f0d9b5;
+}
+.bg-rank {
+  top: 2px;
+  left: 3px;
+}
+.bg-file {
+  bottom: 2px;
+  right: 3px;
+}
+.bg-sq.pz-win {
+  background: #f4c430;
+}
+.pz-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 2;
+  background: #5fb84a;
+  color: #fff;
+  font-weight: 800;
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 10px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+  white-space: nowrap;
+  animation: pz-pop 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.rp-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 2px 0;
+}
+.rp-score {
+  font-size: 1.5em;
+  font-weight: 900;
+}
+.rp-streak {
+  font-size: 0.7em;
+  margin-left: 6px;
+  color: #e8a10b;
+}
+.rp-clock {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.rp-review {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+.rp-review .bakery-btn {
+  flex: 1;
+  min-width: 0;
 }
