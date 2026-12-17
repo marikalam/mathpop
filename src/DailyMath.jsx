@@ -5,9 +5,10 @@ import WritePad from './WritePad.jsx';
 import { NumPad } from './gameKit.jsx';
 import { nearMisses } from './ops.js';
 import { playCorrectChime, playIncorrectBuzz, playStickerPick, playStickerStick, speak } from './sound.js';
-import { LEVELS, MUL_COUNT, SHEETS_A_DAY, STEPS, clock, dailyFor, finishSheet, goalSeconds, levelOf, makeSheet, helpOn, mulMixing, saveSheetProgress, savedSheet, mulStepOf, setHelpOn, setMulOn, setStep, stepName } from './dailyMath.js';
+import { LEVELS, MUL_COUNT, SHEETS_A_DAY, STEPS, clock, dailyFor, exploreOn, setExploreOn, finishSheet, goalSeconds, levelOf, makeSheet, helpOn, mulMixing, saveSheetProgress, savedSheet, mulStepOf, setHelpOn, setMulOn, setStep, stepName } from './dailyMath.js';
 import { helpFor } from './SheetHelp.jsx';
 import TracePad from './TracePad.jsx';
+import TapLearn from './TapLearn.jsx';
 import { loadDigitModel } from './digitModel.js';
 import { recognizeNumber } from './handwriting.js';
 import { session } from './playTime.js';
@@ -70,7 +71,14 @@ export function DailyHomeCard({ playerId, grade, onStart }) {
 // One sheet: the questions one at a time (typed, written or picked, as the
 // player answers everywhere), a clock against the goal time, then fixing
 // the ones missed, then the result.
-export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
+// Tap & learn for the littlest (TapLearn.jsx), else the practice sheet.
+export function DailySheet(props) {
+  const d = useDaily(props.playerId, props.grade);
+  const [explore] = useState(() => exploreOn(d));
+  return explore ? <TapLearn {...props} /> : <PracticeSheet {...props} />;
+}
+
+function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
   const d = useDaily(playerId, grade);
   // A sheet left in the middle (on this phone or another): pick it up
   // at the same question, with the clock where it stopped.
@@ -569,7 +577,7 @@ export function DailyParentCard({ players, gated }) {
             <div className="pt-who">
               <b>{p.name}</b>
               <small>
-                Level {levelOf(d.step).n} ({levelOf(d.step).name}) · Step {d.step + 1} of {STEPS.length}: {stepName(d.step)} · {d.done >= SHEETS_A_DAY ? 'sheet done today' : 'no sheet yet today'}
+                {exploreOn(d) ? 'Tap & learn sheets' : `Level ${levelOf(d.step).n} (${levelOf(d.step).name}) · Step ${d.step + 1} of ${STEPS.length}: ${stepName(d.step)}`} · {d.done >= SHEETS_A_DAY ? 'sheet done today' : 'no sheet yet today'}
               </small>
             </div>
             {d.log.length > 0 && (
@@ -579,6 +587,25 @@ export function DailyParentCard({ players, gated }) {
                     {s.right}/{s.of} · {clock(s.secs)}
                   </span>
                 ))}
+              </div>
+            )}
+            {/* Tap & learn: always-right sheets for the littlest. */}
+            {(d.step < STEPS.findIndex((x) => x[0] === 'Trace 1, 2 and 3') + 8 || exploreOn(d)) && (
+              <div className="dm-mul">
+                <span>
+                  Tap &amp; learn
+                  <small>{exploreOn(d) ? 'Every tap is right: counting, number rods, ten frames, number bonds (Montessori and Singapore math)' : 'Easy sheets for little ones, where every tap is right'}</small>
+                </span>
+                <div className="pt-opts" role="group" aria-label={`Tap and learn for ${p.name}`}>
+                  {[
+                    [true, 'On'],
+                    [false, 'Off'],
+                  ].map(([on, label]) => (
+                    <button key={label} type="button" className={`pt-opt${exploreOn(d) === on ? ' pt-on' : ''}`} aria-pressed={exploreOn(d) === on} onClick={() => gated(() => setExploreOn(p.id, p.grade, on))}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
             {/* Times tables in every sheet, for a player not at them yet. */}
