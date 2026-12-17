@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import PayingCard from './PayingCard.jsx';
 import { loadAppleSales, loadMoneyProgress, loadSignups, loadStats, loadStoreStats } from './cloud.js';
 
 // MathPop stats (Account -> MathPop stats, for the accounts listed in
@@ -454,6 +455,7 @@ export default function StatsScreen({ topicName, gradeName }) {
     <div className="stats-screen">
       <UsersCard />
       <TotalsCard />
+      <PayingCard />
       <ProgressCard />
       {/* Everything else, shown straight away. */}
       <div className="stats-more">

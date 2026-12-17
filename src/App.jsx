@@ -60,6 +60,8 @@ import StatsScreen, { UsersCard } from './StatsScreen.jsx';
 import PlayerStats from './PlayerStats.jsx';
 import SoundOffButton from './SoundOffButton.jsx';
 import PitchPopStats from './other/PitchPopStats.jsx';
+import PayingCard from './PayingCard.jsx';
+import ReviewsCard from './ReviewsCard.jsx';
 import PinchZoom from './PinchZoom.jsx';
 import { Printer } from '@capgo/capacitor-printer';
 import WeekCard from './WeekCard.jsx';
@@ -2713,7 +2715,9 @@ export default function App() {
               <>
                 <p className="screen-sub">How MathPop is doing. Only you see these.</p>
             {statsViewer && <UsersCard onOpenStats={() => setView('stats')} />}
+            {statsViewer && <PayingCard />}
             {statsViewer && <MoneyCard app="mathpop" />}
+            {statsViewer && <ReviewsCard />}
             {statsViewer && <GiftsCard />}
               </>
             )}
