@@ -4,6 +4,7 @@
 // the source, for every sound in the app: speech, Web Audio (chimes, the
 // opening sound, notes) and audio elements. The iPhone's audio session is
 // set to "ambient", which mixes with other apps instead of stopping them.
+// No real sound context is even made while it's off (see Wrapped below).
 // Remembered on this device. Loaded first (main.jsx), before any sound.
 const KEY = 'mathpop-sound-off-v1';
 let off = false;
@@ -41,9 +42,20 @@ export function setSoundOff(on) {
     } catch {
       /* ignore */
     }
+    // Close (not just pause) every sound context, so iPhone lets go of
+    // the audio (and the car's Bluetooth) completely.
     contexts.forEach((c) => {
-      if (c.state === 'running') origSuspend.call(c).catch(() => {});
+      if (c.state !== 'closed') c.close().catch(() => {});
     });
+    contexts.clear();
+    try {
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.metadata = null;
+        navigator.mediaSession.playbackState = 'none';
+      }
+    } catch {
+      /* ignore */
+    }
     document.querySelectorAll('audio, video').forEach((m) => m.pause());
     ambient();
   }
@@ -74,7 +86,20 @@ if (typeof window !== 'undefined') {
       if (off) return Promise.resolve();
       return resume.apply(this, args);
     };
+    // While sound is off, the app gets a silent stand-in that never
+    // touches the phone's audio at all: even a paused real one can make
+    // iPhone switch audio on and grab the car's Bluetooth from Spotify.
+    const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     const Wrapped = function (...args) {
+      if (off && Offline) {
+        const quiet = new Offline(1, 2205, 22050);
+        Object.defineProperty(quiet, 'state', { get: () => 'suspended' });
+        quiet.__silent = true;
+        quiet.resume = () => Promise.resolve();
+        quiet.suspend = () => Promise.resolve();
+        quiet.close = () => Promise.resolve();
+        return quiet;
+      }
       const ctx = new Ctx(...args);
       contexts.add(ctx);
       // Some browsers start a context running on their own a moment later.
