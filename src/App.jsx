@@ -932,7 +932,7 @@ export default function App() {
   // MathPop Plus (where the buying is) opens only past the parental gate.
   function openPlus(back = 'players') {
     withGate(() => {
-      setPlusBack(back);
+      setPlusBack(typeof back === 'string' ? back : 'players');
       setView('plus');
     });
   }
@@ -2682,7 +2682,7 @@ export default function App() {
               ))}
             </div>
             {shareNote && <p className="share-note">{shareNote}</p>}
-            <button className="rate-row plus-row" onClick={openPlus}>
+            <button className="rate-row plus-row" onClick={() => openPlus('players')}>
               <span className="rate-row-stars" aria-hidden="true">
                 <Icon name="sparkle" />
               </span>
