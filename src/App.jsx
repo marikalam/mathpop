@@ -2618,7 +2618,7 @@ export default function App() {
             </div>
             {activeSettingsTab === 'players' && (
               <>
-                <p className="screen-sub">Set each player's grade and how they answer. They play at that grade, following Singapore math.</p>
+                <p className="screen-sub">Set each player’s name and how they answer. Games follow each player’s Daily Math sheet level.</p>
             <SyncStatus user={profileOwner === 'account' ? cloudUser : null} onOpenAccount={openAccount} />
             <div className="settings-list">
               {draftProfiles.map((p) => (
@@ -2635,7 +2635,7 @@ export default function App() {
             <AddPlayerForm onAdd={addPlayer} />
             {voiceQuality === 'basic-system' && voiceUpgradeTip() && <p className="screen-sub voice-tip">{voiceUpgradeTip()}</p>}
             <button className="pill-btn-primary pill-btn-full" onClick={savePlayersScreen}>
-              Save players &amp; grades
+              Save players
             </button>
             <button className="back-link back-link-center" onClick={goHome}>
               Cancel
@@ -2655,13 +2655,13 @@ export default function App() {
               }}
             >
               <b>What each game teaches</b>
-              <span>Every game, side by side with Singapore math and Beast Academy</span>
+              <span>Every game and the math it practices</span>
             </button>
               </>
             )}
             {activeSettingsTab === 'controls' && statsViewer && (
               <>
-                <p className="screen-sub">Screen time: a session timer, daily play limits, and the game lock. Only you see these.</p>
+                <p className="screen-sub">Screen time: a session timer, game time per sheet, and the game lock. Only you see these.</p>
             {/* Play time limits: only the owner account sees this for now. */}
             {statsViewer && <PlayTimeCard players={profiles} gated={(f) => f()} onAdd={addTime} onTimer={openTimer} />}
             {statsViewer && <GameLockCard players={profiles} gated={(f) => f()} />}
