@@ -166,6 +166,37 @@ export function setHelpOn(id, grade, on) {
   all[id] = { ...d, help: on, set: { ...(d.set || {}), help: { v: on, at: Date.now() } } };
   writeAll(all);
 }
+// Tap & learn (for the littlest, about 2 to 4): sheets where every tap is
+// right, each showing a number idea (Montessori counting, number rods and
+// cards, Singapore ten frames and number bonds). On by default while a
+// player is still at the tracing level; a grown-up can switch it.
+export const exploreOn = (d) => (d.explore === undefined ? d.step < TRACE : d.explore);
+export function setExploreOn(id, grade, on) {
+  const all = readAll();
+  const d = dailyFor(id, grade);
+  all[id] = { ...d, explore: on, set: { ...(d.set || {}), explore: { v: on, at: Date.now() } } };
+  writeAll(all);
+}
+// A Tap & learn sheet is done: it counts as today's sheet (and unlocks the
+// games), all right, and never moves the step.
+export function finishExplore(id, grade, { of, secs }) {
+  const all = readAll();
+  const d = dailyFor(id, grade);
+  const sheet = {
+    id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    at: Date.now(),
+    day: today(),
+    step: d.step,
+    right: of,
+    of,
+    secs: Math.round(secs * 10) / 10,
+    goal: goalSeconds(d.step),
+    explore: true,
+    after: { step: d.step, passes: d.passes, rough: d.rough, mulStep: d.mulStep ?? null, mulPasses: d.mulPasses || 0 },
+  };
+  all[id] = { ...d, day: today(), done: d.done + 1, log: [...d.log, sheet].slice(-150) };
+  writeAll(all);
+}
 export const stepName = (i) => STEPS[Math.min(i, STEPS.length - 1)][0];
 // Where each grade starts: a little below their grade, so the first sheets
 // feel easy.
@@ -411,6 +442,7 @@ export function applyDailyRemote(id, grade, remote) {
   }
   if (set.mulOn) next.mulOn = set.mulOn.v;
   if (set.help) next.help = set.help.v;
+  if (set.explore) next.explore = set.explore.v;
   const t = today();
   next.day = t;
   next.done = log.filter((x) => x.day === t).length;
