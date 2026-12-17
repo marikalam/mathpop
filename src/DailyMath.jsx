@@ -385,14 +385,15 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
           <div
             className="dm-help-pic"
             ref={(el) => {
-              // Once, when the help opens: bring it to the top of the screen
-              // (the number pad stays pinned below it). No moving after that.
+              // Once, when the help opens: bring the question (with the help
+              // right under it) to the top of the screen; the number pad stays
+              // pinned below. No moving after that.
               if (!el || el.dataset.placed) return;
               el.dataset.placed = '1';
-              requestAnimationFrame(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+              const top = el.previousElementSibling || el;
+              requestAnimationFrame(() => top.scrollIntoView({ block: 'start', behavior: 'smooth' }));
             }}
           >
-            <b className="dm-help-qtext">{showQ(q)}</b>
             {help.pic}
             <button type="button" className="dm-help-say" onClick={() => speak(help.say)}>
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
