@@ -116,6 +116,27 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
   const stack = q ? stackOf(q.text, step) : null;
   const steps3 = stack && Math.max(stack.a, stack.b) >= 100 ? columnSteps(stack) : null;
   const [colShown, setColShown] = useState(0);
+  // Stacked answers: the box being typed in (0 = ones). It starts at the
+  // ones, moves left with each digit, and any box can be tapped to pick it.
+  const [cur, setCur] = useState(0);
+  useEffect(() => {
+    if (value === '') setCur(0);
+  }, [value]);
+  function stackKey(next) {
+    const cells = value.padEnd(stack.width, ' ').split('');
+    if (next.length > value.length) {
+      cells[cur] = next[next.length - 1];
+      // Then the next empty box to the left; none: the first empty one.
+      const left = cells.findIndex((c, k) => k > cur && c === ' ');
+      const any = cells.indexOf(' ');
+      setCur(left >= 0 ? left : any >= 0 ? any : cur);
+    } else {
+      const c = cells[cur] !== ' ' ? cur : Math.max(0, cur - 1);
+      cells[c] = ' ';
+      setCur(c);
+    }
+    setValue(cells.join('').replace(/ +$/, ''));
+  }
   // Carries and borrows marked on the stacked problem (scratch, like
   // pencil marks; not checked).
   const [scratch, setScratch] = useState({ carry: {}, borrow: {} });
@@ -456,7 +477,7 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
                 <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
               </svg>
             </button>
-            <Stack key={`${phase}-${i}-${fixAt}-${tries}`} s={stack} typed={[...value]} mark={mark} scratch={scratch} onScratch={(x) => { playStickerPick(); setScratch(x); }} write={penOn} boxes={boxes} onInk={() => setInked((n) => n + 1)} />
+            <Stack key={`${phase}-${i}-${fixAt}-${tries}`} s={stack} typed={[...value]} cur={cur} onPick={(k) => { playStickerPick(); setCur(k); }} mark={mark} scratch={scratch} onScratch={(x) => { playStickerPick(); setScratch(x); }} write={penOn} boxes={boxes} onInk={() => setInked((n) => n + 1)} />
           </div>
         ) : (
           <button type="button" className={`dm-q${isDots(q.text) ? ' dm-q-dots' : ''}`} onClick={() => speak(sayQ(q))}>
@@ -537,7 +558,7 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
               </button>
             </div>
           ) : (
-            <NumPad value={value} onChange={setValue} onSubmit={() => answer(String(Number([...value].reverse().join(''))))} max={stack.width} disabled={Boolean(show)} sayKeys okBelow raw hideShow />
+            <NumPad value={value} onChange={stackKey} onSubmit={() => answer(String(Number([...value.padEnd(stack.width, ' ')].reverse().join('').replace(/ /g, ''))))} max={99} disabled={Boolean(show)} sayKeys okBelow raw hideShow />
           )}
           </>
         ) : answerMode === 'write' ? (
@@ -791,7 +812,8 @@ export function stackOf(text, step) {
   const b = Number(m[3]);
   if (a < 10) return null;
   const op = m[2];
-  const width = Math.max(m[1].length, m[3].length) + (op === '+' ? 1 : 0);
+  // As many boxes as the answer has digits (no empty box in front).
+  const width = Math.max(m[1].length, m[3].length, String(op === '+' ? a + b : a - b).length);
   return { a, b, op, width };
 }
 const digitsOf = (n, w) => String(n).padStart(w, ' ').split('').reverse(); // ones first
@@ -852,7 +874,7 @@ export function columnSteps({ a, b, op }) {
 // less is written above, and the column to its right gets 10 more). The
 // answer: typed ones first, or written with a finger, a digit in each box.
 // mark: the Help's step (its carries and borrows show instead).
-function Stack({ s, typed, mark, scratch, onScratch, write, boxes, onInk }) {
+function Stack({ s, typed, cur, onPick, mark, scratch, onScratch, write, boxes, onInk }) {
   const w = s.width;
   const top = digitsOf(s.a, w);
   const bot = digitsOf(s.b, w);
@@ -877,11 +899,22 @@ function Stack({ s, typed, mark, scratch, onScratch, write, boxes, onInk }) {
   }
   const now = (k) => (mark && mark.col === k ? ' dm-st-now' : '');
   const lastTop = String(s.a).length - 1;
+  // Carry boxes only when the problem has a carry (60 + 3 has none).
+  const hasCarry = s.op === '+' && (() => {
+    const A = [...String(s.a)].reverse().map(Number);
+    const B = [...String(s.b)].reverse().map(Number);
+    let c = 0;
+    for (let k = 0; k < Math.max(A.length, B.length); k++) {
+      c = (A[k] || 0) + (B[k] || 0) + c >= 10 ? 1 : 0;
+      if (c) return true;
+    }
+    return false;
+  })();
   return (
     <span className="dm-stack" style={{ gridTemplateColumns: `1.1em repeat(${w}, 1.25em)` }}>
       <i />
       {cols.map((k) =>
-        s.op === '+' && k >= 1 && k < w && !mark ? (
+        s.op === '+' && k >= 1 && k < w && !mark && hasCarry ? (
           <button key={`c${k}`} type="button" className={`dm-st-above dm-st-carry${above[k] ? ' dm-st-on' : ''}`} aria-label={`Carry a 1 to the ${COLS[k].toLowerCase()}`} onClick={() => onScratch({ ...scratch, carry: { ...scratch.carry, [k]: !scratch.carry[k] } })}>
             {above[k] || ''}
           </button>
@@ -909,9 +942,9 @@ function Stack({ s, typed, mark, scratch, onScratch, write, boxes, onInk }) {
         write ? (
           <InkBox key={`r${k}`} boxRef={(el) => (boxes.current[k] = el)} onInk={onInk} />
         ) : (
-          <i key={`r${k}`} className={`dm-st-box${typed[k] !== undefined ? ' dm-st-filled' : ''}${k === typed.length ? ' dm-st-next' : ''}`}>
-            {typed[k] ?? ''}
-          </i>
+          <button key={`r${k}`} type="button" className={`dm-st-box${typed[k] && typed[k] !== ' ' ? ' dm-st-filled' : ''}${!mark && k === cur ? ' dm-st-next' : ''}`} aria-label={`${COLS[k]} answer box`} onClick={() => onPick?.(k)}>
+            {typed[k] && typed[k] !== ' ' ? typed[k] : ''}
+          </button>
         ),
       )}
     </span>

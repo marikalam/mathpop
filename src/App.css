@@ -18112,9 +18112,14 @@ button:not(:disabled):active,
   border-radius: 2px;
   margin: 2px 0 4px;
 }
-.dm-st-box {
+.dm-stack .dm-st-box {
   height: 1.15em;
   margin: 0 2px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
   border: 3px dashed #f0b44c;
   border-radius: 10px;
   background: #fffbea;
@@ -18122,12 +18127,12 @@ button:not(:disabled):active,
   align-items: center;
   justify-content: center;
 }
-.dm-st-box.dm-st-filled {
+.dm-stack .dm-st-box.dm-st-filled {
   border-style: solid;
   border-color: #2f6fde;
   background: #fff;
 }
-.dm-st-box.dm-st-next {
+.dm-stack .dm-st-box.dm-st-next {
   border-style: solid;
   border-color: #e0611b;
   box-shadow: 0 0 0 3px rgba(224, 97, 27, 0.2);
