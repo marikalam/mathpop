@@ -77,7 +77,7 @@ import { dailyFor, SHEETS_A_DAY } from './dailyMath.js';
 import { lockFor, useLocks } from './gameLock.js';
 import { handleBack } from './backButton.js';
 import { GameLockCard, PlayTimeCard, TimerSheet, TimesUp } from './PlayTime.jsx';
-import { addMinutes, clockText, dailyLeft, earnMore, earning, minutesText, session, sessionLeft, startSession, usePlayClock } from './playTime.js';
+import { addMinutes, clockText, dailyLeft, earnMore, earning, minutesPerSheet, minutesText, session, sessionLeft, startSession, usePlayClock } from './playTime.js';
 import SignupCard from './SignupCard.jsx';
 import { canRemind, hourLabel, reminderState, turnOffReminder, turnOnReminder } from './reminder.js';
 import PlusScreen from './PlusScreen.jsx';
@@ -2308,9 +2308,9 @@ export default function App() {
               answerMode={answerFor(currentProfile.id)}
               onDone={(right, total) => {
                 earnSticker(currentProfile.id);
-                // Sheets first with no game time yet: this sheet starts 5
-                // minutes (or the timer's minutes) of games.
-                if (lockFor(currentProfile.id) === 'sheets' && !(session().on && session().earn)) startSession(5, undefined, true, 5);
+                // Sheets first with no game time yet: this sheet starts the
+                // grown-up's minutes of games (Game time; 5 until set).
+                if (lockFor(currentProfile.id) === 'sheets' && !(session().on && session().earn)) startSession(minutesPerSheet(), undefined, true, minutesPerSheet());
                 // An earn timer: a finished sheet starts the timer again.
                 const earned = earnMore();
                 if (earned) {

@@ -81,14 +81,14 @@ export const sessionLeft = () => {
   const s = session();
   return s.on ? Math.max(0, s.total - s.used) : Infinity;
 };
-// Seconds left today (Infinity with no limit).
-export function dailyLeft(id) {
-  const all = read();
-  const lim = (all.limits || {})[id] || 0;
-  if (!lim) return Infinity;
-  const d = day(all, id);
-  return Math.max(0, (lim + d.extra) * 60 - d.sec);
+// There's no daily limit any more: players can play as long as they like,
+// a math sheet for each stretch of game time. (Old saved limits are ignored.)
+export function dailyLeft() {
+  return Infinity;
 }
+// The game time each finished math sheet unlocks (the grown-up picks it in
+// Game time; 5 minutes until they do).
+export const minutesPerSheet = () => session().earnMinutes || 5;
 // Whichever runs out first: the daily limit or the session timer.
 export const secondsLeft = (id) => Math.min(dailyLeft(id), sessionLeft());
 export function addMinutes(id, minutes) {
@@ -101,11 +101,8 @@ function tick(id, sec) {
   const all = read();
   const s = all.session;
   const timing = s && s.on && s.used < s.total;
-  if (!(all.limits || {})[id] && !timing) return;
-  if ((all.limits || {})[id]) {
-    const d = day(all, id);
-    all.days = { ...(all.days || {}), [id]: { ...d, sec: d.sec + sec } };
-  }
+  void id;
+  if (!timing) return;
   if (timing) all.session = { ...s, used: Math.min(s.total, s.used + sec) };
   write(all);
 }

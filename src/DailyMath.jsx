@@ -592,7 +592,7 @@ export function GamesLocked({ playerId, grade, mode, onSheet }) {
     mode === 'timer'
       ? `Great playing! The games are locked until you finish a math sheet. Then you can play ${earn.earnMinutes || earn.minutes} more minutes!`
       : mode === 'sheets'
-      ? `The games are locked. Do one math sheet to play ${earn.on && earn.earn ? earn.earnMinutes || earn.minutes : 5} minutes of games!`
+      ? `The games are locked. Do one math sheet to play ${earn.earnMinutes || 5} minutes of games!`
       : 'The games are locked right now. Your Daily Math sheets are ready!';
   useEffect(() => {
     speak(line);
@@ -611,7 +611,7 @@ export function GamesLocked({ playerId, grade, mode, onSheet }) {
         {mode === 'timer'
           ? `Finish a math sheet to unlock the games for ${earn.earnMinutes || earn.minutes} more minutes!`
           : mode === 'sheets'
-            ? `Do 1 math sheet to play ${earn.on && earn.earn ? earn.earnMinutes || earn.minutes : 5} minutes of games!`
+            ? `Do 1 math sheet to play ${earn.earnMinutes || 5} minutes of games!`
             : 'Daily Math sheets only, for now.'}
       </button>
       {false && (

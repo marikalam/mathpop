@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import Pip from './Pip.jsx';
 import { speak } from './sound.js';
 import { LOCK_MODES, lockFor, setLock, useLocks } from './gameLock.js';
-import { LIMITS, SESSION_MINUTES, earning, SESSION_NOTES, clockText, dailyLeft, endSession, limitFor, minutesText, session, sessionLeft, setLimit, startSession, usedSeconds, usePlayTimes } from './playTime.js';
+import { SESSION_MINUTES, earning, SESSION_NOTES, clockText, endSession, session, sessionLeft, startSession, usePlayTimes } from './playTime.js';
 
 // Players & grades: a daily play time limit for each player. Every change
 // goes through the parental gate (`gated`), so only a grown-up can set it.
@@ -14,42 +14,17 @@ export function PlayTimeCard({ players, gated, onAdd, onTimer }) {
     <section className="sgm-card pt-card" aria-labelledby="pt-title">
       <div className="sgm-head">
         <h3 id="pt-title">Play time</h3>
-        <p>A daily limit for each player. Time counts while MathPop is open, and starts again each morning.</p>
+        <p>No daily limit: players can play as long as they like, with a math sheet for each stretch of games.</p>
       </div>
       <div className="pt-row">
         <div className="pt-who">
-          <b>Session timer</b>
-          <small>{s.on ? (sLeft > 0 ? `${clockText(sLeft)} left, then: ${s.note}` : `Time's up: ${s.note}`) : 'Play for a set time, then a message like "Time for your worksheet!"'}</small>
+          <b>Game time</b>
+          <small>{`Each math sheet unlocks ${s.earnMinutes || 5} minutes of games`}{s.on && s.earn ? (sLeft > 0 ? ` · ${clockText(sLeft)} left now` : ' · waiting for a math sheet') : ''}</small>
         </div>
         <button type="button" className="pt-more" onClick={onTimer}>
-          {s.on ? 'Change or stop the timer' : 'Start a timer'}
+          Change minutes
         </button>
       </div>
-      {players.map((p) => {
-        const lim = limitFor(p.id);
-        const used = Math.floor(usedSeconds(p.id) / 60);
-        const left = dailyLeft(p.id);
-        return (
-          <div key={p.id} className="pt-row">
-            <div className="pt-who">
-              <b>{p.name}</b>
-              <small>{lim ? `${used} min played today · ${left > 0 ? `${minutesText(left)} left` : "time's up"}` : 'No limit'}</small>
-            </div>
-            <div className="pt-opts" role="group" aria-label={`Daily limit for ${p.name}`}>
-              {LIMITS.map((m) => (
-                <button key={m} type="button" className={`pt-opt${lim === m ? ' pt-on' : ''}`} aria-pressed={lim === m} onClick={() => lim !== m && gated(() => setLimit(p.id, m))}>
-                  {m ? `${m} min` : 'Off'}
-                </button>
-              ))}
-            </div>
-            {lim > 0 && (
-              <button type="button" className="pt-more" onClick={() => onAdd(p.id)}>
-                + 15 minutes today
-              </button>
-            )}
-          </div>
-        );
-      })}
     </section>
   );
 }
@@ -123,7 +98,7 @@ export function TimesUp({ name, ja, onAdd, onTimer, onSheet, onHome }) {
 export function TimerSheet({ onClose }) {
   const s = session();
   const running = s.on && s.earn;
-  const [minutes, setMinutes] = useState(running ? s.earnMinutes || s.minutes || 5 : 5);
+  const [minutes, setMinutes] = useState(s.earnMinutes || 5);
   const left = sessionLeft();
   return (
     <div className="pt-back pt-sheet-back" role="dialog" aria-modal="true" aria-labelledby="pt-sheet-title">
