@@ -56,10 +56,10 @@ export function DailyHomeCard({ playerId, grade, onStart }) {
       </span>
       <span className="dm-home-go">
         {savedSheet(d)
-          ? `Continue sheet ${d.done + 1}: question ${Math.min(savedSheet(d).i + 1, savedSheet(d).qs.length)} of ${savedSheet(d).qs.length}`
+          ? `Continue your sheet: question ${Math.min(savedSheet(d).i + 1, savedSheet(d).qs.length)} of ${savedSheet(d).qs.length}`
           : finished
-            ? 'All 3 done today! Tap for an extra sheet'
-            : `Sheet ${d.done + 1} of ${SHEETS_A_DAY} today · Start`}
+            ? 'Done today! Tap for an extra sheet'
+            : 'Today’s sheet · Start'}
       </span>
     </button>
   );
@@ -310,13 +310,11 @@ export function DailySheet({ playerId, grade, answerMode, onExit, onDone }) {
           </p>
           {result.mulUp && <p className="dm-why dm-mul-up">New times table: {stepName(result.mulStep)}!</p>}
           <Dots done={Math.min(done, SHEETS_A_DAY)} />
-          <p className="dm-why">{done >= SHEETS_A_DAY ? 'All 3 sheets done today! See you tomorrow.' : `${done} of ${SHEETS_A_DAY} sheets today.`}</p>
+          <p className="dm-why">{done >= SHEETS_A_DAY ? 'Today’s sheet is done! See you tomorrow.' : 'Keep going!'}</p>
           <div className="dm-actions">
-            {done < SHEETS_A_DAY && (
-              <button type="button" className="mi-sail" onClick={() => onExit('again')}>
-                Next sheet
-              </button>
-            )}
+            <button type="button" className="mi-sail" onClick={() => onExit('again')}>
+              {done < SHEETS_A_DAY ? 'Next sheet' : 'Another sheet'}
+            </button>
             <button type="button" className="bakery-btn" onClick={() => onExit('home')}>
               Done
             </button>
@@ -437,7 +435,7 @@ export function DailyParentCard({ players, gated }) {
       <div className="sgm-head">
         <h3 id="dm-title">Daily Math</h3>
         <p>
-          3 sheets of 20 a day, on {STEPS.length} small steps in {LEVELS.length} levels (counting, adding, taking away, bigger numbers, times tables, dividing,
+          1 sheet of 20 a day (more if you like), on {STEPS.length} small steps in {LEVELS.length} levels (counting, adding, taking away, bigger numbers, times tables, dividing,
           big multiplying and dividing). Two great sheets in a row (18 of 20 right, inside the goal time) move up a step; two rough ones move back a step.
           Times tables start after adding and taking away with bigger numbers. Each sheet has 2 review questions, and missed questions are fixed at the end.
         </p>
@@ -449,8 +447,7 @@ export function DailyParentCard({ players, gated }) {
             <div className="pt-who">
               <b>{p.name}</b>
               <small>
-                Level {levelOf(d.step).n} ({levelOf(d.step).name}) · Step {d.step + 1} of {STEPS.length}: {stepName(d.step)} · {Math.min(d.done, SHEETS_A_DAY)} of{' '}
-                {SHEETS_A_DAY} today
+                Level {levelOf(d.step).n} ({levelOf(d.step).name}) · Step {d.step + 1} of {STEPS.length}: {stepName(d.step)} · {d.done >= SHEETS_A_DAY ? 'sheet done today' : 'no sheet yet today'}
               </small>
             </div>
             {d.log.length > 0 && (
@@ -626,7 +623,7 @@ export function GamesLocked({ playerId, grade, mode, onSheet }) {
         </div>
       )}
       <button type="button" className="mi-sail gl-go" onClick={onSheet}>
-        {mode === 'timer' || mode === 'sheets' ? 'Do a math sheet' : d.done >= SHEETS_A_DAY ? 'Do an extra sheet' : `Do sheet ${done + 1}`}
+        {mode === 'timer' || mode === 'sheets' ? 'Do a math sheet' : d.done >= SHEETS_A_DAY ? 'Do an extra sheet' : 'Do today’s sheet'}
       </button>
     </section>
   );

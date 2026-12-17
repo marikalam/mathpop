@@ -177,7 +177,7 @@ export function GameLockCard({ players, gated }) {
     <section className="sgm-card pt-card" aria-labelledby="gl-title">
       <div className="sgm-head">
         <h3 id="gl-title">Game lock</h3>
-        <p>Lock the games so only the Daily Math sheets are open, or open the games once today’s 3 sheets are done.</p>
+        <p>Lock the games so only the Daily Math sheets are open, or open the games once today’s sheet is done.</p>
       </div>
       {players.map((p) => {
         const mode = lockFor(p.id);

@@ -89,7 +89,7 @@ function PlayerCard({ player, topicName }) {
         </div>
         <div className="ps-tile">
           <b>{daysAllDone} of 7</b>
-          <span>days with all {SHEETS_A_DAY} sheets</span>
+          <span>days with a sheet done</span>
         </div>
         <div className="ps-tile">
           <b>{Math.max(sheetStreak, 0)}</b>
