@@ -856,10 +856,10 @@ export default function App() {
   // The math-sheet timer ran out: the games are locked until a sheet is done
   // (a game being played gets a little time to finish first).
   const timerLocked = timeLeft <= 0 && earning() && (view !== 'game' || gameEndAt > (timeZeroAt || Infinity) || Date.now() - (timeZeroAt || Date.now()) > 180000);
-  // Sheets first: a math sheet unlocks a few minutes of games (no game time
-  // running: locked); when that time runs out, the timer lock shows.
-  const gameTimeLeft = session().on && session().earn && sessionLeft() > 0;
-  const sheetLocked = lockMode === 'locked' || (lockMode === 'sheets' && !gameTimeLeft && !earning());
+  // Sheets first: games open once today's sheet is done, for as long as
+  // they like (no timer).
+  const sheetDoneToday = dailyFor(currentProfile.id, profileGrade).done >= 1;
+  const sheetLocked = lockMode === 'locked' || (lockMode === 'sheets' && !sheetDoneToday);
   const gamesLocked = sheetLocked || timerLocked;
   const lockShown = sheetLocked ? lockMode : 'timer';
   const startSheet = () => {
@@ -1368,7 +1368,7 @@ export default function App() {
     onChange: changeProfile,
     onOpenPlayers: openPlayers,
     onOpenAccount: openAccount,
-    timer: statsViewer || (session().on && sessionLeft() > 0) ? { left: session().on && sessionLeft() > 0 ? sessionLeft() : Infinity, onOpen: statsViewer ? openTimer : null } : null,
+    timer: null,
   };
   // The loading screen shown as the app opens, while the fonts and the
   // handwriting reader get ready. At least OPENING_MIN_MS so it doesn't
@@ -2308,9 +2308,6 @@ export default function App() {
               answerMode={answerFor(currentProfile.id)}
               onDone={(right, total) => {
                 earnSticker(currentProfile.id);
-                // Sheets first with no game time yet: this sheet starts the
-                // grown-up's minutes of games (Game time; 5 until set).
-                if (lockFor(currentProfile.id) === 'sheets' && !(session().on && session().earn)) startSession(minutesPerSheet(), undefined, true, minutesPerSheet());
                 // An earn timer: a finished sheet starts the timer again.
                 const earned = earnMore();
                 if (earned) {
@@ -2661,9 +2658,8 @@ export default function App() {
             )}
             {activeSettingsTab === 'controls' && statsViewer && (
               <>
-                <p className="screen-sub">Screen time: a session timer, game time per sheet, and the game lock. Only you see these.</p>
+                <p className="screen-sub">The game lock: games open once today’s sheet is done, or stay locked. Only you see these.</p>
             {/* Play time limits: only the owner account sees this for now. */}
-            {statsViewer && <PlayTimeCard players={profiles} gated={(f) => f()} onAdd={addTime} onTimer={openTimer} />}
             {statsViewer && <GameLockCard players={profiles} gated={(f) => f()} />}
               </>
             )}
@@ -3377,7 +3373,6 @@ export default function App() {
           }}
         />
       )}
-      {timerSheet && <TimerSheet onClose={() => setTimerSheet(false)} />}
       {gate && (
         <ParentGate
           onPass={() => {

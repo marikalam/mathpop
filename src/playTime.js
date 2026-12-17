@@ -45,18 +45,11 @@ export function setLimit(id, minutes) {
 }
 export const usedSeconds = (id) => day(read(), id).sec;
 // { on, total, used, note, minutes } (on: a timer is running or has run out).
-export const session = () => ({ on: false, total: 0, used: 0, note: SESSION_NOTES[0], minutes: 5, ...(read().session || {}) });
-// earn: when time's up, finishing a Daily Math sheet starts the same
-// timer again (play 10 minutes, do a sheet, play 10 more...).
-// earnMinutes: the play time each finished sheet gives (the first stretch is `minutes`).
-// An earn timer starts with the games locked: a math sheet comes FIRST,
-// then each finished sheet unlocks earnMinutes of games.
-export function startSession(minutes, note, earn = false, earnMinutes = minutes) {
-  const all = read();
-  const total = (earn ? earnMinutes : minutes) * 60;
-  all.session = { on: true, total, used: earn ? total : 0, note: note || SESSION_NOTES[0], minutes: earn ? earnMinutes : minutes, earn, earnMinutes };
-  write(all);
-}
+// The session timer is gone: players play as long as they like once today's
+// math sheet is done (gameLock.js). Old saved timers are ignored.
+export const session = () => ({ on: false, total: 0, used: 0, note: SESSION_NOTES[0], minutes: 5 });
+// Kept so old callers don't break; there's no timer to start any more.
+export function startSession() {}
 // Time's up on an earn timer.
 export const earning = () => {
   const s = session();
