@@ -5,7 +5,7 @@ import WritePad from './WritePad.jsx';
 import { NumPad } from './gameKit.jsx';
 import { nearMisses } from './ops.js';
 import { playCorrectChime, playIncorrectBuzz, playStickerPick, playStickerStick, speak } from './sound.js';
-import { LEVELS, MUL_COUNT, SHEETS_A_DAY, STEPS, clock, dailyFor, exploreOn, setExploreOn, finishSheet, goalSeconds, levelOf, makeSheet, helpOn, mulMixing, saveSheetProgress, savedSheet, mulStepOf, setHelpOn, setMulOn, setStep, stepName } from './dailyMath.js';
+import { LEVELS, MUL_COUNT, SHEETS_A_DAY, STEPS, clock, dailyFor, gradeLike, exploreOn, setExploreOn, finishSheet, goalSeconds, levelOf, makeSheet, helpOn, mulMixing, saveSheetProgress, savedSheet, mulStepOf, setHelpOn, setMulOn, setStep, stepName } from './dailyMath.js';
 import { helpFor } from './SheetHelp.jsx';
 import TracePad from './TracePad.jsx';
 import TapLearn from './TapLearn.jsx';
@@ -610,7 +610,7 @@ export function DailyParentCard({ players, gated }) {
             <div className="pt-who">
               <b>{p.name}</b>
               <small>
-                {exploreOn(d) ? 'Tap & learn sheets' : `Level ${levelOf(d.step).n} (${levelOf(d.step).name}) · Step ${d.step + 1} of ${STEPS.length}: ${stepName(d.step)}`} · {d.done >= SHEETS_A_DAY ? 'sheet done today' : 'no sheet yet today'}
+                {exploreOn(d) ? 'Tap & learn sheets' : `Level ${levelOf(d.step).n} (${levelOf(d.step).name}, ${gradeLike(d.step)}) · Step ${d.step + 1} of ${STEPS.length}: ${stepName(d.step)}`} · {d.done >= SHEETS_A_DAY ? 'sheet done today' : 'no sheet yet today'}
               </small>
             </div>
             {d.log.length > 0 && (

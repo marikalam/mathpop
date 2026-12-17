@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { SHEETS_A_DAY, STEPS, clock, dailyFor, levelOf, stepName } from './dailyMath.js';
+import { SHEETS_A_DAY, STEPS, clock, dailyFor, gradeLike, levelOf, stepName } from './dailyMath.js';
 import { gameBests } from './Games.jsx';
 import { streakDays, weekSummary } from './todayPlan.js';
 import { gradeInfo } from './grades.js';
@@ -71,7 +71,9 @@ function PlayerCard({ player, topicName }) {
       <div className="ps-tiles">
         <div className="ps-tile">
           <b>Level {lv.n}</b>
-          <span>{lv.name}</span>
+          <span>
+            {lv.name} ({gradeLike(d.step)})
+          </span>
         </div>
         <div className="ps-tile">
           <b>Step {d.step + 1}</b>

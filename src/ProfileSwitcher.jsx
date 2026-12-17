@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import Avatar from './Avatar.jsx';
 import { gradeInfo } from './grades.js';
+import { dailyFor, gradeOfStep } from './dailyMath.js';
+
+// The badge shows what the player's sheet level is like in school.
+const levelGrade = (p) => gradeInfo(gradeOfStep(dailyFor(p.id, gradeInfo(p.grade).id).step));
 import Icon from './Icon.jsx';
 
 // "Playing as": the player pill in the header, next to the account button,
@@ -46,8 +50,8 @@ export default function ProfileSwitcher({ profile, profiles, onChange, onOpenSet
             >
               <Avatar profile={p.id} size={24} />
               <span>{p.name}</span>
-              <span className="profile-grade" style={{ background: gradeInfo(p.grade).color }}>
-                {gradeInfo(p.grade).short}
+              <span className="profile-grade" style={{ background: levelGrade(p).color }}>
+                {levelGrade(p).short}
               </span>
             </button>
           ))}

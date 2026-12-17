@@ -71,7 +71,7 @@ import GameGuide from './GameGuide.jsx';
 import GiftsCard from './GiftsCard.jsx';
 import ParentGate from './ParentGate.jsx';
 import { DailyHomeCard, DailyParentCard, DailySheet, GamesLocked } from './DailyMath.jsx';
-import { dailyFor, gradeOfStep, levelOf, SHEETS_A_DAY } from './dailyMath.js';
+import { dailyFor, gradeLike, gradeOfStep, levelOf, SHEETS_A_DAY } from './dailyMath.js';
 import { lockFor, useLocks } from './gameLock.js';
 import { handleBack } from './backButton.js';
 import { GameLockCard, PlayTimeCard, TimerSheet, TimesUp } from './PlayTime.jsx';
@@ -1969,7 +1969,7 @@ export default function App() {
               {/* Grade and streak in one quiet line (the grade is set by a
                   grown-up in Players & grades). The free trial, small. */}
               <p className="home-hero-line">
-                {`Level ${levelOf(dailyFor(currentProfile.id, profileGrade).step).n}: ${levelOf(dailyFor(currentProfile.id, profileGrade).step).name}`}
+                {`Level ${levelOf(dailyFor(currentProfile.id, profileGrade).step).n}: ${levelOf(dailyFor(currentProfile.id, profileGrade).step).name} (${gradeLike(dailyFor(currentProfile.id, profileGrade).step)})`}
                 {streakDays(currentProfile.id) >= 2 && ` · ${streakDays(currentProfile.id)} days in a row`}
                 {Number.isFinite(dailyLeft(currentProfile.id)) && dailyLeft(currentProfile.id) > 0 && ` · ${minutesText(dailyLeft(currentProfile.id))} left today`}
               </p>
@@ -2278,6 +2278,7 @@ export default function App() {
               lang={langFor(currentProfile.id)}
               playerId={currentProfile.id}
               grade={gradeInfo(level).id}
+              step={dailyFor(currentProfile.id, profileGrade).step}
               onDone={(id, score) => {
                 setGameEndAt(Date.now());
                 earnSticker(currentProfile.id);

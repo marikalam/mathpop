@@ -988,7 +988,7 @@ const OPS_GAMES = ['bubbles', 'snake', 'fruitSlice', 'numberRun', 'gardenGuard',
 const TIMED = ['bubbles', 'make10', 'shapes', 'bondPop', 'makeTen', 'sumGridRush', 'timesTiles'];
 
 // One game: how to play (said out loud), 3-2-1, play, and the result.
-export function Game({ game, playerId, grade, onDone, stickerSlot, onExit, lang }) {
+export function Game({ game, playerId, grade, step, onDone, stickerSlot, onExit, lang }) {
   // Think time follows the grade being played (sgMode.js).
   setPlayGrade(grade);
   const info = GAMES.find((g) => g.id === game);
@@ -1134,7 +1134,7 @@ export function Game({ game, playerId, grade, onDone, stickerSlot, onExit, lang 
     );
   }
   const Play = PLAY[game];
-  return <Play key={run} grade={grade} onEnd={end} lang={ja ? 'ja' : 'en'} playerId={playerId} />;
+  return <Play key={run} grade={grade} step={step} onEnd={end} lang={ja ? 'ja' : 'en'} playerId={playerId} />;
 }
 
 // Each game's little picture (the games list and the home page).
