@@ -5,6 +5,7 @@ import { PuzzleTop, useSkill } from './puzzleKit.jsx';
 import { setBackHandler } from './backButton.js';
 import { HowTo, ModeHeader, modeKind, checkersWhy, chessDanger, chessWhy, howtoSeen, reversiWhy } from './BoardHelp.jsx';
 import ChessSchool, { SCHOOL } from './ChessSchool.jsx';
+import MathMove, { useMathMoves } from './MathMove.jsx';
 
 // Board games against Pip: Chess (start with pawns only, then rooks and
 // pawns, then knights and bishops, then full chess), Checkers and Reversi.
@@ -203,8 +204,10 @@ export function ChessPiece({ p, size = '86%' }) {
 export const NAMES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
 const VAR_KEY = 'mathpop-chess-variant-v1';
 
-export function Chess({ onEnd, playerId }) {
+export function Chess({ onEnd, playerId, step }) {
   const [level, record] = useSkill(playerId, 'chess');
+  // A quick question at the player's sheet level after every 2nd capture.
+  const moves = useMathMoves(2);
   // Help: the boards before each of your moves (Take back), a suggested
   // move (Help me), and How to play.
   const [past, setPast] = useState([]);
@@ -290,17 +293,17 @@ export function Chess({ onEnd, playerId }) {
       const { lv } = record(1);
       setResult(`You win! Pip plays a little harder now: level ${lv}.`);
       speak('You win! Great thinking!');
-      later(timers, () => onEnd(3), 2600);
+      later(timers, () => onEnd(3 + moves.bonus()), 2600);
     } else if (you < 0) {
       const { lv } = record(-1);
       setResult(lv < level ? 'Pip wins this time. Pip will go a bit easier next game.' : 'Pip wins this time!');
       speak('Pip wins this time. Want to try again?');
-      later(timers, () => onEnd(0), 2600);
+      later(timers, () => onEnd(moves.bonus()), 2600);
     } else {
       record(0);
       setResult("It's a draw!");
       speak("It's a draw!");
-      later(timers, () => onEnd(1), 2400);
+      later(timers, () => onEnd(1 + moves.bonus()), 2400);
     }
     return true;
   }
@@ -372,7 +375,9 @@ export function Chess({ onEnd, playerId }) {
       const danger = chessDanger(nb, i);
       setNote(danger);
       if (danger) speak(danger);
-      if (!finish(nb, 'b')) pipTurn(nb, danger ? 2200 : 650);
+      if (finish(nb, 'b')) return;
+      const go = () => pipTurn(nb, danger ? 2200 : 650);
+      if (!(b[i] && moves.capture(go))) go();
       return;
     }
     if (p && p.c === 'w') {
@@ -478,6 +483,7 @@ export function Chess({ onEnd, playerId }) {
         </button>
       } />
       {howto && <HowTo game="chess" variant={variant} onDone={() => setHowto(false)} />}
+      {moves.open && <MathMove step={step} onClose={moves.close} />}
     </div>
   );
 }
@@ -591,7 +597,8 @@ const Disc = ({ p }) => (
   </svg>
 );
 
-export function Checkers({ onEnd, playerId }) {
+export function Checkers({ onEnd, playerId, step }) {
+  const moves = useMathMoves(2);
   const [level, record] = useSkill(playerId, 'checkers');
   const [past, setPast] = useState([]);
   const [hint, setHint] = useState(null);
@@ -646,12 +653,12 @@ export function Checkers({ onEnd, playerId }) {
       const { lv } = record(1);
       setResult(`You win! Pip plays a little harder now: level ${lv}.`);
       speak('You win!');
-      later(timers, () => onEnd(3), 2600);
+      later(timers, () => onEnd(3 + moves.bonus()), 2600);
     } else {
       const { lv } = record(-1);
       setResult(lv < level ? 'Pip wins this time. Pip will go a bit easier next game.' : 'Pip wins this time!');
       speak('Pip wins this time!');
-      later(timers, () => onEnd(0), 2600);
+      later(timers, () => onEnd(moves.bonus()), 2600);
     }
     return true;
   }
@@ -675,7 +682,7 @@ export function Checkers({ onEnd, playerId }) {
       if (risky) speak('Careful! Pip can jump that piece.');
       if (finish(nb, 'b')) return;
       setPhase('pip');
-      later(timers, () => {
+      const go = () => later(timers, () => {
         const mv = pipMove(nb, 'b', Math.min(5, level + 1), ckRules, wobble(level, 0.6));
         const nb2 = ckPlay(nb, mv);
         playStickerPick();
@@ -684,6 +691,7 @@ export function Checkers({ onEnd, playerId }) {
         setNote(mv.caps.length ? `Pip jumped and took ${mv.caps.length}! Tap Take back to try a different move.` : null);
         if (!finish(nb2, 'r')) setPhase('you');
       }, risky ? 2200 : 700);
+      if (!(m.caps.length && moves.capture(go))) go();
       return;
     }
     const p = b[i];
@@ -728,6 +736,7 @@ export function Checkers({ onEnd, playerId }) {
       </div>
       <HelpBar onHelp={() => help(false)} onBack={takeBack} canBack={phase === 'you' && past.length > 0} canHelp={phase === 'you'} onHowTo={() => setHowto(true)} />
       {howto && <HowTo game="checkers" onDone={() => setHowto(false)} />}
+      {moves.open && <MathMove step={step} onClose={moves.close} />}
     </div>
   );
 }

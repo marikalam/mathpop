@@ -1,4 +1,5 @@
 import { rand, pick } from './gameKit.jsx';
+import { gradeInfo } from './grades.js';
 
 // Daily Math: a mastery ladder of small steps (counting → adding →
 // taking away → two and three digits → times tables → dividing → bigger
@@ -130,6 +131,12 @@ export function gradeOfStep(step) {
   if (step < TRACE + 30) return '2';
   if (step < TRACE + 44) return '3';
   return '4';
+}
+// What a sheet step is like in school ("like 1st grade"), now that the
+// level follows the sheets instead of a grade picked in Settings.
+export function gradeLike(step) {
+  const g = gradeOfStep(step);
+  return g === 'p' ? 'like preschool' : g === 'k' ? 'like kindergarten' : `like ${gradeInfo(g).label}`;
 }
 export const levelOf = (step) => {
   let k = 0;
