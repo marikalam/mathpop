@@ -2,8 +2,8 @@ import { rand, pick } from './gameKit.jsx';
 
 // Daily Math: a mastery ladder of small steps (counting → adding →
 // taking away → two and three digits → times tables → dividing → bigger
-// multiplying and dividing), in levels. Each day a player does 3 sheets of
-// 20 at their step. Two great sheets in a row (18 of 20 right the first
+// multiplying and dividing), in levels. Each day a player does 1 sheet of
+// 20 (more if they like) at their step. Two great sheets in a row (18 of 20 right the first
 // time, inside the goal time) move them up a step; two rough sheets in a
 // row move them back one. Kept
 // on this device for each player.
@@ -160,7 +160,7 @@ export const stepName = (i) => STEPS[Math.min(i, STEPS.length - 1)][0];
 // feel easy.
 // Toddlers (ages 2 to 5) start with tracing.
 const START = { p: 0, k: TRACE + 5, 1: TRACE + 13, 2: TRACE + 20, 3: TRACE + 30, 4: TRACE + 35 };
-export const SHEETS_A_DAY = 3;
+export const SHEETS_A_DAY = 1;
 
 const KEY = 'mathpop-daily-math-v1';
 const today = () => {
