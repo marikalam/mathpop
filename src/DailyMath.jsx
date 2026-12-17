@@ -115,6 +115,8 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
   // Two digits and up: adding and taking away stacked, the paper way.
   const stack = q ? stackOf(q.text, step) : null;
   const steps3 = stack && Math.max(stack.a, stack.b) >= 100 ? columnSteps(stack) : null;
+  // Two digits taking away: the hands-on "open a ten" help (OpenTen).
+  const tenHelp = stack && !steps3 && stack.op === '−';
   const [colShown, setColShown] = useState(0);
   // Stacked answers: the box being typed in (0 = ones). It starts at the
   // ones, moves left with each digit, and any box can be tapped to pick it.
@@ -140,9 +142,12 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
   // Carries and borrows marked on the stacked problem (scratch, like
   // pencil marks; not checked).
   const [scratch, setScratch] = useState({ carry: {}, borrow: {} });
+  // Open a ten (2-digit taking away): where the child is on the mat.
+  const [ot, setOt] = useState({ opened: false, took: 0, tens: 0 });
   useEffect(() => {
     setColShown(0);
     setScratch({ carry: {}, borrow: {} });
+    setOt({ opened: false, took: 0, tens: 0 });
   }, [i, fixAt, phase]);
   // Write the answer in the boxes (like Kumon's iPad sheets) or type it.
   const [penOn, setPenOn] = useState(() => {
@@ -214,9 +219,16 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
               />
             ),
           }
-        : helpFor(q.text)
+        : tenHelp
+          ? { say: openTenLine(stack.a, stack.b, ot), pic: <OpenTen a={stack.a} b={stack.b} st={ot} onChange={setOt} /> }
+          : helpFor(q.text)
       : null;
-  const mark = steps3 && helpOpen && colShown > 0 ? steps3[colShown - 1] : null;
+  const mark =
+    steps3 && helpOpen && colShown > 0
+      ? steps3[colShown - 1]
+      : tenHelp && helpOpen && ot.opened
+        ? { above: { 1: String(Math.floor(stack.a / 10) - 1), 0: String((stack.a % 10) + 10) }, strike: [1], col: -1 }
+        : null;
   // What the voice says before the next question: the answer just picked
   // and whether it was right ("7. Right!"), so a new question's speech
   // doesn't cut it off.
@@ -993,6 +1005,102 @@ function InkBox({ boxRef, onInk }) {
   );
 }
 // The Help for a stacked problem: one column at a time, the paper way.
+// Open a ten: the Singapore "rename a ten" with blocks to tap, for 2-digit
+// taking away. Not enough ones? Tap a ten to open it into 10 ones. Then tap
+// the ones to take away, then the tens. Every tap shows and says what
+// happened; the stacked problem above gets the crossed-out ten.
+export function openTenState(a, b, st) {
+  const ta = Math.floor(a / 10);
+  const oa = a % 10;
+  const tb = Math.floor(b / 10);
+  const ob = b % 10;
+  const needOpen = oa < ob;
+  const ones = oa + (st.opened ? 10 : 0);
+  const phase = needOpen && !st.opened ? 'open' : st.took < ob ? 'ones' : st.tens < tb ? 'tens' : 'done';
+  return { ta, oa, tb, ob, needOpen, ones, phase, onesLeft: ones - st.took, tensLeft: ta - (st.opened ? 1 : 0) - st.tens };
+}
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+export function openTenLine(a, b, st) {
+  const x = openTenState(a, b, st);
+  if (x.phase === 'open') return `Take away ${plural(x.ob, 'one')}. But there ${x.oa === 1 ? 'is' : 'are'} only ${plural(x.oa, 'one')}. Not enough! Tap a ten to open it.`;
+  if (x.phase === 'ones') {
+    if (st.took > 0) return `${st.took}… keep going! Take away ${x.ob - st.took} more.`;
+    return st.opened ? `The ten opened into 10 ones. Now there are ${x.ones} ones! Tap ${plural(x.ob, 'one')} to take away.` : `There are enough ones. Tap ${plural(x.ob, 'one')} to take away.`;
+  }
+  if (x.phase === 'tens') {
+    if (st.tens > 0) return `Take away ${x.tb - st.tens} more ${x.tb - st.tens === 1 ? 'ten' : 'tens'}.`;
+    return `${x.ob ? `${x.ones} take away ${x.ob} is ${x.onesLeft}. ` : ''}Now take away ${plural(x.tb, 'ten')}. Tap ${x.tb === 1 ? 'a ten' : 'the tens'}!`;
+  }
+  return `${plural(x.tensLeft, 'ten')} and ${plural(x.onesLeft, 'one')}. Now type the answer!`;
+}
+function OpenTen({ a, b, st, onChange }) {
+  const x = openTenState(a, b, st);
+  const line = openTenLine(a, b, st);
+  useEffect(() => {
+    speak(line);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [line]);
+  const go = (next) => {
+    playStickerPick();
+    onChange(next);
+  };
+  return (
+    <div className="ot">
+      <p className="ot-say" aria-live="polite">
+        {line}
+      </p>
+      <div className="ot-mat">
+        <div className="ot-col ot-tens">
+          <b>Tens: {x.tensLeft}</b>
+          <div className="ot-rods">
+            {Array.from({ length: x.ta }, (_, k) => {
+              const opened = st.opened && k === x.ta - 1;
+              const taken = !opened && k >= x.ta - (st.opened ? 1 : 0) - st.tens;
+              const can = !opened && !taken && (x.phase === 'open' || x.phase === 'tens');
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  className={`ot-rod${opened || taken ? ' ot-gone' : ''}${can ? ' ot-glow' : ''}`}
+                  aria-label={opened ? 'opened ten' : taken ? 'ten taken away' : 'a ten'}
+                  onClick={() => {
+                    if (!can) return;
+                    if (x.phase === 'open') go({ ...st, opened: true });
+                    else go({ ...st, tens: st.tens + 1 });
+                  }}
+                />
+              );
+            })}
+          </div>
+        </div>
+        <div className="ot-col ot-ones">
+          <b>Ones: {x.onesLeft}</b>
+          <div className="ot-cubes">
+            {Array.from({ length: x.ones }, (_, k) => {
+              const gone = k >= x.ones - st.took;
+              const can = !gone && x.phase === 'ones';
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  className={`ot-cube${k >= x.oa ? ' ot-new' : ''}${gone ? ' ot-gone' : ''}${can ? ' ot-tap' : ''}`}
+                  aria-label={gone ? 'taken away' : 'a one'}
+                  onClick={() => can && go({ ...st, took: st.took + 1 })}
+                />
+              );
+            })}
+          </div>
+        </div>
+      </div>
+      {(st.opened || st.took || st.tens) > 0 && (
+        <button type="button" className="ot-again" onClick={() => onChange({ opened: false, took: 0, tens: 0 })}>
+          Start over
+        </button>
+      )}
+    </div>
+  );
+}
+
 function ColumnHelp({ steps, shown, onNext }) {
   return (
     <div className="dm-colhelp">

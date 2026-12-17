@@ -18633,3 +18633,98 @@ button:not(:disabled):active,
 .tl-side .tl-things {
   max-width: 120px;
 }
+
+/* Daily Math help: open a ten (2-digit taking away) */
+.ot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ot-say {
+  margin: 0;
+  font-weight: 800;
+  font-size: 1.05rem;
+  line-height: 1.35;
+  text-align: center;
+  min-height: 2.7em;
+}
+.ot-mat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.ot-col {
+  border-radius: 16px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.ot-col b {
+  font-size: 0.95rem;
+}
+.ot-tens {
+  background: #e8f0ff;
+  color: #2f6fd6;
+}
+.ot-ones {
+  background: #fff1e0;
+  color: #c46a0c;
+}
+.ot-rods {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.ot-rod {
+  width: 24px;
+  height: 104px;
+  border: none;
+  padding: 0;
+  border-radius: 5px;
+  background: repeating-linear-gradient(#2f6fd6 0 9px, #1f4fa6 9px 10.4px);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ot-cubes {
+  display: grid;
+  grid-template-columns: repeat(5, 24px);
+  gap: 6px;
+}
+.ot-cube {
+  width: 24px;
+  height: 24px;
+  border: none;
+  padding: 0;
+  border-radius: 5px;
+  background: #f08a1c;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ot-cube.ot-new {
+  background: #ffb347;
+  animation: tl-pop 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.ot-gone {
+  opacity: 0.18;
+  cursor: default;
+}
+.ot-glow {
+  box-shadow: 0 0 0 4px #ffd23f;
+}
+.ot-tap {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(240, 138, 28, 0.5);
+}
+.ot-again {
+  align-self: center;
+  border: none;
+  background: #fff;
+  border-radius: 12px;
+  padding: 8px 14px;
+  font: inherit;
+  font-weight: 800;
+  color: #4b5563;
+  min-height: 40px;
+}
