@@ -18745,3 +18745,13 @@ button:not(:disabled):active,
 .mm-move-no { text-decoration: line-through; }
 .mm-move-foot { margin: 12px 0 4px; font-weight: 700; color: #475569; }
 .mm-move-skip { background: none; border: none; color: #64748b; font-size: 0.95rem; text-decoration: underline; cursor: pointer; padding: 6px 12px; }
+
+/* Stats: each family, tap for its players (StatsScreen.jsx FamilyDetails). */
+.stats-families { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.stats-family { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.stats-family-head { appearance: none; display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 0; border: none; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.stats-family-email { font-weight: 700; overflow-wrap: anywhere; }
+.stats-family-meta { color: var(--ink-dim, #6b7280); font-size: 14px; }
+.stats-players { list-style: none; margin: 8px 0 4px; padding: 0 0 0 10px; border-left: 3px solid #dbe4ff; display: flex; flex-direction: column; gap: 10px; }
+.stats-player { display: flex; flex-direction: column; gap: 1px; font-size: 14px; color: var(--ink-dim, #6b7280); }
+.stats-player b { color: var(--ink, #1c2540); font-size: 15px; }

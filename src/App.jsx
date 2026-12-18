@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { App as CapacitorApp } from '@capacitor/app';
 import { CheckIcon, ClockFace, XIcon } from './icons.jsx';
 import { getVoiceQuality, languagesWithVoices, playFeedbackAndSpeak, playLogoSound, playStickerPick, prewarmVoices, speak, speakInLanguage, speakProblem, speakResults, unlockAudio, stopSpeaking } from './sound.js';
 import Pip from './Pip.jsx';
@@ -50,6 +51,7 @@ import {
   onAuthEvent,
   rememberedAccount,
   saveCloudProfile,
+  saveFamilyPlace,
   signInFromLink,
   ownerStatus,
   OWNER_DEVICE_KEY,
@@ -784,6 +786,17 @@ export default function App() {
   // The owner (cloud.js ownerStatus): remembered on this device, so the
   // owner-only tools (like the play timer) work offline too.
   const [statsViewer, setStatsViewer] = useState(() => readJson(OWNER_DEVICE_KEY) === true);
+
+  // Roughly where this family plays from (time zone and region), for the
+  // owner's per-family stats.
+  useEffect(() => {
+    if (!cloudUser?.id) return;
+    const platform = !IS_NATIVE ? 'web' : Math.min(window.screen.width, window.screen.height) >= 600 ? 'ipad' : 'iphone';
+    const version = IS_NATIVE
+      ? CapacitorApp.getInfo().then((i) => `${i.version} (${i.build})`).catch(() => null)
+      : Promise.resolve(null);
+    version.then((v) => saveFamilyPlace(cloudUser.id, platform, v));
+  }, [cloudUser?.id]);
   const [shareNote, setShareNote] = useState('');
 
   // The parental gate (ParentGate.jsx): a grown-up check before buying

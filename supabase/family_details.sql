@@ -1,0 +1,9 @@
+-- Per-family stats for the owner (StatsScreen.jsx FamilyDetails), and
+-- roughly where each family uses MathPop from: the phone's time zone and
+-- region setting (cloud.js saveFamilyPlace), never a precise location.
+-- Applied to the project as migration mathpop_family_details: the table
+-- mathpop_family_places (each family writes only its own row) and
+-- mathpop_family_stats() (stats viewers only): each family account with,
+-- per player, grade, Daily Math sheets and rounds (this week and in all,
+-- with % right), games, days played, stickers and when they last played.
+-- Other families' children show as Player 1, 2...
