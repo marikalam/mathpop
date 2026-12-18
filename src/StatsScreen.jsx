@@ -289,7 +289,9 @@ function TotalsCard() {
   const mine = Array.isArray(apple) ? apple.find((a) => /mathpop/i.test(a.title || '')) : null;
   const downloads = mine?.allTime?.downloads;
   const users = stats?.allTimeInstalls;
-  const appUsers = money?.mathpop?.allDownloads;
+  // Real counts per device type (the website's from 14 Nov 2026, when only
+  // a finished round started counting).
+  const byPlatform = stats?.installsByPlatform;
   const families = signups?.total;
   const paying = money?.paying?.mathpop;
   return (
@@ -305,7 +307,9 @@ function TotalsCard() {
           <span className="totals-num">{users ?? dash(stats)}</span>
           <span className="totals-label">Users</span>
           <span className="totals-sub">
-            {appUsers != null && users != null ? `${appUsers} on iPhone & iPad, ${Math.max(0, users - appUsers)} on the website` : 'devices that played'}
+            {byPlatform
+              ? `${byPlatform.iphone || 0} on iPhone, ${byPlatform.ipad || 0} on iPad, ${byPlatform.web || 0} on the website`
+              : 'devices that played'}
           </span>
         </div>
         <div className="totals-item">
@@ -319,7 +323,7 @@ function TotalsCard() {
           <span className="totals-sub">families with MathPop Plus</span>
         </div>
       </div>
-      <p className="stats-note">Apple’s download numbers run a day or two behind. A user is a phone, tablet or computer that played MathPop (from Nov 14, only ones that finished a round count).</p>
+      <p className="stats-note">Apple’s download numbers run a day or two behind. A user is a phone, tablet or computer that played MathPop and finished a round. Website visits before Nov 14 aren’t counted: back then test browsers and link previews counted too.</p>
     </section>
   );
 }
