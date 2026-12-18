@@ -106,6 +106,48 @@ function writeArt(id, art) {
   }
 }
 
+// Save puts the new drawing first in the gallery. The gallery is a queue:
+// over MAX_SAVED, or when the phone's storage for MathPop is full, the
+// oldest drawings go first (this player's, then other players' oldest),
+// until the new one fits. Returns the player's new list, or null.
+function saveQueued(id, url, saved) {
+  let list = [{ url, at: Date.now() }, ...saved].slice(0, MAX_SAVED);
+  for (;;) {
+    if (writeArt(id, { current: url, saved: list })) return list;
+    if (list.length > 1) {
+      list = list.slice(0, -1);
+      continue;
+    }
+    // Only the new one left: make room from the other players' oldest.
+    if (!dropOthersOldest(id)) return null;
+  }
+}
+function dropOthersOldest(id) {
+  try {
+    const all = JSON.parse(localStorage.getItem(KEY)) || {};
+    let who = null;
+    let oldest = Infinity;
+    for (const [pid, art] of Object.entries(all)) {
+      if (pid === id) continue;
+      const last = art?.saved?.[art.saved.length - 1];
+      if (last && last.at < oldest) {
+        oldest = last.at;
+        who = pid;
+      }
+    }
+    if (!who) {
+      // No saved drawings left anywhere else: drop other players' drawing in progress.
+      const other = Object.keys(all).find((pid) => pid !== id && all[pid]?.current);
+      if (!other) return false;
+      all[other] = { ...all[other], current: null };
+    } else all[who] = { ...all[who], saved: all[who].saved.slice(0, -1) };
+    localStorage.setItem(KEY, JSON.stringify(all));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function hexRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
@@ -479,10 +521,10 @@ export default function ArtStudio({ playerId = 'guest', grade = '1' }) {
   function save() {
     const url = canvasRef.current.toDataURL('image/jpeg', 0.75);
     const art = readArt(playerId);
-    const list = [{ url, at: Date.now() }, ...art.saved].slice(0, MAX_SAVED);
-    if (!writeArt(playerId, { current: url, saved: list })) {
-      flash('No room! Delete an old drawing first.');
-      speak('No room. Delete an old drawing first.');
+    const list = saveQueued(playerId, url, art.saved);
+    if (!list) {
+      flash('Couldn’t save this one. Try again!');
+      speak('Could not save this one. Try again!');
       return;
     }
     setSaved(list);
