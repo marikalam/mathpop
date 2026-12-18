@@ -551,3 +551,40 @@ export async function ownerRpc(name, args) {
     return null;
   }
 }
+
+// Roughly where a family uses MathPop, for the owner's per-family stats
+// (supabase/family_details.sql): the phone's time zone and region setting,
+// never a precise location. Saved for the signed-in family, at most once a
+// day per phone.
+const PLACE_KEY = 'mathpop-family-place-v1';
+export async function saveFamilyPlace(userId, platform, appVersion) {
+  try {
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+    const lang = navigator.language || null;
+    const region = (lang && lang.split('-')[1]) || null;
+    const stamp = `${userId}|${timeZone}|${lang}|${platform}|${appVersion}|${new Date().toDateString()}`;
+    if (localStorage.getItem(PLACE_KEY) === stamp) return;
+    const { error } = await supabase.from('mathpop_family_places').upsert({
+      owner_id: userId,
+      time_zone: timeZone && timeZone.slice(0, 64),
+      region: region && region.slice(0, 8),
+      lang: lang && lang.slice(0, 16),
+      platform,
+      app_version: appVersion && String(appVersion).slice(0, 20),
+      updated_at: new Date().toISOString(),
+    });
+    if (!error) localStorage.setItem(PLACE_KEY, stamp);
+  } catch {
+    /* next time */
+  }
+}
+
+// The owner's per-family stats (each player's rounds, sheets, place).
+export async function loadFamilyStats() {
+  try {
+    const { data, error } = await supabase.rpc('mathpop_family_stats');
+    return error ? null : data;
+  } catch {
+    return null;
+  }
+}
