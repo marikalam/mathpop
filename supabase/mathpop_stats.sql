@@ -70,20 +70,30 @@ begin
     'totals', (
       select jsonb_build_object(
         'activeDays', count(*) filter (where event = 'open' and first_today),
-        'newInstalls', count(*) filter (where event = 'open' and new_install),
+        'newInstalls', count(*) filter (where event = 'open' and new_install and not (platform = 'web' and day < date '2026-11-14')),
         'opens', count(*) filter (where event = 'open'),
         'rounds', count(*) filter (where event = 'round'),
         'correct', coalesce(sum(correct) filter (where event = 'round'), 0),
         'answered', coalesce(sum(total) filter (where event = 'round'), 0)
       ) from ev
     ),
-    'allTimeInstalls', (select count(*) from mathpop_events where event = 'open' and new_install),
+    -- Users: devices that played. Website "users" before 14 Nov 2026 aren't
+    -- counted: back then a page view counted (test browsers, link previews
+    -- and bots); since then only a finished round does.
+    'allTimeInstalls', (select count(*) from mathpop_events where event = 'open' and new_install and not (platform = 'web' and day < date '2026-11-14')),
+    'installsByPlatform', (
+      select coalesce(jsonb_object_agg(platform, n), '{}') from (
+        select platform, count(*) as n from mathpop_events
+        where event = 'open' and new_install and not (platform = 'web' and day < date '2026-11-14')
+        group by platform
+      ) t
+    ),
     'daily', (
       select jsonb_agg(jsonb_build_object(
         'day', d.day,
         'devices', (select count(*) from ev where ev.day = d.day and event = 'open' and first_today),
         'rounds', (select count(*) from ev where ev.day = d.day and event = 'round'),
-        'newInstalls', (select count(*) from ev where ev.day = d.day and event = 'open' and new_install)
+        'newInstalls', (select count(*) from ev where ev.day = d.day and event = 'open' and new_install and not (platform = 'web' and ev.day < date '2026-11-14'))
       ) order by d.day)
       from (select generate_series(since, current_date, interval '1 day')::date as day) d
     ),
