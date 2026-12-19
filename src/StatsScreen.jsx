@@ -449,6 +449,14 @@ function ago(iso) {
 
 const pct = (right, of) => (of ? ` · ${Math.round((right / of) * 100)}% right` : '');
 
+// One line of what the whole family has done: Daily Math sheets, rounds
+// and days played.
+function familyUsage(f) {
+  const sum = (k) => f.players.reduce((n, p) => n + (p[k] || 0), 0);
+  if (!sum('sheets') && !sum('rounds') && !sum('games')) return "Hasn't played yet";
+  return `${sum('sheets7')} Daily Math this week (${sum('sheets')} in all) · ${sum('rounds7')} rounds this week (${sum('rounds')} in all) · played on ${Math.max(0, ...f.players.map((p) => p.daysPlayed || 0))}+ days`;
+}
+
 // Each family account: where from (time zone and region), the device, and
 // for each player their grade, rounds, Daily Math sheets, accuracy, games,
 // days played, stickers and when they last played. Tap a family to see its
@@ -492,6 +500,7 @@ function FamilyDetails({ gradeName }) {
                   <span className="stats-family-meta">
                     Joined {shortDate(f.joined)} · played {ago(f.lastActive)} · {f.players.length} {f.players.length === 1 ? 'player' : 'players'}
                   </span>
+                  <span className="stats-family-meta">{familyUsage(f)}</span>
                 </button>
                 {isOpen && (
                   <ul className="stats-players">
