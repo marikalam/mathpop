@@ -803,8 +803,8 @@ export default function App() {
   }, [cloudUser?.id]);
   const [shareNote, setShareNote] = useState('');
 
-  // The parental gate (ParentGate.jsx): a grown-up check before buying
-  // or leaving the app. `then` runs once it's passed.
+  // The parental gate (ParentGate.jsx): a grown-up check only right before
+  // buying or leaving the app, nowhere else. `then` runs once it's passed.
   const [gate, setGate] = useState(null);
   // The owner's account skips it (App Store reviewers and other families
   // still get it: Apple's Kids category asks for it).
@@ -929,7 +929,7 @@ export default function App() {
   }
 
   function shareWeek(text) {
-    withGate(() => shareWeekNow(text));
+    shareWeekNow(text);
   }
   async function shareWeekNow(text) {
     try {
@@ -992,12 +992,11 @@ export default function App() {
   const [plusBack, setPlusBack] = useState('players');
   // Where Back goes from "What the games teach".
   const [guideBack, setGuideBack] = useState('home');
-  // MathPop Plus (where the buying is) opens only past the parental gate.
+  // MathPop Plus opens freely; only the Buy buttons in it ask for the
+  // parental gate (Apple's Kids category needs it before a purchase).
   function openPlus(back = 'players') {
-    withGate(() => {
-      setPlusBack(typeof back === 'string' ? back : 'players');
-      setView('plus');
-    });
+    setPlusBack(typeof back === 'string' ? back : 'players');
+    setView('plus');
   }
 
   function openReport(player) {
@@ -2630,7 +2629,7 @@ export default function App() {
           <>
             <AppHeader level={level} players={headerPlayers} showBack onBack={() => setView(plusBack)} />
             <h2 className="screen-title">MathPop Plus</h2>
-            <PlusScreen status={plusStatus} user={cloudUser} onStatus={setPlusStatus} onSignIn={openAccount} openOutside={openOutsideGated} />
+            <PlusScreen status={plusStatus} user={cloudUser} onStatus={setPlusStatus} onSignIn={openAccount} openOutside={openOutsideGated} gated={withGate} />
           </>
         )}
 
@@ -3492,8 +3491,8 @@ export default function App() {
           trial={trialOffer}
           offline={!online}
           names={profiles.map((p) => p.name).filter((n) => n && n !== 'Player 1')}
-          onSignUp={() => withGate(() => signupOpen('sign-up'))}
-          onSignIn={() => withGate(() => signupOpen('sign-in'))}
+          onSignUp={() => signupOpen('sign-up')}
+          onSignIn={() => signupOpen('sign-in')}
           onOffline={() => setOfflinePlay(true)}
         />
       )}
