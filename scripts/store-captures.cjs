@@ -10,7 +10,10 @@ const ID = 'player-store-1';
 const ISLAND = ['flag', 'palm', 'turtle', 'fire', 'hut', 'dock', 'garden', 'boat', 'light', 'tree'];
 
 async function page(br, grade) {
-  const pg = await br.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 3 });
+  // A wide capture is an iPad: as a phone or tablet, so the page fills the
+  // screen the way the app does there (index.html scales it up).
+  const tablet = W >= 700;
+  const pg = await br.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: tablet ? 2 : 3, isMobile: tablet, hasTouch: tablet, screen: { width: W, height: H } });
   await pg.addInitScript(
     ({ grade, ID, ISLAND }) => {
       window.speechSynthesis = { speak() {}, cancel() {}, getVoices() { return []; }, pause() {}, resume() {}, speaking: false, addEventListener() {} };
@@ -31,6 +34,10 @@ async function page(br, grade) {
   return pg;
 }
 const open = async (pg, title) => {
+  // The home page shows one tab of games at a time: All has every game.
+  const all = pg.locator('button', { hasText: /^All$/ });
+  if (await all.count()) await all.first().click();
+  await pg.waitForTimeout(300);
   await pg.locator('.home-game-title', { hasText: new RegExp(`^${title}$`) }).first().click();
   await pg.waitForTimeout(900);
 };
