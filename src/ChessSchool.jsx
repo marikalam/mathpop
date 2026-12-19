@@ -861,9 +861,14 @@ function RealPuzzles({ info, onEnd, onBack }) {
       apply(moves[ply]);
       setPly(ply + 1);
       playStickerPick();
-      if (ply === 0) speak(promptOf(pz));
     }, ply === 0 ? 900 : 650);
   }, [ply, idx, solved]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Pip reads the bubble aloud, so kids who can't read yet hear the task.
+  useEffect(() => {
+    if (solved || ply % 2 !== 1) return;
+    speak(ply === 1 ? promptOf(pz) : 'Keep going! Find the next move.');
+  }, [ply, idx]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const myTurn = ply % 2 === 1 && !solved && !wrong;
   const targets = sel !== null && myTurn ? legalMoves(b, 'w').filter((m) => m.from === sel).map((m) => m.to) : [];
@@ -995,7 +1000,7 @@ function RealPuzzles({ info, onEnd, onBack }) {
       <ModeHeader mode="tactics" />
       <div className="rp-coach">
         <Pip size={56} mood={solved ? 'cheer' : 'wave'} />
-        <div className={`rp-bubble${wrong ? ' rp-bad' : ''}`}>
+        <div className={`rp-bubble${wrong ? ' rp-bad' : ''}`} role="button" tabIndex={0} onClick={() => speak(line)} aria-label={`${title}. ${line}. Tap to hear it again.`}>
           <b className="rp-title">
             <span className={`rp-check${solved ? ' rp-done' : ''}`} aria-hidden="true">
               {solved ? '✓' : ''}

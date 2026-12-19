@@ -332,4 +332,5 @@ export const PUZZLES = [
   ["..k.....ppp.....n...b.Np..........q..p....P.....P.P.R.PP...R.K..", "f4f3 g6e7 c8b8 d1d8 e6c8 d8c8", 1000, 8],
   ["r..q..k......p..b.p.r.pQp.pp...pP.P.n...NP.pP..P.B....P.R...R.K.", "d8f8 h6h8", 500, 2],
   [".....rk......pppb.......p..qp...P.........RBB.........PP...R..K.", "a6c8 d3h7 g8h7 d1d5", 800, 6],
+  ["r........pQ.R.p.p.b.......kp......q..B..........P.....PP......K.", "c4d4 f4e3 d4e3 e7e3", 700, 4],
 ];
