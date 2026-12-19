@@ -18755,3 +18755,10 @@ button:not(:disabled):active,
 .stats-players { list-style: none; margin: 8px 0 4px; padding: 0 0 0 10px; border-left: 3px solid #dbe4ff; display: flex; flex-direction: column; gap: 10px; }
 .stats-player { display: flex; flex-direction: column; gap: 1px; font-size: 14px; color: var(--ink-dim, #6b7280); }
 .stats-player b { color: var(--ink, #1c2540); font-size: 15px; }
+
+.mm-move { max-height: calc(100dvh - 32px); overflow-y: auto; }
+.mm-move .mm-move-q { margin: 6px 0 8px; font-size: 2.2rem; }
+.mm-move-ans { display: inline-block; min-width: 1.6em; padding: 0 10px; border-radius: 12px; border: 3px dashed #f59e0b; background: #fffbeb; color: #b45309; }
+.mm-move-has { border-style: solid; }
+.mm-move-ok .mm-move-ans { background: #22c55e; border-color: #16a34a; color: #fff; }
+.mm-move .game-pad { margin-top: 4px; }
