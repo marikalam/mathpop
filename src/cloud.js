@@ -195,7 +195,13 @@ export async function updatePassword(newPassword) {
 // MathPop and PitchPop (the database side is supabase/mathpop_profiles.sql). Players saved on this
 // device stay, so the family can keep playing signed out.
 export async function deleteAccount() {
-  const { error } = await supabase.rpc('delete_my_account').catch((err) => ({ error: err }));
+  // rpc() returns a query builder: awaitable, but with no .catch() of its own.
+  let error;
+  try {
+    ({ error } = await supabase.rpc('delete_my_account'));
+  } catch (err) {
+    error = err;
+  }
   if (error) throw friendlyError(error);
   forgetUser();
   // The account no longer exists, so only clear this device's session.
