@@ -225,6 +225,10 @@ export function AccountScreen({ user, playerCount, onSignedIn, onAccountDeleted,
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  // Sign-up asks for the grown-up's first and last name (kept on the
+  // account, so the owner can see who each family is).
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [mode, setMode] = useState(startMode);
@@ -236,6 +240,10 @@ export function AccountScreen({ user, playerCount, onSignedIn, onAccountDeleted,
     e.preventDefault();
     setError('');
     setNotice('');
+    if (mode === 'sign-up' && (!firstName.trim() || !lastName.trim())) {
+      setError('Please enter your first and last name.');
+      return;
+    }
     if (mode === 'sign-up' && password !== confirmPassword) {
       setError(PASSWORDS_DIFFER);
       return;
@@ -247,7 +255,7 @@ export function AccountScreen({ user, playerCount, onSignedIn, onAccountDeleted,
         setNotice(`We sent a password reset link to ${email}. Open it on this device to set a new password.`);
         return;
       }
-      const signedIn = mode === 'sign-in' ? await signIn(email, password) : await signUp(email, password);
+      const signedIn = mode === 'sign-in' ? await signIn(email, password) : await signUp(email, password, { firstName: firstName.trim(), lastName: lastName.trim() });
       if (signedIn) {
         await onSignedIn(signedIn);
         setPassword('');
@@ -471,6 +479,32 @@ export function AccountScreen({ user, playerCount, onSignedIn, onAccountDeleted,
         </div>
 
         <form className="auth-form" onSubmit={handleSubmit}>
+          {mode === 'sign-up' && (
+            <div className="auth-name-row">
+              <label className="auth-field">
+                <span>First name</span>
+                <input
+                  type="text"
+                  autoComplete="given-name"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  maxLength={60}
+                  required
+                />
+              </label>
+              <label className="auth-field">
+                <span>Last name</span>
+                <input
+                  type="text"
+                  autoComplete="family-name"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  maxLength={60}
+                  required
+                />
+              </label>
+            </div>
+          )}
           <label className="auth-field">
             <span>Email</span>
             <input

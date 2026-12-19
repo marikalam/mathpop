@@ -132,7 +132,7 @@ export async function signIn(email, password) {
   return data.user;
 }
 
-export async function signUp(email, password) {
+export async function signUp(email, password, { firstName = '', lastName = '' } = {}) {
   // Without emailRedirectTo, the confirmation link goes to the project's
   // Site URL setting instead of back to MathPop.
   const { data, error } = await supabase.auth
@@ -141,7 +141,7 @@ export async function signUp(email, password) {
       password,
       // app: 'mathpop' tells MathPop's sign-ups apart from PitchPop's
       // (same sign-in) in MathPop stats.
-      options: { emailRedirectTo: emailLinkUrl(), data: { app: 'mathpop' } },
+      options: { emailRedirectTo: emailLinkUrl(), data: { app: 'mathpop', first_name: firstName, last_name: lastName } },
     })
     .catch((err) => ({ error: err }));
   if (error) throw friendlyError(error);
@@ -552,23 +552,15 @@ export async function ownerRpc(name, args) {
   }
 }
 
-// Roughly where a family uses MathPop, for the owner's per-family stats
-// (supabase/family_details.sql): the phone's time zone and region setting,
-// never a precise location. Saved for the signed-in family, at most once a
-// day per phone.
-const PLACE_KEY = 'mathpop-family-place-v1';
+// Which device and app version a family uses, for the owner's per-family
+// stats. (No location.) Saved for the signed-in family, at most once a day
+// per phone.
 export async function saveFamilyPlace(userId, platform, appVersion) {
   try {
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || null;
-    const lang = navigator.language || null;
-    const region = (lang && lang.split('-')[1]) || null;
-    const stamp = `${userId}|${timeZone}|${lang}|${platform}|${appVersion}|${new Date().toDateString()}`;
+    const stamp = `${userId}|${platform}|${appVersion}|${new Date().toDateString()}`;
     if (localStorage.getItem(PLACE_KEY) === stamp) return;
     const { error } = await supabase.from('mathpop_family_places').upsert({
       owner_id: userId,
-      time_zone: timeZone && timeZone.slice(0, 64),
-      region: region && region.slice(0, 8),
-      lang: lang && lang.slice(0, 16),
       platform,
       app_version: appVersion && String(appVersion).slice(0, 20),
       updated_at: new Date().toISOString(),
