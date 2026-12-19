@@ -209,6 +209,19 @@ export const stepName = (i) => STEPS[Math.min(i, STEPS.length - 1)][0];
 // feel easy.
 // Toddlers (ages 2 to 5) start with tracing.
 const START = { p: 0, k: TRACE + 5, 1: TRACE + 13, 2: TRACE + 20, 3: TRACE + 30, 4: TRACE + 35 };
+// Where a new player's sheets start when a grown-up picks their grade:
+// a little easier than the grade (so the first sheets feel good), then the
+// mastery ladder moves them up quickly (two great sheets, one step up).
+// Toddler: tracing and Tap & learn; K: what comes next; 1st: adding 4 and
+// 5; 2nd: adding and taking away within 20; 3rd: three-digit adding;
+// 4th: times 2, 3, 4, 5 and 10.
+export const EASY_START = { p: 0, k: TRACE + 2, 1: TRACE + 9, 2: TRACE + 19, 3: TRACE + 28, 4: TRACE + 34 };
+export function startAtGrade(id, grade) {
+  const d = dailyFor(id, grade);
+  if (d.log.length) return false;
+  setStep(id, grade, EASY_START[grade] ?? EASY_START[2]);
+  return true;
+}
 export const SHEETS_A_DAY = 1;
 
 const KEY = 'mathpop-daily-math-v1';
