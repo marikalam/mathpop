@@ -81,7 +81,7 @@ import { dailyFor, gradeLike, gradeOfStep, levelOf, SHEETS_A_DAY } from './daily
 import { lockFor, useLocks } from './gameLock.js';
 import { handleBack } from './backButton.js';
 import { GameLockCard, PlayTimeCard, TimerSheet, TimesUp } from './PlayTime.jsx';
-import { addMinutes, clockText, dailyLeft, earnMore, earning, minutesPerSheet, minutesText, session, sessionLeft, startSession, usePlayClock } from './playTime.js';
+import { addMinutes, clockText, dailyLeft, earnGameTime, earning, minutesText, session, sessionLeft, startSession, useGameClock, usePlayClock } from './playTime.js';
 import SignupCard from './SignupCard.jsx';
 import { canRemind, hourLabel, reminderState, turnOffReminder, turnOnReminder } from './reminder.js';
 import PlusScreen from './PlusScreen.jsx';
@@ -872,10 +872,27 @@ export default function App() {
   // The math-sheet timer ran out: the games are locked until a sheet is done
   // (a game being played gets a little time to finish first).
   const timerLocked = timeLeft <= 0 && earning() && (view !== 'game' || gameEndAt > (timeZeroAt || Infinity) || Date.now() - (timeZeroAt || Date.now()) > 180000);
-  // Sheets first: games open once today's sheet is done, for as long as
-  // they like (no timer).
-  const sheetDoneToday = dailyFor(currentProfile.id, profileGrade).done >= 1;
-  const sheetLocked = lockMode === 'locked' || (lockMode === 'sheets' && !sheetDoneToday);
+  // Sheets first: each finished math sheet gives game time (5 minutes
+  // unless a grown-up changes it), counting down in the header while a game
+  // is played. When it runs out, the game being played may finish (up to 3
+  // minutes more), then the games wait for the next sheet.
+  const gameLeft = useGameClock(currentProfile.id, lockMode === 'sheets' && view === 'game');
+  const [gameZeroAt, setGameZeroAt] = useState(null);
+  const [, setGameGraceTick] = useState(0);
+  useEffect(() => {
+    if (gameLeft <= 0 && view === 'game' && !gameZeroAt) {
+      setGameZeroAt(Date.now());
+      speak("Game time's up! Finish this game, then do a math sheet for more.");
+      const t = setTimeout(() => setGameGraceTick((n) => n + 1), 180500);
+      return () => clearTimeout(t);
+    }
+    if (gameLeft > 0 && gameZeroAt) setGameZeroAt(null);
+    if (lockMode === 'sheets' && view === 'game' && gameLeft === 60) speak('One minute of games left!');
+    return undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameLeft]);
+  const inGrace = view === 'game' && gameZeroAt && gameEndAt < gameZeroAt && Date.now() - gameZeroAt < 180000;
+  const sheetLocked = lockMode === 'locked' || (lockMode === 'sheets' && gameLeft <= 0 && !inGrace);
   const gamesLocked = sheetLocked || timerLocked;
   const lockShown = sheetLocked ? lockMode : 'timer';
   const startSheet = () => {
@@ -1396,7 +1413,8 @@ export default function App() {
     onChange: changeProfile,
     onOpenPlayers: openPlayers,
     onOpenAccount: openAccount,
-    timer: null,
+    // Sheets first: the game time left, counting down while a game is played.
+    timer: lockMode === 'sheets' && gameLeft > 0 ? { left: gameLeft } : null,
   };
   // The loading screen shown as the app opens, while the fonts and the
   // handwriting reader get ready. At least OPENING_MIN_MS so it doesn't
@@ -2354,8 +2372,8 @@ export default function App() {
               onDone={(right, total) => {
                 earnSticker(currentProfile.id);
                 markTried('sheet');
-                // An earn timer: a finished sheet starts the timer again.
-                const earned = earnMore();
+                // Sheets first: a finished sheet gives more game time.
+                const earned = lockFor(currentProfile.id) === 'sheets' ? earnGameTime(currentProfile.id) : 0;
                 if (earned) {
                   setEarnedNote(earned);
                   setTimeout(() => speak(`You earned ${earned} more minutes of games!`), 4500);

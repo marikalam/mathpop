@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react';
 
 // Game lock (set by the owner in Players & grades, behind the parental
 // gate), for each player on this device: 'open' (all games), 'sheets'
-// (games open once today's math sheet is done, for the rest of the day)
+// (each finished math sheet unlocks a few minutes of games, playTime.js)
 // or 'locked'
 // (Daily Math only).
 const KEY = 'mathpop-game-lock-v1';
 export const LOCK_MODES = [
   ['open', 'Open', 'All games'],
-  ['sheets', 'Sheets first', 'Games open once today’s sheet is done'],
+  ['sheets', 'Sheets first', 'Each math sheet unlocks game time'],
   ['locked', 'Sheets only', 'Only Daily Math'],
 ];
 function read() {
