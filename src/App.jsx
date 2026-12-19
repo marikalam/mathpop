@@ -32,7 +32,9 @@ import Icon from './Icon.jsx';
 import { CompareChoices } from './CompareSigns.jsx';
 import ProfileSwitcher from './ProfileSwitcher.jsx';
 import EmailHandoff from './EmailHandoff.jsx';
-import { earnSticker, settlePending } from './stickerStore.js';
+import { STICKERS } from './stickers.js';
+import Sticker from './Sticker.jsx';
+import { earnSticker, playerStickers, settlePending } from './stickerStore.js';
 import { startStickerSync } from './stickerSync.js';
 import { startClosetSync } from './closetSync.js';
 import { startDailySync } from './dailySync.js';
@@ -1973,6 +1975,21 @@ export default function App() {
             >
               {/* Pip the bubble waves hello (tap Pip for a pop), in front of
                   a few floating bubbles. Cheering on a streak. */}
+              {/* The player's newest stickers (or a few to start with)
+                  swing in the greeting's empty corners. */}
+              {(() => {
+                const mine = playerStickers(currentProfile.id).slice(-3).map((x) => x.index);
+                const pick = (name) => STICKERS.findIndex(([n]) => n === name);
+                const shown = mine.length >= 2 ? mine : [pick('Star'), pick('Rocket'), pick('Rainbow')];
+                return shown
+                  .filter((index) => index >= 0)
+                  .slice(0, 3)
+                  .map((index, i) => (
+                    <span key={`${index}-${i}`} className={`home-hero-sticker home-hero-sticker-${i}`} aria-hidden="true">
+                      <Sticker index={index} size={38} />
+                    </span>
+                  ));
+              })()}
               <span className="home-hero-bubbles" aria-hidden="true">
                 <i />
                 <i />
