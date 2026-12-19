@@ -7,3 +7,8 @@
 -- per player, grade, Daily Math sheets and rounds (this week and in all,
 -- with % right), games, days played, stickers and when they last played.
 -- Other families' children show as Player 1, 2...
+
+-- Later (migration family_stats_names_no_location): no location. The
+-- time_zone, region and lang columns were dropped; the places table keeps
+-- only the device and app version. Each family shows the grown-up's first
+-- and last name from sign-up (user metadata first_name / last_name).
