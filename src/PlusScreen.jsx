@@ -22,7 +22,7 @@ function periodName(product) {
   return /year/.test(product.identifier) ? 'year' : 'month';
 }
 
-export default function PlusScreen({ status, user, onStatus, onSignIn, openOutside }) {
+export default function PlusScreen({ status, user, onStatus, onSignIn, openOutside, gated = (f) => f() }) {
   const [products, setProducts] = useState([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -124,7 +124,7 @@ export default function PlusScreen({ status, user, onStatus, onSignIn, openOutsi
               const year = periodName(p) === 'year';
               const perMonth = year && p.price ? ` · ${(p.price / 12).toLocaleString(undefined, { style: 'currency', currency: p.currencyCode || 'USD' })}/month` : '';
               return (
-                <button key={p.identifier} className={`plus-buy-btn${year ? ' plus-buy-best' : ''}`} disabled={busy} onClick={() => buy(p.identifier)}>
+                <button key={p.identifier} className={`plus-buy-btn${year ? ' plus-buy-best' : ''}`} disabled={busy} onClick={() => gated(() => buy(p.identifier))}>
                   {trial ? (
                     <>
                       <strong>Try 7 days free</strong>
