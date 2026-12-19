@@ -73,6 +73,8 @@ import WelcomeCard from './WelcomeCard.jsx';
 import { CardArt, cardColors, hasCardArt } from './GameCards.jsx';
 import GameGuide from './GameGuide.jsx';
 import GiftsCard from './GiftsCard.jsx';
+import PitchPopPlanCard from './PitchPopPlanCard.jsx';
+import UsageCard from './UsageCard.jsx';
 import ParentGate from './ParentGate.jsx';
 import { DailyHomeCard, DailyParentCard, DailySheet, GamesLocked } from './DailyMath.jsx';
 import { dailyFor, gradeLike, gradeOfStep, levelOf, SHEETS_A_DAY } from './dailyMath.js';
@@ -2740,11 +2742,14 @@ export default function App() {
             {activeSettingsTab === 'owner' && statsViewer && (
               <>
                 <p className="screen-sub">How MathPop is doing. Only you see these.</p>
+            {/* The same owner cards, in the same order, as PitchPop's Owner tab. */}
             {statsViewer && <UsersCard onOpenStats={() => setView('stats')} />}
-            {statsViewer && <PayingCard />}
+            {statsViewer && <UsageCard />}
             {statsViewer && <MoneyCard app="mathpop" />}
-            {statsViewer && <ReviewsCard />}
+            {statsViewer && <PayingCard />}
+            {statsViewer && <PitchPopPlanCard />}
             {statsViewer && <GiftsCard />}
+            {statsViewer && <ReviewsCard />}
               </>
             )}
           </>
