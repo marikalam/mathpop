@@ -79,9 +79,6 @@ export const sessionLeft = () => {
 export function dailyLeft() {
   return Infinity;
 }
-// The game time each finished math sheet unlocks (the grown-up picks it in
-// Game time; 5 minutes until they do).
-export const minutesPerSheet = () => session().earnMinutes || 5;
 // Whichever runs out first: the daily limit or the session timer.
 export const secondsLeft = (id) => Math.min(dailyLeft(id), sessionLeft());
 export function addMinutes(id, minutes) {
@@ -130,3 +127,53 @@ export const minutesText = (sec) => {
   const m = Math.ceil(sec / 60);
   return `${m} ${m === 1 ? 'minute' : 'minutes'}`;
 };
+
+// Game time earned by math sheets ("Sheets first"): each finished sheet
+// gives the player minutesPerSheet() minutes of games (5 unless a grown-up
+// changes it), added to what's left. It counts down only while a game is
+// being played, and starts again at 0 each day (today's sheet comes first).
+// For each player on this device: { [id]: { day, left } } (seconds).
+export const minutesPerSheet = () => read().perSheet || 5;
+export const PER_SHEET = [5, 10, 15, 20, 30];
+export function setMinutesPerSheet(m) {
+  const all = read();
+  all.perSheet = m;
+  write(all);
+}
+export function gameTimeLeft(id) {
+  const g = (read().earned || {})[id];
+  return g && g.day === today() ? Math.max(0, g.left) : 0;
+}
+export function earnGameTime(id) {
+  const all = read();
+  const m = minutesPerSheet();
+  all.earned = { ...(all.earned || {}), [id]: { day: today(), left: gameTimeLeft(id) + m * 60 } };
+  write(all);
+  return m;
+}
+function gameTick(id) {
+  const left = gameTimeLeft(id);
+  if (left <= 0) return;
+  const all = read();
+  all.earned = { ...(all.earned || {}), [id]: { day: today(), left: left - 1 } };
+  write(all);
+}
+// Seconds of game time left; counts down each second while `running`
+// (a game on screen, the app visible).
+export function useGameClock(id, running) {
+  const [, setN] = useState(0);
+  useEffect(() => {
+    const f = () => setN((n) => n + 1);
+    listeners.add(f);
+    const t = running
+      ? setInterval(() => {
+          if (document.visibilityState === 'visible') gameTick(id);
+        }, 1000)
+      : null;
+    return () => {
+      listeners.delete(f);
+      if (t) clearInterval(t);
+    };
+  }, [id, running]);
+  return gameTimeLeft(id);
+}

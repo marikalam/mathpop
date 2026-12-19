@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import Pip from './Pip.jsx';
 import { speak } from './sound.js';
 import { LOCK_MODES, lockFor, setLock, useLocks } from './gameLock.js';
-import { SESSION_MINUTES, earning, SESSION_NOTES, clockText, endSession, session, sessionLeft, startSession, usePlayTimes } from './playTime.js';
+import { SESSION_MINUTES, earning, SESSION_NOTES, clockText, endSession, session, sessionLeft, startSession, usePlayTimes, PER_SHEET, minutesPerSheet, setMinutesPerSheet } from './playTime.js';
 
 // Players & grades: a daily play time limit for each player. Every change
 // goes through the parental gate (`gated`), so only a grown-up can set it.
@@ -148,11 +148,25 @@ export function TimerSheet({ onClose }) {
 // Daily Math sheets are open (or the games unlock after today's sheets).
 export function GameLockCard({ players, gated }) {
   useLocks();
+  usePlayTimes();
   return (
     <section className="sgm-card pt-card" aria-labelledby="gl-title">
       <div className="sgm-head">
         <h3 id="gl-title">Game lock</h3>
-        <p>Lock the games so only the Daily Math sheets are open, or open the games once today’s sheet is done.</p>
+        <p>Lock the games so only the Daily Math sheets are open, or let each math sheet unlock a few minutes of games.</p>
+      </div>
+      <div className="pt-row">
+        <div className="pt-who">
+          <b>Game time per sheet</b>
+          <small>{`Sheets first: each sheet unlocks ${minutesPerSheet()} minutes, counting down in the header`}</small>
+        </div>
+        <div className="pt-opts" role="group" aria-label="Game time per sheet">
+          {PER_SHEET.map((m) => (
+            <button key={m} type="button" className={`pt-opt${minutesPerSheet() === m ? ' pt-on' : ''}`} aria-pressed={minutesPerSheet() === m} onClick={() => gated(() => setMinutesPerSheet(m))}>
+              {m} min
+            </button>
+          ))}
+        </div>
       </div>
       {players.map((p) => {
         const mode = lockFor(p.id);

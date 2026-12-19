@@ -77,16 +77,17 @@ import GameGuide from './GameGuide.jsx';
 import GiftsCard from './GiftsCard.jsx';
 import ParentGate from './ParentGate.jsx';
 import { DailyHomeCard, DailyParentCard, DailySheet, GamesLocked } from './DailyMath.jsx';
-import { dailyFor, gradeLike, gradeOfStep, levelOf, SHEETS_A_DAY } from './dailyMath.js';
+import { dailyFor, gradeLike, gradeOfStep, levelOf, savedSheet, SHEETS_A_DAY } from './dailyMath.js';
 import { lockFor, useLocks } from './gameLock.js';
 import { handleBack } from './backButton.js';
 import { GameLockCard, PlayTimeCard, TimerSheet, TimesUp } from './PlayTime.jsx';
-import { addMinutes, clockText, dailyLeft, earnMore, earning, minutesPerSheet, minutesText, session, sessionLeft, startSession, usePlayClock } from './playTime.js';
+import { addMinutes, clockText, dailyLeft, earnGameTime, earning, minutesText, session, sessionLeft, startSession, useGameClock, usePlayClock } from './playTime.js';
 import SignupCard from './SignupCard.jsx';
 import { canRemind, hourLabel, reminderState, turnOffReminder, turnOnReminder } from './reminder.js';
 import PlusScreen from './PlusScreen.jsx';
 import ReportScreen from './ReportScreen.jsx';
-import { cachedPlus, freeRoundLeft, refreshPlus, spendFreeRound, trialDaysLeft } from './plus.js';
+import { cachedPlus, freeGameLeft, freeRoundLeft, refreshPlus, spendFreeGame, spendFreeRound, trialDaysLeft } from './plus.js';
+import PlusOffer from './PlusOffer.jsx';
 
 const SESSION_ROUNDS = 10;
 // The iPhone app has no link out to the other apps' website, and no printing.
@@ -872,17 +873,29 @@ export default function App() {
   // The math-sheet timer ran out: the games are locked until a sheet is done
   // (a game being played gets a little time to finish first).
   const timerLocked = timeLeft <= 0 && earning() && (view !== 'game' || gameEndAt > (timeZeroAt || Infinity) || Date.now() - (timeZeroAt || Date.now()) > 180000);
-  // Sheets first: games open once today's sheet is done, for as long as
-  // they like (no timer).
-  const sheetDoneToday = dailyFor(currentProfile.id, profileGrade).done >= 1;
-  const sheetLocked = lockMode === 'locked' || (lockMode === 'sheets' && !sheetDoneToday);
+  // Sheets first: each finished math sheet gives game time (5 minutes
+  // unless a grown-up changes it), counting down in the header while a game
+  // is played. When it runs out, the game being played may finish (up to 3
+  // minutes more), then the games wait for the next sheet.
+  const gameLeft = useGameClock(currentProfile.id, lockMode === 'sheets' && view === 'game');
+  const [gameZeroAt, setGameZeroAt] = useState(null);
+  const [, setGameGraceTick] = useState(0);
+  useEffect(() => {
+    if (gameLeft <= 0 && view === 'game' && !gameZeroAt) {
+      setGameZeroAt(Date.now());
+      speak("Game time's up! Finish this game, then do a math sheet for more.");
+      const t = setTimeout(() => setGameGraceTick((n) => n + 1), 180500);
+      return () => clearTimeout(t);
+    }
+    if (gameLeft > 0 && gameZeroAt) setGameZeroAt(null);
+    if (lockMode === 'sheets' && view === 'game' && gameLeft === 60) speak('One minute of games left!');
+    return undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameLeft]);
+  const inGrace = view === 'game' && gameZeroAt && gameEndAt < gameZeroAt && Date.now() - gameZeroAt < 180000;
+  const sheetLocked = lockMode === 'locked' || (lockMode === 'sheets' && gameLeft <= 0 && !inGrace);
   const gamesLocked = sheetLocked || timerLocked;
   const lockShown = sheetLocked ? lockMode : 'timer';
-  const startSheet = () => {
-    unlockAudio();
-    setDailyRun((n) => n + 1);
-    setView('daily');
-  };
   // The home page's game tab (GAME_TABS), remembered on this device.
   const [homeTab, setHomeTab] = useState(() => {
     try {
@@ -932,6 +945,39 @@ export default function App() {
 
   // MathPop Plus (plus.js): whether this family has it, and why.
   const [plusStatus, setPlusStatus] = useState(cachedPlus);
+  // Without MathPop Plus, each day: one math sheet and one game (and a
+  // sheet already started can be finished). Past that, the Plus offer
+  // (PlusOffer.jsx) for a grown-up: Apple's 7-day free trial.
+  const [plusOffer, setPlusOffer] = useState(null);
+  const freeTier = !plusStatus.plus;
+  const startSheet = () => {
+    const d = dailyFor(currentProfile.id, profileGrade);
+    if (freeTier && d.done >= SHEETS_A_DAY && !savedSheet(d)) {
+      setPlusOffer('sheet');
+      return;
+    }
+    unlockAudio();
+    setDailyRun((n) => n + 1);
+    setView('daily');
+  };
+  function openGame(id) {
+    if (freeTier && !freeGameLeft()) {
+      setPlusOffer('game');
+      return;
+    }
+    unlockAudio();
+    setGameId(id);
+    setView('game');
+  }
+  // After a child's first sheet of the day, once a day: the offer, on the
+  // home page.
+  const OFFER_KEY = 'mathpop-plus-offer-v1';
+  const [offerDue, setOfferDue] = useState(false);
+  function offerLater() {
+    setPlusOffer(null);
+    setOfferDue(false);
+    writeJson(OFFER_KEY, dayKey());
+  }
   useEffect(() => {
     let live = true;
     refreshPlus(cloudUser).then((s) => live && setPlusStatus(s));
@@ -1396,7 +1442,8 @@ export default function App() {
     onChange: changeProfile,
     onOpenPlayers: openPlayers,
     onOpenAccount: openAccount,
-    timer: null,
+    // Sheets first: the game time left, counting down while a game is played.
+    timer: lockMode === 'sheets' && gameLeft > 0 ? { left: gameLeft } : null,
   };
   // The loading screen shown as the app opens, while the fonts and the
   // handwriting reader get ready. At least OPENING_MIN_MS so it doesn't
@@ -2026,9 +2073,7 @@ export default function App() {
                 <button className="home-hero-plus" onClick={() => openPlus('home')}>
                   {plusStatus.why === 'trial'
                     ? `Free trial: ${trialDaysLeft(plusStatus)} ${trialDaysLeft(plusStatus) === 1 ? 'day' : 'days'} left`
-                    : freeRoundLeft()
-                      ? '1 free round today'
-                      : 'Unlock MathPop'}
+                    : 'Try Plus free for 7 days'}
                 </button>
               )}
               </div>
@@ -2042,15 +2087,7 @@ export default function App() {
                 <span>{earning() ? `Do a math sheet to play ${session().earnMinutes || session().minutes} more minutes.` : 'Games are closed for now.'}</span>
               </div>
             )}
-            <DailyHomeCard
-              playerId={currentProfile.id}
-              grade={profileGrade}
-              onStart={() => {
-                unlockAudio();
-                setDailyRun((n) => n + 1);
-                setView('daily');
-              }}
-            />
+            <DailyHomeCard playerId={currentProfile.id} grade={profileGrade} onStart={startSheet} />
 
             {gamesLocked ? (
               <GamesLocked playerId={currentProfile.id} grade={profileGrade} mode={lockShown} onSheet={startSheet} />
@@ -2102,11 +2139,7 @@ export default function App() {
                   key={g.id}
                   className="home-game"
                   style={{ '--card-from': cardColors(g.id, g.color[0]).bg, '--card-ink': cardColors(g.id, g.color[0]).ink, order: tabOrder(g.id) }}
-                  onClick={() => {
-                    unlockAudio();
-                    setGameId(g.id);
-                    setView('game');
-                  }}
+                  onClick={() => openGame(g.id)}
                 >
                   <span className="home-game-title">{gameTitle(g.id, gradeInfo(level).id, langFor(currentProfile.id))}</span>
                   {POPULAR.includes(g.id) && (
@@ -2300,11 +2333,7 @@ export default function App() {
               playerId={currentProfile.id}
               lang={langFor(currentProfile.id)}
               grade={gradeInfo(level).id}
-              onPick={(id) => {
-                unlockAudio();
-                setGameId(id);
-                setView('game');
-              }}
+              onPick={openGame}
             />
           </>
         )}
@@ -2326,6 +2355,7 @@ export default function App() {
                 setGameEndAt(Date.now());
                 earnSticker(currentProfile.id);
                 markTried('games');
+                if (!plusStatus.plus) spendFreeGame();
                 // Counts in the player's week (and syncs to the family's other phones).
                 recordRound(currentProfile.id, `game-${id}`, gradeInfo(level).id, score, score, { game: true });
                 statRoundDone({ grade: gradeInfo(level).id, topic: `game-${id}`, lang: langFor(currentProfile.id) === 'ja' && hasJa(id) ? 'ja' : 'en', correct: score, total: Math.max(1, score) });
@@ -2354,8 +2384,9 @@ export default function App() {
               onDone={(right, total) => {
                 earnSticker(currentProfile.id);
                 markTried('sheet');
-                // An earn timer: a finished sheet starts the timer again.
-                const earned = earnMore();
+                if (!plusStatus.plus && cloudUser && readJson(OFFER_KEY) !== dayKey()) setOfferDue(true);
+                // Sheets first: a finished sheet gives more game time.
+                const earned = lockFor(currentProfile.id) === 'sheets' ? earnGameTime(currentProfile.id) : 0;
                 if (earned) {
                   setEarnedNote(earned);
                   setTimeout(() => speak(`You earned ${earned} more minutes of games!`), 4500);
@@ -3429,6 +3460,17 @@ export default function App() {
             then();
           }}
           onCancel={() => setGate(null)}
+        />
+      )}
+      {(plusOffer || (offerDue && view === 'home')) && !showSignup && !gate && (
+        <PlusOffer
+          reason={plusOffer || 'first'}
+          name={currentProfile.name !== 'Player 1' ? currentProfile.name : ''}
+          onTrial={() => {
+            offerLater();
+            openPlus('home');
+          }}
+          onLater={offerLater}
         />
       )}
       {showSignup && (

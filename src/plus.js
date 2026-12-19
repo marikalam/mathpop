@@ -26,6 +26,10 @@ const STATUS_KEY = 'mathpop-plus-status-v1';
 const START_KEY = 'mathpop-plus-start-v1';
 const FREE_ROUND_KEY = 'mathpop-free-round-v1';
 export const TRIAL_DAYS = 7;
+// From this day, new families get Apple's 7-day free trial when they
+// subscribe (App Store, payment details up front) instead of the app's own
+// 7 days without payment. Families who started before keep their week.
+const APPLE_TRIAL_FROM = '2026-12-19';
 
 function today() {
   const d = new Date();
@@ -131,7 +135,8 @@ export async function refreshPlus(user) {
     const trialStart = family?.accountCreated
       ? new Date(family.accountCreated)
       : new Date(`${testing && firstSeen < today() ? today() : firstSeen}T00:00:00`);
-    const trialEnds = new Date(trialStart.getTime() + TRIAL_DAYS * 86400000).toISOString();
+    const appTrial = trialStart.toISOString().slice(0, 10) < APPLE_TRIAL_FROM;
+    const trialEnds = appTrial ? new Date(trialStart.getTime() + TRIAL_DAYS * 86400000).toISOString() : null;
     const previous = read(STATUS_KEY);
     if (founder) status = { plus: true, why: 'founder' };
     else if (family?.gift) status = { plus: true, why: 'gift' };
@@ -143,6 +148,21 @@ export async function refreshPlus(user) {
   }
   write(STATUS_KEY, status);
   return status;
+}
+
+// Without Plus, each day on this device: one math sheet, one game, one round.
+const FREE_GAME_KEY = 'mathpop-free-game-v1';
+export function freeGameLeft() {
+  return read(FREE_GAME_KEY) !== today();
+}
+export function spendFreeGame() {
+  write(FREE_GAME_KEY, today());
+}
+// Apple's free trial on a product, if this Apple ID can still have it.
+export function trialOffer(product) {
+  const p = product?.introductoryPrice;
+  if (!p || product.introEligibility === 1) return null;
+  return { days: 7 };
 }
 
 // Without Plus: one free round a day, on this device.

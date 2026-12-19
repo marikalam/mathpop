@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { useEffect, useState } from 'react';
-import { buyPlus, manageSubscription, plusProducts, restorePlus } from './plus.js';
+import { buyPlus, manageSubscription, plusProducts, restorePlus, trialOffer } from './plus.js';
 import Icon from './Icon.jsx';
 
 // MathPop Plus, for grown-ups: what it adds,
@@ -11,7 +11,7 @@ const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stde
 const PRIVACY_URL = 'https://marikalam.github.io/apps/mathpop/privacy.html';
 
 const FEATURES = [
-  ['star', 'All of MathPop, every day', 'Every grade, game and topic, as many rounds as they like. Without Plus it’s one free round a day.'],
+  ['star', 'All of MathPop, every day', 'Every math sheet and game, as much as they like. Without Plus it’s one sheet and one game a day.'],
   ['chart', 'Full progress report', 'Every topic with how often they get it right, the tricky ones, four weeks of practice, and the mistakes still to fix.'],
   ['target', 'Assign practice', 'Pick topics for each child: they show up first in their Today’s practice.'],
   ['family', 'One family plan', 'Every child, on every device signed in to your family account.'],
@@ -117,20 +117,42 @@ export default function PlusScreen({ status, user, onStatus, onSignIn, openOutsi
           )}
           <div className="plus-buy">
             {products.length === 0 && <p className="plus-note">Loading prices…</p>}
-            {products.map((p) => (
-              <button key={p.identifier} className="plus-buy-btn" disabled={busy} onClick={() => buy(p.identifier)}>
-                <strong>
-                  {p.priceString} / {periodName(p)}
-                </strong>
-                <span>{periodName(p) === 'year' ? 'Best value · billed yearly' : 'Billed monthly'}</span>
-              </button>
-            ))}
+            {/* Yearly first (best value). Apple's 7-day free trial, when this
+                Apple ID can have it: "Try 7 days free", then the price. */}
+            {[...products].sort((a, b) => (periodName(a) === 'year' ? -1 : 1) - (periodName(b) === 'year' ? -1 : 1)).map((p) => {
+              const trial = status.why !== 'trial' && trialOffer(p);
+              const year = periodName(p) === 'year';
+              const perMonth = year && p.price ? ` · ${(p.price / 12).toLocaleString(undefined, { style: 'currency', currency: p.currencyCode || 'USD' })}/month` : '';
+              return (
+                <button key={p.identifier} className={`plus-buy-btn${year ? ' plus-buy-best' : ''}`} disabled={busy} onClick={() => buy(p.identifier)}>
+                  {trial ? (
+                    <>
+                      <strong>Try 7 days free</strong>
+                      <span>
+                        then {p.priceString} / {periodName(p)}
+                        {perMonth}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <strong>
+                        {p.priceString} / {periodName(p)}
+                      </strong>
+                      <span>{year ? `Best value${perMonth}` : 'Billed monthly'}</span>
+                    </>
+                  )}
+                </button>
+              );
+            })}
           </div>
           <button className="back-link back-link-center" disabled={busy} onClick={restore}>
             Restore purchases
           </button>
           <p className="plus-legal">
-            Payment is charged to your Apple ID when you confirm. The subscription renews automatically unless
+            {products.some((p) => trialOffer(p)) && status.why !== 'trial'
+              ? 'With the free trial, nothing is charged for 7 days; cancel any time before it ends and you won’t be charged. After the trial, '
+              : ''}
+            Payment is charged to your Apple ID when you confirm{products.some((p) => trialOffer(p)) && status.why !== 'trial' ? ' (or when the free trial ends)' : ''}. The subscription renews automatically unless
             it’s cancelled at least 24 hours before the end of the period; manage or cancel it in your App Store account settings.{' '}
             <button className="plus-link" onClick={() => openOutside(TERMS_URL)}>
               Terms of Use

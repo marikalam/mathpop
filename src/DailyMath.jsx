@@ -11,7 +11,7 @@ import TracePad from './TracePad.jsx';
 import TapLearn from './TapLearn.jsx';
 import { loadDigitModel } from './digitModel.js';
 import { recognizeNumber } from './handwriting.js';
-import { session } from './playTime.js';
+import { session, minutesPerSheet } from './playTime.js';
 
 // Daily Math (dailyMath.js): the sheet, the home page card and the
 // grown-ups' card.
@@ -774,7 +774,7 @@ export function GamesLocked({ playerId, grade, mode, onSheet }) {
     mode === 'timer'
       ? `Great playing! The games are locked until you finish a math sheet. Then you can play ${earn.earnMinutes || earn.minutes} more minutes!`
       : mode === 'sheets'
-      ? 'The games are locked. Do today’s math sheet, then play as long as you like!'
+      ? `The games are locked. Do a math sheet to play ${minutesPerSheet()} minutes of games!`
       : 'The games are locked right now. Your Daily Math sheets are ready!';
   useEffect(() => {
     speak(line);
@@ -793,7 +793,7 @@ export function GamesLocked({ playerId, grade, mode, onSheet }) {
         {mode === 'timer'
           ? `Finish a math sheet to unlock the games for ${earn.earnMinutes || earn.minutes} more minutes!`
           : mode === 'sheets'
-            ? `Do 1 math sheet to play ${earn.earnMinutes || 5} minutes of games!`
+            ? `Do 1 math sheet to play ${minutesPerSheet()} minutes of games!`
             : 'Daily Math sheets only, for now.'}
       </button>
       {false && (

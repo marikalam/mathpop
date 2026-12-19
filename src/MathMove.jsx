@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { STEPS, TRACE, gradeLike, levelOf } from './dailyMath.js';
 import { playCorrectChime, playIncorrectBuzz, speak } from './sound.js';
+import { NumPad } from './gameKit.jsx';
 
 // A "Math move" inside the board games: after some of your captures, one
 // quick question from the player's own Daily Math step (the same kind as
-// their sheet), with big answer buttons. Right: a bonus point. Never blocks
+// their sheet), typed on the number pad. Right: a bonus point. Never blocks
 // the game: "Later" skips it.
 
 // A question at the player's step (tracing steps count to 5 instead).
@@ -15,15 +16,6 @@ export function mathMoveQuestion(step) {
     if (Number.isFinite(q.answer)) return q;
   }
   return { text: '●●●', answer: 3 };
-}
-function choicesFor(answer, small) {
-  const out = new Set([answer]);
-  const near = small ? [1, -1, 2, -2] : [1, -1, 10, -10, 2, -2, 5];
-  for (const d of near) {
-    if (out.size >= (small ? 3 : 4)) break;
-    if (answer + d >= 0) out.add(answer + d);
-  }
-  return [...out].sort(() => Math.random() - 0.5);
 }
 const said = (text) =>
   /^●+$/.test(text)
@@ -63,26 +55,35 @@ export function useMathMoves(every = 2) {
 export default function MathMove({ step, onClose }) {
   const [q] = useState(() => mathMoveQuestion(step));
   const dots = /^●+$/.test(q.text);
-  const [choices] = useState(() => choicesFor(q.answer, dots));
-  const [wrong, setWrong] = useState([]);
-  const [right, setRight] = useState(false);
+  const [value, setValue] = useState('');
+  const [misses, setMisses] = useState(0);
+  // null, 'right', or 'shown' (two misses: the answer is shown, no point).
+  const [done, setDone] = useState(null);
   useEffect(() => {
     speak(`Math move! ${said(q.text)}`);
   }, [q]);
-  function pick(n) {
-    if (right) return;
-    if (n === q.answer) {
-      setRight(true);
+  function submit() {
+    if (done || !value) return;
+    if (Number(value) === q.answer) {
+      setDone('right');
       playCorrectChime();
-      speak(`Yes! ${q.answer}. Bonus point!`);
-      setTimeout(() => onClose(wrong.length === 0), 1300);
+      speak(misses ? `Yes! ${q.answer}.` : `Yes! ${q.answer}. Bonus point!`);
+      setTimeout(() => onClose(misses === 0), 1300);
+      return;
+    }
+    playIncorrectBuzz();
+    setValue('');
+    if (misses >= 1) {
+      setDone('shown');
+      speak(`It's ${q.answer}. Good try!`);
+      setTimeout(() => onClose(false), 2200);
     } else {
-      playIncorrectBuzz();
-      setWrong((w) => [...w, n]);
-      speak('Not quite. Try another one!');
+      setMisses(1);
+      speak('Not quite. Try again!');
     }
   }
   const lv = levelOf(step ?? TRACE);
+  const shown = done ? String(q.answer) : value || '?';
   return (
     <div className="mm-move-wrap" role="dialog" aria-label="Math move">
       <div className="mm-move">
@@ -92,22 +93,16 @@ export default function MathMove({ step, onClose }) {
             Level {lv.n} · {gradeLike(step ?? TRACE)}
           </span>
         </p>
-        <p className={`mm-move-q${dots ? ' mm-move-dots' : ''}`}>{dots ? q.text : `${q.text} = ?`}</p>
-        <div className="mm-move-choices">
-          {choices.map((n) => (
-            <button
-              key={n}
-              type="button"
-              className={`mm-move-c${right && n === q.answer ? ' mm-move-yes' : ''}${wrong.includes(n) ? ' mm-move-no' : ''}`}
-              disabled={wrong.includes(n)}
-              onClick={() => pick(n)}
-            >
-              {n}
-            </button>
-          ))}
-        </div>
-        <p className="mm-move-foot">{right ? (wrong.length ? 'You got it!' : '+1 bonus point!') : 'Answer for a bonus point'}</p>
-        {!right && (
+        {dots && <p className="mm-move-q mm-move-dots">{q.text}</p>}
+        <p className={`mm-move-q${done === 'right' ? ' mm-move-ok' : ''}`}>
+          {dots ? '' : `${q.text} = `}
+          <span className={`mm-move-ans${value || done ? ' mm-move-has' : ''}`}>{shown}</span>
+        </p>
+        <p className="mm-move-foot">
+          {done === 'right' ? (misses ? 'You got it!' : '+1 bonus point!') : done === 'shown' ? `It’s ${q.answer}. Good try!` : misses ? 'Not quite. Try again!' : 'Type the answer for a bonus point'}
+        </p>
+        <NumPad value={value} onChange={setValue} onSubmit={submit} max={4} disabled={Boolean(done)} sayKeys okBelow hideShow />
+        {!done && (
           <button type="button" className="mm-move-skip" onClick={() => onClose(false)}>
             Later
           </button>

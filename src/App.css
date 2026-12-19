@@ -18746,6 +18746,12 @@ button:not(:disabled):active,
 .stats-player { display: flex; flex-direction: column; gap: 1px; font-size: 14px; color: var(--ink-dim, #6b7280); }
 .stats-player b { color: var(--ink, #1c2540); font-size: 15px; }
 
+.mm-move { max-height: calc(100dvh - 32px); overflow-y: auto; }
+.mm-move .mm-move-q { margin: 6px 0 8px; font-size: 2.2rem; }
+.mm-move-ans { display: inline-block; min-width: 1.6em; padding: 0 10px; border-radius: 12px; border: 3px dashed #f59e0b; background: #fffbeb; color: #b45309; }
+.mm-move-has { border-style: solid; }
+.mm-move-ok .mm-move-ans { background: #22c55e; border-color: #16a34a; color: #fff; }
+.mm-move .game-pad { margin-top: 4px; }
 /* Home: the greeting's stickers swing and float gently, like PitchPop's.
    (The sticker inside moves, so each keeps its own tilt.) */
 .home-hero-sticker > * {
@@ -18768,3 +18774,7 @@ button:not(:disabled):active,
 .auth-name-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .auth-name-row .auth-field { min-width: 0; }
 .auth-name-row input { width: 100%; box-sizing: border-box; }
+
+/* Plus: the yearly plan first, highlighted. */
+.plus-buy-best { border-color: #7c3aed !important; box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.18); }
+.plus-offer-small { margin: 6px 0 0; font-size: 0.85rem; color: #64748b; text-align: center; }
