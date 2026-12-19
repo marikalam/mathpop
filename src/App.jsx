@@ -1,3 +1,4 @@
+import { useSecretUnlock } from './secretUnlock.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
@@ -878,10 +879,13 @@ export default function App() {
   // unless a grown-up changes it), counting down in the header while a game
   // is played. When it runs out, the game being played may finish (up to 3
   // minutes more), then the games wait for the next sheet.
-  const gameLeft = useGameClock(currentProfile.id, lockMode === 'sheets' && view === 'game');
+  // A grown-up's secret code (secretUnlock.js) unlocks every game until midnight.
+  const secretUnlocked = useSecretUnlock();
+  const gameLeft = useGameClock(currentProfile.id, lockMode === 'sheets' && view === 'game' && !secretUnlocked);
   const [gameZeroAt, setGameZeroAt] = useState(null);
   const [, setGameGraceTick] = useState(0);
   useEffect(() => {
+    if (secretUnlocked) return undefined;
     if (gameLeft <= 0 && view === 'game' && !gameZeroAt) {
       setGameZeroAt(Date.now());
       speak("Game time's up! Finish this game, then do a math sheet for more.");
@@ -895,7 +899,7 @@ export default function App() {
   }, [gameLeft]);
   const inGrace = view === 'game' && gameZeroAt && gameEndAt < gameZeroAt && Date.now() - gameZeroAt < 180000;
   const sheetLocked = lockMode === 'locked' || (lockMode === 'sheets' && gameLeft <= 0 && !inGrace);
-  const gamesLocked = sheetLocked || timerLocked;
+  const gamesLocked = !secretUnlocked && (sheetLocked || timerLocked);
   const lockShown = sheetLocked ? lockMode : 'timer';
   // The home page's game tab (GAME_TABS), remembered on this device.
   const [homeTab, setHomeTab] = useState(() => {

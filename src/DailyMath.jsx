@@ -1,3 +1,4 @@
+import { SecretLock } from './SecretLock.jsx';
 import { useEffect, useRef, useState } from 'react';
 import Pip from './Pip.jsx';
 import { Confetti } from './Celebrate.jsx';
@@ -782,12 +783,14 @@ export function GamesLocked({ playerId, grade, mode, onSheet }) {
   }, []);
   return (
     <section className="gl-card" aria-label="Games are locked">
+<SecretLock>
       <svg className="gl-lock" viewBox="0 0 48 48" width="64" height="64" aria-hidden="true">
         <path d="M15 21v-6a9 9 0 0 1 18 0v6" fill="none" stroke="#94a3b8" strokeWidth="5" strokeLinecap="round" />
         <rect x="9" y="20" width="30" height="22" rx="6" fill="#fbbf24" stroke="#b45309" strokeWidth="2.5" />
         <circle cx="24" cy="29" r="3.2" fill="#7c2d12" />
         <path d="M24 31v5" stroke="#7c2d12" strokeWidth="3" strokeLinecap="round" />
       </svg>
+      </SecretLock>
       <h3>Games are locked</h3>
       <button type="button" className="gl-say" onClick={() => speak(line)}>
         {mode === 'timer'

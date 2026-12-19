@@ -18913,3 +18913,56 @@ button:not(:disabled):active,
   background: none;
   color: #e0a3a5;
 }
+
+/* ---------- Secret unlock (SecretLock.jsx) ---------- */
+.gl-lock-hold {
+  display: inline-block;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+.sl-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(20, 22, 35, 0.55);
+}
+.sl-card {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 22px;
+  background: #fff;
+}
+.sl-dots {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+.sl-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #94a3b8;
+}
+.sl-dot-on {
+  background: #334155;
+  border-color: #334155;
+}
+.sl-cancel {
+  appearance: none;
+  border: none;
+  background: none;
+  padding: 8px;
+  color: #4a4f63;
+  font: 700 15px 'IBM Plex Sans', sans-serif;
+  cursor: pointer;
+}
