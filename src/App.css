@@ -18778,3 +18778,12 @@ button:not(:disabled):active,
 /* Plus: the yearly plan first, highlighted. */
 .plus-buy-best { border-color: #7c3aed !important; box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.18); }
 .plus-offer-small { margin: 6px 0 0; font-size: 0.85rem; color: #64748b; text-align: center; }
+
+/* After signing up: the player's name and about what grade. */
+.ps-card { max-height: calc(100dvh - 32px); overflow-y: auto; }
+.ps-name { margin: 6px 0 4px; font-size: 18px; }
+.ps-ask { margin: 12px 0 8px; font-weight: 700; color: #1c2540; }
+.ps-grades { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ps-grade { min-height: 48px; border-radius: 14px; border: 2.5px solid color-mix(in srgb, var(--grade-color) 45%, #fff); background: #fff; font-weight: 700; font-size: 15px; color: #1c2540; cursor: pointer; }
+.ps-grade.ps-on { background: var(--grade-color); border-color: var(--grade-color); color: #fff; }
+.ps-note { margin: 10px 0 12px; font-size: 13px; color: #6b7280; text-align: center; }

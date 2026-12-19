@@ -77,7 +77,8 @@ import GameGuide from './GameGuide.jsx';
 import GiftsCard from './GiftsCard.jsx';
 import ParentGate from './ParentGate.jsx';
 import { DailyHomeCard, DailyParentCard, DailySheet, GamesLocked } from './DailyMath.jsx';
-import { dailyFor, gradeLike, gradeOfStep, levelOf, savedSheet, SHEETS_A_DAY } from './dailyMath.js';
+import { dailyFor, gradeLike, gradeOfStep, levelOf, savedSheet, SHEETS_A_DAY, startAtGrade } from './dailyMath.js';
+import PlayerSetupCard from './PlayerSetupCard.jsx';
 import { lockFor, useLocks } from './gameLock.js';
 import { handleBack } from './backButton.js';
 import { GameLockCard, PlayTimeCard, TimerSheet, TimesUp } from './PlayTime.jsx';
@@ -1079,6 +1080,18 @@ export default function App() {
   // and go straight into a game for that age (the effect below starts it
   // once the grade has changed).
   const [startAfterWelcome, setStartAfterWelcome] = useState(null);
+  // Signed in to a family account whose only player is still "Player 1":
+  // ask the player's name and about what grade (PlayerSetupCard.jsx).
+  const needsPlayerSetup =
+    profileOwner === 'account' && !!cloudUser && profiles.length === 1 && /^Player \d+$/.test(profiles[0].name) && !guestMove && view === 'home';
+  function finishPlayerSetup(name, grade) {
+    const p = profiles[0];
+    const next = { ...p, name, grade };
+    setProfiles((prev) => prev.map((x) => (x.id === p.id ? next : x)));
+    saveCloudProfile(next);
+    startAtGrade(p.id, grade);
+    speak(`Hi ${name}! Let's pop some math!`);
+  }
   function finishWelcome(name, grade) {
     if (grade) {
       setProfiles((prev) => prev.map((p, i) => (i === 0 ? { ...p, grade, ...(name ? { name } : {}) } : p)));
@@ -3462,7 +3475,7 @@ export default function App() {
           onCancel={() => setGate(null)}
         />
       )}
-      {(plusOffer || (offerDue && view === 'home')) && !showSignup && !gate && (
+      {(plusOffer || (offerDue && view === 'home')) && !showSignup && !gate && !needsPlayerSetup && (
         <PlusOffer
           reason={plusOffer || 'first'}
           name={currentProfile.name !== 'Player 1' ? currentProfile.name : ''}
@@ -3473,6 +3486,7 @@ export default function App() {
           onLater={offerLater}
         />
       )}
+      {needsPlayerSetup && !showSignup && !gate && <PlayerSetupCard onDone={finishPlayerSetup} />}
       {showSignup && (
         <SignupCard
           trial={trialOffer}
