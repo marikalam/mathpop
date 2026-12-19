@@ -18774,3 +18774,7 @@ button:not(:disabled):active,
 .auth-name-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .auth-name-row .auth-field { min-width: 0; }
 .auth-name-row input { width: 100%; box-sizing: border-box; }
+
+/* Plus: the yearly plan first, highlighted. */
+.plus-buy-best { border-color: #7c3aed !important; box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.18); }
+.plus-offer-small { margin: 6px 0 0; font-size: 0.85rem; color: #64748b; text-align: center; }
