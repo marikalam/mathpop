@@ -1,9 +1,8 @@
 // Sets up MathPop Plus in App Store Connect: the "MathPop Plus"
 // subscription group and its two subscriptions (monthly and yearly), each
 // with its name and description, its price in every country (Apple's
-// equivalents of the US price) and the screenshot for App Review. No
-// App Store free trial: the app gives new families its own 7 days first
-// (src/plus.js), so any old one is removed. Safe to run again: it only
+// equivalents of the US price), Apple's 7-day free trial for new
+// subscribers, and the screenshot for App Review. Safe to run again: it only
 // adds what's missing, and keeps the description and review note up to
 // date. Run by
 // appstore-plus.yml. The App Store's Paid Apps agreement must be active.
@@ -18,9 +17,10 @@ const PLANS = [
 ];
 const DISPLAY = { name: 'MathPop Plus', description: 'Unlimited rounds, full report and assigned practice' };
 const REVIEW_NOTE =
-  'MathPop Plus unlocks all of MathPop: unlimited rounds (without it, one free round a day after a 7-day free trial that needs no payment ' +
-  'details), plus the full progress report and assigning practice. It is only offered to grown-ups, behind a grown-ups check, and does not ' +
-  'require an account. Families who used MathPop before Plus started keep it free. A fresh install is a new family, so the purchase can be tested.';
+  'MathPop Plus unlocks all of MathPop: unlimited math sheets and games (without it, one sheet and one game a day), plus the full progress ' +
+  'report and assigning practice. Both plans start with a 7-day free trial for new subscribers. It is only offered to grown-ups, behind a ' +
+  'grown-ups check, after signing in to a free family account. Families who used MathPop before Plus started keep it free. A fresh install ' +
+  'with a new family account is a new family, so the purchase can be tested.';
 
 // Every page of a list.
 async function all(path) {
@@ -138,18 +138,36 @@ for (const plan of PLANS) {
     if (!String(err).includes('409')) throw err;
   }
 
-  // No App Store free trial (the app's own 7 days come first): remove any.
-  const offers = await all(`/v1/subscriptions/${sub.id}/introductoryOffers?limit=200`);
-  let removed = 0;
+  // Apple's 7-day free trial for new subscribers (an introductory offer,
+  // one week free, then the plan's price), in every country it's sold in.
+  // Only countries without one get it; another kind of offer is replaced.
+  const offers = await all(`/v1/subscriptions/${sub.id}/introductoryOffers?limit=200&include=territory`);
+  const trialIn = new Set();
   for (const offer of offers) {
+    const ok = offer.attributes.offerMode === 'FREE_TRIAL' && offer.attributes.duration === 'ONE_WEEK' && offer.attributes.numberOfPeriods === 1;
+    const terr = offer.relationships?.territory?.data?.id;
+    if (ok && terr) trialIn.add(terr);
+    else await api('DELETE', `/v1/subscriptionIntroductoryOffers/${offer.id}`).catch(() => {});
+  }
+  let added = 0;
+  let failed = 0;
+  for (const t of territories) {
+    if (trialIn.has(t.id)) continue;
     try {
-      await api('DELETE', `/v1/subscriptionIntroductoryOffers/${offer.id}`);
-      removed++;
+      await api('POST', '/v1/subscriptionIntroductoryOffers', {
+        type: 'subscriptionIntroductoryOffers',
+        attributes: { duration: 'ONE_WEEK', offerMode: 'FREE_TRIAL', numberOfPeriods: 1 },
+        relationships: {
+          subscription: { data: { type: 'subscriptions', id: sub.id } },
+          territory: { data: { type: 'territories', id: t.id } },
+        },
+      });
+      added++;
     } catch (err) {
-      if (removed === 0) console.log(`${plan.name}: free trial not removed: ${String(err).split('\n')[0]}`);
+      if (failed++ === 0) console.log(`${plan.name}: free trial not added in ${t.id}: ${String(err).split('\n')[0]}`);
     }
   }
-  if (offers.length) console.log(`${plan.name}: App Store free trial removed in ${removed} of ${offers.length} countries`);
+  console.log(`${plan.name}: 7-day free trial in ${trialIn.size + added} of ${territories.length} countries (${added} added${failed ? `, ${failed} failed` : ''})`);
 
   // The screenshot App Review sees.
   const has = await api('GET', `/v1/subscriptions/${sub.id}/appStoreReviewScreenshot`).catch(() => ({ data: null }));
