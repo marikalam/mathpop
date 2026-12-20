@@ -17946,7 +17946,8 @@ button:not(:disabled):active,
 }
 
 /* Daily Math: the number pad and OK stay on screen (pinned to the bottom)
-   while the help is open, so there's no scrolling to press OK. */
+   while the help is open, so there's no scrolling to press OK. (On smaller
+   iPhones the sheet scrolls so the answer boxes show above it: DailySheet.) */
 .dm-sheet .game-pad,
 .dm-sheet .mi-choices {
   position: sticky;
@@ -18966,4 +18967,30 @@ button:not(:disabled):active,
   color: #4a4f63;
   font: 700 15px 'IBM Plex Sans', sans-serif;
   cursor: pointer;
+}
+
+/* Smaller iPhones (and the app's header): a smaller stacked problem and
+   number pad, so the problem, its answer boxes and OK all fit. */
+@media (max-height: 780px) {
+  .dm-sheet .dm-q:has(.dm-stack) {
+    font-size: 34px;
+    min-height: 0;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .dm-sheet .mm-key {
+    height: 44px;
+  }
+}
+@media (max-height: 680px) {
+  .dm-sheet .dm-q:has(.dm-stack) {
+    font-size: 28px;
+  }
+  .dm-sheet .mm-key {
+    height: 38px;
+    font-size: 22px;
+  }
+  .dm-sheet .mm-pad {
+    gap: 5px;
+  }
 }
