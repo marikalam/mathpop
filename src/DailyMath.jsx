@@ -897,6 +897,12 @@ function Stack({ s, typed, cur, onPick, mark, scratch, onScratch, write, boxes, 
   const topN = (k) => Number(top[k].trim() || 0);
   // Taking away: each top digit after the borrows tapped so far.
   const after = (k) => topN(k) + (scratch.borrow[k + 1] ? 10 : 0) - (scratch.borrow[k] ? 1 : 0);
+  // A column needs a borrow when its top digit is smaller than the one
+  // below it (or it's a 0 that has to pass a ten on to the column that
+  // needs it, like the tens in 302 − 5). 42 − 1 needs none.
+  const botN = (k) => Number(bot[k].trim() || 0);
+  const needs = (j) => j >= 0 && (after(j) < botN(j) || (after(j) === 0 && needs(j - 1)));
+  const canBorrow = (k) => scratch.borrow[k] || (after(k) >= 1 && needs(k - 1));
   const above = {};
   const strike = new Set();
   if (mark) {
@@ -939,7 +945,7 @@ function Stack({ s, typed, cur, onPick, mark, scratch, onScratch, write, boxes, 
       )}
       <i />
       {cols.map((k) =>
-        s.op === '−' && k >= 1 && k <= lastTop && !mark && (scratch.borrow[k] || after(k) >= 1) ? (
+        s.op === '−' && k >= 1 && k <= lastTop && !mark && canBorrow(k) ? (
           <button key={`a${k}`} type="button" className={`dm-st-dig${strike.has(k) ? ' dm-st-strike' : ''}`} aria-label={`Borrow from the ${COLS[k].toLowerCase()}`} onClick={() => onScratch({ ...scratch, borrow: { ...scratch.borrow, [k]: !scratch.borrow[k] } })}>
             {top[k].trim()}
           </button>
