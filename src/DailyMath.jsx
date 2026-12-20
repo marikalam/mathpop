@@ -107,6 +107,26 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
   // carry a sheet to the next step, and they come back at the end of the
   // sheet to try alone (no ? then).
   const helped = useRef(new Set(saved ? saved.helped || [] : []));
+  // The number pad is pinned to the bottom of the screen. On smaller
+  // iPhones it could cover the answer boxes under the problem, so each new
+  // question scrolls the sheet up just enough to show them above the pad.
+  const sheetRef = useRef(null);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const el = sheetRef.current;
+      const boxes = el?.querySelectorAll('.dm-q');
+      const pad = el?.querySelector('.game-pad, .mi-choices');
+      if (!boxes?.length || !pad) return;
+      const bottom = Math.max(...[...boxes].map((b) => b.getBoundingClientRect().bottom));
+      const over = bottom + 8 - pad.getBoundingClientRect().top;
+      if (over <= 0) return;
+      // The page scrolls, or a scrolling box around the sheet does.
+      let box = el.parentElement;
+      while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+      (box || window).scrollBy({ top: over, behavior: 'smooth' });
+    }, 60);
+    return () => clearTimeout(t);
+  }, [i, fixAt, phase]);
   // The clock waits while the picture help is open.
   const pausedAt = useRef(0);
   const goal = goalSeconds(step);
@@ -466,7 +486,7 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
   }
   if (!q) return null;
   return (
-    <div className={`game game-pz dm-sheet${helpOpen ? ' dm-helping' : ''}`}>
+    <div ref={sheetRef} className={`game game-pz dm-sheet${helpOpen ? ' dm-helping' : ''}`}>
       <div className="dm-top">
         <span className="pz-level">
           Level {levelOf(step).n} · Step {step + 1}
