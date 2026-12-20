@@ -90,6 +90,7 @@ import PlusScreen from './PlusScreen.jsx';
 import ReportScreen from './ReportScreen.jsx';
 import { cachedPlus, freeGameLeft, freeRoundLeft, refreshPlus, spendFreeGame, spendFreeRound, trialDaysLeft } from './plus.js';
 import PlusOffer from './PlusOffer.jsx';
+import PullRefresh from './PullRefresh.jsx';
 
 const SESSION_ROUNDS = 10;
 // The iPhone app has no link out to the other apps' website, and no printing.
@@ -1604,6 +1605,7 @@ export default function App() {
   // A sticker for every finished round. Signed-in families keep them in
   // each player's sticker book, synced across their phones.
   const signedIn = profileOwner === 'account' && !!cloudUser;
+  const pageRef = useRef(null);
   const [, setStickerTick] = useState(0);
   const profilesRef = useRef(profiles);
   profilesRef.current = profiles;
@@ -2022,8 +2024,10 @@ export default function App() {
     // The home page fits one screen, like PitchPop's: the section cards
     // share whatever height is left (it still scrolls on a very short one).
     // Toddler games fill the screen too (the picture grows to fit).
-    <div className={view === 'home' || toddlerScreen || questionFit ? 'page page-fit' : 'page'}>
+    <div ref={pageRef} className={view === 'home' || toddlerScreen || questionFit ? 'page page-fit' : 'page'}>
       <div className={view === 'home' ? 'app home-fit' : toddlerScreen ? 'app toddler-fit' : questionFit ? 'app question-fit' : 'app'}>
+        {/* Pull down at the top to sync with the family account now. */}
+        <PullRefresh scroller={pageRef} on={signedIn && ['home', 'games', 'players', 'stats', 'playerStats'].includes(view)} />
         {view === 'home' && (
           <>
             <AppHeader level={level} showBack={false} players={headerPlayers} logoSignal={heroPlaying} />
