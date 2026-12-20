@@ -73,6 +73,9 @@ export function DailyHomeCard({ playerId, grade, onStart }) {
 // player answers everywhere), a clock against the goal time, then fixing
 // the ones missed, then the result.
 // Tap & learn for the littlest (TapLearn.jsx), else the practice sheet.
+const HELP_TIP_KEY = 'mathpop-help-tip-v1';
+// Seconds on one question before the ? button offers help.
+const STUCK_SECS = 20;
 export function DailySheet(props) {
   const d = useDaily(props.playerId, props.grade);
   const [explore] = useState(() => exploreOn(d));
@@ -255,6 +258,58 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
       : tenHelp && helpOpen && ot.opened
         ? { above: { 1: String(Math.floor(stack.a / 10) - 1), 0: String((stack.a % 10) + 10) }, strike: [1], col: -1 }
         : null;
+  // Showing kids the ? button: on their very first sheet a bubble points
+  // at it, and on any sheet, after STUCK_SECS on one question the ? wiggles
+  // and Pip says to tap it (once per question).
+  const helpShown = Boolean(help) && !show && !(phase === 'fix' && helped.current.has(qs.indexOf(q)));
+  const [helpTip, setHelpTip] = useState(() => {
+    try {
+      return !localStorage.getItem(HELP_TIP_KEY);
+    } catch {
+      return false;
+    }
+  });
+  const [stuck, setStuck] = useState(false);
+  const seeHelpTip = () => {
+    setHelpTip(false);
+    try {
+      localStorage.setItem(HELP_TIP_KEY, '1');
+    } catch {
+      /* storage blocked */
+    }
+  };
+  useEffect(() => {
+    if (helpTip && helpShown && phase === 'go' && i === 0) {
+      const t = setTimeout(() => speak('Stuck? Tap the question mark, and I’ll show you how!'), 2500);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [helpTip, helpShown]);
+  // The tip covers part of the problem: it goes away by itself after a
+  // few seconds, or as soon as they start answering.
+  useEffect(() => {
+    if (!helpTip || !helpShown) return undefined;
+    if (value) {
+      seeHelpTip();
+      return undefined;
+    }
+    const t = setTimeout(seeHelpTip, 8000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [helpTip, helpShown, value]);
+  useEffect(() => {
+    setStuck(false);
+    if (!helpShown || phase === 'result') return undefined;
+    const t = setTimeout(() => {
+      if (helpOpenRef.current) return;
+      setStuck(true);
+      speak('Stuck? Tap the question mark for help!');
+    }, STUCK_SECS * 1000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [i, fixAt, phase, helpShown]);
+
   // What the voice says before the next question: the answer just picked
   // and whether it was right ("7. Right!"), so a new question's speech
   // doesn't cut it off.
@@ -531,12 +586,22 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
             {show || (isDots(q.text) ? q.text : showQ(q))}
           </button>
         )}
-        {help && !show && !(phase === 'fix' && helped.current.has(qs.indexOf(q))) && (
+        {helpShown && helpTip && !helpOpen && (
+          <div className="dm-help-tip" role="note">
+            <b>Stuck?</b> Tap <span className="dm-help-tip-q">?</span> to see how.
+            <button type="button" onClick={seeHelpTip}>
+              Got it
+            </button>
+          </div>
+        )}
+        {helpShown && (
           <button
             type="button"
             aria-label={helpOpen ? 'Hide help' : 'Help: show me a picture'}
-            className={`dm-help-q${helpOpen ? ' dm-help-on' : ''}`}
+            className={`dm-help-q${helpOpen ? ' dm-help-on' : ''}${(stuck || helpTip) && !helpOpen ? ' dm-help-nudge' : ''}`}
             onClick={() => {
+              if (helpTip) seeHelpTip();
+              setStuck(false);
               if (!helpOpen) {
                 if (phase === 'go') helped.current.add(i);
                 speak(help.say);
