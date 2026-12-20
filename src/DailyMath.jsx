@@ -102,6 +102,11 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
   const [secs, setSecs] = useState(saved ? saved.secs : 0);
   const startRef = useRef(Date.now() - (saved ? saved.secs : 0) * 1000);
   const firstTry = useRef(saved ? saved.first || [] : []);
+  // Questions answered with the ? help open (by index). Help is for
+  // learning: those don't count as right the first time, so they can't
+  // carry a sheet to the next step, and they come back at the end of the
+  // sheet to try alone (no ? then).
+  const helped = useRef(new Set(saved ? saved.helped || [] : []));
   // The clock waits while the picture help is open.
   const pausedAt = useRef(0);
   const goal = goalSeconds(step);
@@ -246,7 +251,7 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
   const finished = useRef(false);
   const persist = () => {
     if (finished.current || phase === 'result') return;
-    saveSheetProgress(playerId, grade, { step, qs, i, phase, fixAt, missed: missedRef.current.map((x) => qs.indexOf(x)), first: firstTry.current, secs: Math.round(elapsed() * 10) / 10 });
+    saveSheetProgress(playerId, grade, { step, qs, i, phase, fixAt, missed: missedRef.current.map((x) => qs.indexOf(x)), first: firstTry.current, helped: [...helped.current], secs: Math.round(elapsed() * 10) / 10 });
   };
   const persistRef = useRef(persist);
   persistRef.current = persist;
@@ -315,7 +320,8 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
       if (m.length) {
         setPhase('fix');
         setFixAt(0);
-        speak(`${lead()}Now let's fix the ${m.length === 1 ? 'one' : m.length} you missed.`);
+        const usedHelp = m.some((x) => helped.current.has(qs.indexOf(x)));
+        speak(`${lead()}${usedHelp ? `Now try the ${m.length === 1 ? 'one' : m.length} you missed or did with help, all by yourself.` : `Now let's fix the ${m.length === 1 ? 'one' : m.length} you missed.`}`);
       } else end(took);
     }
   }
@@ -327,7 +333,7 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
     const history = firstTry.current.filter(Boolean);
     const r = finishSheet(playerId, grade, { right, of: qs.length, secs: took, mulRight, mulOf, qs: history.length ? history : null });
     saveSheetProgress(playerId, grade, null);
-    setResult({ ...r, right, of: qs.length, secs: took, from: step });
+    setResult({ ...r, right, of: qs.length, secs: took, from: step, helps: helped.current.size });
     setPhase('result');
     onDone?.(right, qs.length);
     playStickerStick();
@@ -352,8 +358,11 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
   function answer(n) {
     if (show || !q) return;
     // The history: each question's first answer, and whether it was right.
-    if (phase === 'go' && !firstTry.current[i]) firstTry.current[i] = [q.text, q.answer, String(n), Number(n) === q.answer ? 1 : 0];
+    const withHelp = phase === 'go' && helped.current.has(i);
+    if (phase === 'go' && !firstTry.current[i]) firstTry.current[i] = [q.text, q.answer, String(n), Number(n) === q.answer && !withHelp ? 1 : 0];
     if (Number(n) === q.answer) {
+      // Right, with help: learned it, and it comes back at the end to do alone.
+      if (withHelp && !missedRef.current.includes(q)) setMissed([...missedRef.current, q]);
       playCorrectChime();
       sayFirst.current = `${n}. Right!`;
       next();
@@ -435,6 +444,11 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
                     ? `Step ${result.step + 1}: ${stepName(result.step)}. Easy wins, then up again!`
                     : 'Same step next time. Every sheet makes it easier.'}
           </p>
+          {result.helps > 0 && result.result !== 'up' && (
+            <p className="dm-why">
+              {result.helps === 1 ? '1 question' : `${result.helps} questions`} done with help. Try them on your own to move up!
+            </p>
+          )}
           {result.mulUp && <p className="dm-why dm-mul-up">New times table: {stepName(result.mulStep)}!</p>}
           <Dots done={Math.min(done, SHEETS_A_DAY)} />
           <p className="dm-why">{done >= SHEETS_A_DAY ? 'Today’s sheet is done! See you tomorrow.' : 'Keep going!'}</p>
@@ -497,13 +511,14 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
             {show || (isDots(q.text) ? q.text : showQ(q))}
           </button>
         )}
-        {help && !show && (
+        {help && !show && !(phase === 'fix' && helped.current.has(qs.indexOf(q))) && (
           <button
             type="button"
             aria-label={helpOpen ? 'Hide help' : 'Help: show me a picture'}
             className={`dm-help-q${helpOpen ? ' dm-help-on' : ''}`}
             onClick={() => {
               if (!helpOpen) {
+                if (phase === 'go') helped.current.add(i);
                 speak(help.say);
                 pausedAt.current = Date.now();
               } else if (pausedAt.current) {
