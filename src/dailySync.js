@@ -1,5 +1,7 @@
 import { mergeCloudDaily } from './cloud.js';
-import { applyDailyRemote, dailyPayload } from './dailyMath.js';
+import { applyDailyRemote, dailyFor, dailyPayload } from './dailyMath.js';
+import { lockFor } from './gameLock.js';
+import { earnGameTime } from './playTime.js';
 
 // Also each player's practice and game rounds (the week, the streak) and
 // best game scores, kept on every phone of the account.
@@ -68,15 +70,33 @@ function applyExtras(id, merged) {
 // on one phone and a sheet on another make 2 sheets everywhere. Runs on
 // sign-in, after every sheet or settings change, when the internet comes
 // back, when the app comes back to the front, and every 2 minutes.
+// The sync running now, if any (pull to refresh waits for it).
+let running = null;
+let syncNow = null;
+
+// Pull to refresh (PullRefresh in App.jsx): every sync now (Daily Math,
+// stickers, Pip's Closet and the players all listen for 'online'), and a
+// promise for when Daily Math is done.
+export async function refreshNow() {
+  window.dispatchEvent(new Event('online'));
+  if (syncNow) await syncNow();
+  if (running) await running;
+}
+
 export function startDailySync(players) {
   let busy = false;
   let again = false;
   const lastSent = {};
-  async function sync() {
+  function sync() {
     if (busy) {
       again = true;
-      return;
+      return running;
     }
+    running = runSync();
+    return running;
+  }
+  syncNow = sync;
+  async function runSync() {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
     busy = true;
     try {
@@ -84,12 +104,20 @@ export function startDailySync(players) {
         const payload = payloadFor(p);
         const merged = await mergeCloudDaily(p.id, payload);
         if (!merged) continue; // offline or not set up: everything stays here, sent next time
+        // Sheets done today on another phone also earn game time here
+        // (Sheets first lock), so the games open on this phone too.
+        const doneBefore = dailyFor(p.id, p.grade).done;
         applyDailyRemote(p.id, p.grade, merged);
+        const fromElsewhere = dailyFor(p.id, p.grade).done - doneBefore;
+        if (fromElsewhere > 0 && lockFor(p.id) === 'sheets') {
+          for (let k = 0; k < fromElsewhere; k++) earnGameTime(p.id);
+        }
         applyExtras(p.id, merged);
         lastSent[p.id] = JSON.stringify(payloadFor(p));
       }
     } finally {
       busy = false;
+      running = null;
       if (again) {
         again = false;
         setTimeout(sync, 500);
@@ -113,6 +141,7 @@ export function startDailySync(players) {
   window.addEventListener('online', sync);
   document.addEventListener('visibilitychange', onVisible);
   return () => {
+    if (syncNow === sync) syncNow = null;
     clearInterval(every);
     clearTimeout(timer);
     window.removeEventListener('mathpop-daily-changed', onChange);
