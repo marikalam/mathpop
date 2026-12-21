@@ -18795,6 +18795,11 @@ button:not(:disabled):active,
 .ps-grade { min-height: 48px; border-radius: 14px; border: 2.5px solid color-mix(in srgb, var(--grade-color) 45%, #fff); background: #fff; font-weight: 700; font-size: 15px; color: #1c2540; cursor: pointer; }
 .ps-grade.ps-on { background: var(--grade-color); border-color: var(--grade-color); color: #fff; }
 .ps-note { margin: 10px 0 12px; font-size: 13px; color: #6b7280; text-align: center; }
+.ps-locks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ps-lock { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 64px; padding: 8px 6px; border-radius: 14px; border: 2.5px solid #dbe4f0; background: #fff; color: #1c2540; cursor: pointer; text-align: center; }
+.ps-lock b { font-size: 15px; }
+.ps-lock small { font-size: 12px; color: #6b7280; line-height: 1.25; }
+.ps-lock.ps-on { border-color: #3b6fef; background: #eef3ff; }
 
 /* ---------- Delete account (DeleteAccount.jsx): far below Sign out ---------- */
 .del-zone {
@@ -19146,4 +19151,38 @@ button:not(:disabled):active,
 .signups-name {
   font-weight: 700;
   color: var(--ink, #1c2540);
+}
+
+/* Daily Math home card: today's sheet as a to-do (DailyHomeCard). */
+.dm-task {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font: 700 15px 'Fredoka', ui-rounded, system-ui, sans-serif;
+  white-space: nowrap;
+}
+.dm-task i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 2.5px solid #fff;
+  border-radius: 6px;
+  font-style: normal;
+  font-size: 14px;
+  line-height: 1;
+}
+.dm-task-done {
+  background: #ffd23f;
+  color: #173a66;
+}
+.dm-task-done i {
+  border-color: #173a66;
+  background: #173a66;
+  color: #ffd23f;
 }
