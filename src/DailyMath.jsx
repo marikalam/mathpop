@@ -12,7 +12,8 @@ import TracePad from './TracePad.jsx';
 import TapLearn from './TapLearn.jsx';
 import { loadDigitModel } from './digitModel.js';
 import { recognizeNumber } from './handwriting.js';
-import { session, minutesPerSheet } from './playTime.js';
+import { session, minutesPerSheet, clockText, useGameClock } from './playTime.js';
+import { lockFor, useLocks } from './gameLock.js';
 
 // Daily Math (dailyMath.js): the sheet, the home page card and the
 // grown-ups' card.
@@ -46,15 +47,30 @@ function Dots({ done }) {
 export function DailyHomeCard({ playerId, grade, onStart }) {
   const d = useDaily(playerId, grade);
   const finished = d.done >= SHEETS_A_DAY;
+  // Sheets first: the game time the sheets have earned, in place of the
+  // to-do (it counts down while a game is played).
+  useLocks();
+  const sheetsFirst = lockFor(playerId) === 'sheets';
+  const gameLeft = useGameClock(playerId, false);
   return (
     <button type="button" className={`dm-home${finished ? ' dm-home-done' : ''}`} onClick={onStart}>
       <span className="dm-home-top">
         <b>Daily Math</b>
-        {/* Today's task, like a to-do: an empty box to tick, ticked when done. */}
-        <span className={`dm-task${finished ? ' dm-task-done' : ''}`} aria-label={finished ? 'Done today' : 'To do today'}>
-          <i aria-hidden="true">{finished ? '✓' : ''}</i>
-          {finished ? 'Done!' : 'To do'}
-        </span>
+        {sheetsFirst && gameLeft > 0 ? (
+          <span className="dm-task dm-task-time" aria-label={`${clockText(gameLeft)} of games left`}>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" strokeWidth="2.5" />
+              <path d="M12 9v4l2.5 2M10 3h4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+            </svg>
+            {clockText(gameLeft)} of games
+          </span>
+        ) : (
+          /* Today's task, like a to-do: an empty box to tick, ticked when done. */
+          <span className={`dm-task${finished && !sheetsFirst ? ' dm-task-done' : ''}`} aria-label={finished && !sheetsFirst ? 'Done today' : 'To do'}>
+            <i aria-hidden="true">{finished && !sheetsFirst ? '✓' : ''}</i>
+            {sheetsFirst ? 'Sheet for games' : finished ? 'Done!' : 'To do'}
+          </span>
+        )}
       </span>
       <span className="dm-home-level">
         Level {levelOf(d.step).n}: {levelOf(d.step).name}
