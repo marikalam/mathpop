@@ -6,7 +6,7 @@ import WritePad from './WritePad.jsx';
 import { NumPad } from './gameKit.jsx';
 import { nearMisses } from './ops.js';
 import { playCorrectChime, playIncorrectBuzz, playStickerPick, playStickerStick, speak } from './sound.js';
-import { LEVELS, MUL_COUNT, SHEETS_A_DAY, STEPS, clock, dailyFor, gradeLike, exploreOn, setExploreOn, finishSheet, goalSeconds, levelOf, makeSheet, helpOn, mulMixing, saveSheetProgress, savedSheet, mulStepOf, setHelpOn, setMulOn, setStep, stepName } from './dailyMath.js';
+import { LEVELS, MUL_COUNT, SHEETS_A_DAY, STEPS, clock, dailyFor, gradeLike, exploreOn, setExploreOn, finishSheet, goalSeconds, levelOf, makeSheet, helpOn, mulMixing, saveSheetProgress, savedSheet, mulStepOf, setMulOn, setStep, stepName } from './dailyMath.js';
 import { helpFor } from './SheetHelp.jsx';
 import TracePad from './TracePad.jsx';
 import TapLearn from './TapLearn.jsx';
@@ -685,6 +685,25 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
   );
 }
 
+// An on/off switch for a grown-up's setting.
+function Switch({ label, on, onChange }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} className={`dm-switch${on ? ' dm-switch-on' : ''}`} onClick={() => onChange(!on)}>
+      <i />
+    </button>
+  );
+}
+
+// The last few sheets in one plain line: how many right and how long, on
+// average ("Last 5 sheets: about 17 of 20 right, 3 min each").
+function recentLine(log) {
+  const last = log.slice(-5);
+  const right = Math.round(last.reduce((n, s) => n + s.right, 0) / last.length);
+  const of = Math.round(last.reduce((n, s) => n + s.of, 0) / last.length);
+  const mins = Math.max(1, Math.round(last.reduce((n, s) => n + s.secs, 0) / last.length / 60));
+  return `Last ${last.length} ${last.length === 1 ? 'sheet' : 'sheets'}: about ${right} of ${of} right, ${mins} min each`;
+}
+
 // Players & grades: each player's step, today's sheets and the last few
 // sheets; a grown-up (through the gate) can move a player to another step.
 export function DailyParentCard({ players, gated }) {
@@ -698,11 +717,7 @@ export function DailyParentCard({ players, gated }) {
     <section className="sgm-card dm-card" aria-labelledby="dm-title">
       <div className="sgm-head">
         <h3 id="dm-title">Daily Math</h3>
-        <p>
-          1 sheet of 20 a day (more if you like), on {STEPS.length} small steps in {LEVELS.length} levels (counting, adding, taking away, bigger numbers, times tables, dividing,
-          big multiplying and dividing). Two great sheets in a row (18 of 20 right, inside the goal time) move up a step; two rough ones move back a step.
-          Times tables start after adding and taking away with bigger numbers. Each sheet has 2 review questions, and missed questions are fixed at the end.
-        </p>
+        <p>One sheet of 20 questions a day. Two great sheets in a row move your child up a step; two hard ones move them back.</p>
       </div>
       {players.map((p) => {
         const d = dailyFor(p.id, p.grade);
@@ -710,19 +725,10 @@ export function DailyParentCard({ players, gated }) {
           <div key={p.id} className="pt-row">
             <div className="pt-who">
               <b>{p.name}</b>
-              <small>
-                {exploreOn(d) ? 'Tap & learn sheets' : `Level ${levelOf(d.step).n} (${levelOf(d.step).name}, ${gradeLike(d.step)}) · Step ${d.step + 1} of ${STEPS.length}: ${stepName(d.step)}`} · {d.done >= SHEETS_A_DAY ? 'sheet done today' : 'no sheet yet today'}
-              </small>
+              <small>{exploreOn(d) ? 'Tap & learn sheets' : `Level ${levelOf(d.step).n}: ${levelOf(d.step).name} (${gradeLike(d.step)})`}</small>
+              <small>{exploreOn(d) ? '' : `Working on: ${stepName(d.step)} · `}{d.done >= SHEETS_A_DAY ? "Today's sheet is done" : "Today's sheet not done yet"}</small>
+              {d.log.length > 0 && <small className="dm-recent">{recentLine(d.log)}</small>}
             </div>
-            {d.log.length > 0 && (
-              <div className="dm-log">
-                {d.log.slice(-5).reverse().map((s, k) => (
-                  <span key={k} className={s.right >= s.of - 1 && s.secs <= s.goal ? 'dm-log-good' : ''}>
-                    {s.right}/{s.of} · {clock(s.secs)}
-                  </span>
-                ))}
-              </div>
-            )}
             {/* Tap & learn: always-right sheets for the littlest. */}
             {(d.step < STEPS.findIndex((x) => x[0] === 'Trace 1, 2 and 3') + 8 || exploreOn(d)) && (
               <div className="dm-mul">
@@ -730,16 +736,7 @@ export function DailyParentCard({ players, gated }) {
                   Tap &amp; learn
                   <small>{exploreOn(d) ? 'Every tap is right: counting, number rods, ten frames, number bonds (Montessori and Singapore math)' : 'Easy sheets for little ones, where every tap is right'}</small>
                 </span>
-                <div className="pt-opts" role="group" aria-label={`Tap and learn for ${p.name}`}>
-                  {[
-                    [true, 'On'],
-                    [false, 'Off'],
-                  ].map(([on, label]) => (
-                    <button key={label} type="button" className={`pt-opt${exploreOn(d) === on ? ' pt-on' : ''}`} aria-pressed={exploreOn(d) === on} onClick={() => gated(() => setExploreOn(p.id, p.grade, on))}>
-                      {label}
-                    </button>
-                  ))}
-                </div>
+                <Switch label={`Tap and learn for ${p.name}`} on={exploreOn(d)} onChange={(on) => gated(() => setExploreOn(p.id, p.grade, on))} />
               </div>
             )}
             {/* Times tables in every sheet, for a player not at them yet. */}
@@ -749,36 +746,11 @@ export function DailyParentCard({ players, gated }) {
                   Times tables in every sheet
                   <small>{d.mulOn ? `${MUL_COUNT} of the 20 questions: ${stepName(mulStepOf(d))}` : `Adds ${MUL_COUNT} times-table questions to each sheet`}</small>
                 </span>
-                <div className="pt-opts" role="group" aria-label={`Times tables for ${p.name}`}>
-                  {[
-                    [true, 'On'],
-                    [false, 'Off'],
-                  ].map(([on, label]) => (
-                    <button key={label} type="button" className={`pt-opt${!!d.mulOn === on ? ' pt-on' : ''}`} aria-pressed={!!d.mulOn === on} onClick={() => gated(() => setMulOn(p.id, p.grade, on))}>
-                      {label}
-                    </button>
-                  ))}
-                </div>
+                <Switch label={`Times tables for ${p.name}`} on={!!d.mulOn} onChange={(on) => gated(() => setMulOn(p.id, p.grade, on))} />
               </div>
             )}
-            <div className="dm-mul">
-              <span>
-                Picture help in sheets
-                <small>{helpOn(d) ? 'A Help button draws each question to count' : 'No Help button'}</small>
-              </span>
-              <div className="pt-opts" role="group" aria-label={`Picture help for ${p.name}`}>
-                {[
-                  [true, 'On'],
-                  [false, 'Off'],
-                ].map(([on, label]) => (
-                  <button key={label} type="button" className={`pt-opt${helpOn(d) === on ? ' pt-on' : ''}`} aria-pressed={helpOn(d) === on} onClick={() => gated(() => setHelpOn(p.id, p.grade, on))}>
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
             <label className="dm-move">
-              <span>Move to step</span>
+              <span>Change step</span>
               <select
                 value={d.step}
                 onChange={(e) => {
