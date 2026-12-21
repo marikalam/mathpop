@@ -16122,8 +16122,11 @@ body {
   overflow-x: auto;
   scrollbar-width: none;
   background: var(--bg);
-  /* Cover the strip between the tabs and the top of the screen too, so
-     what scrolls up behind them doesn't show above the tabs. */
+}
+/* Once stuck at the top: cover the strip between the tabs and the top of
+   the screen too, so what scrolls up behind them doesn't show above them.
+   (Only then: otherwise it would hide what's just above the tabs.) */
+.home-tabs.home-tabs-stuck {
   box-shadow: 0 -40px 0 var(--bg), 0 -80px 0 var(--bg), 0 -120px 0 var(--bg);
 }
 .home-tabs::-webkit-scrollbar {
