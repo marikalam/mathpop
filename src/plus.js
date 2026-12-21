@@ -3,8 +3,9 @@ import { NativePurchases, PURCHASE_TYPE } from '@capgo/native-purchases';
 import { loadFamilyPlus, loadPlusStart, verifyPlusPurchase } from './cloud.js';
 
 // MathPop Plus: all of MathPop, every day (and the grown-ups' extras: the
-// full progress report and assigning practice), one family plan with
-// PitchPop. Without it, kids get one free round a day. Who has it:
+// full progress report and assigning practice) for the whole family.
+// MathPop only: PitchPop is paid for separately (its own PitchPop Family).
+// Without it, kids get one free round a day. Who has it:
 //   - everyone, until the day Plus starts is set (supabase/plus_setup.sql);
 //   - founding families, free for good: anyone using MathPop before that
 //     day - this device had MathPop before it, or (iPhone) the app was
@@ -12,7 +13,7 @@ import { loadFamilyPlus, loadPlusStart, verifyPlusPurchase } from './cloud.js';
 //   - new families for 7 days from the first time MathPop opens on the
 //     device (the free trial: no account, no payment details); making a
 //     family account afterwards gives 7 days from the account's day;
-//   - families who subscribe in the iPhone app (or in PitchPop): the
+//   - families who subscribe in the MathPop iPhone app: the
 //     purchase is checked with Apple (verify-plus) and saved to the family
 //     account, so every device and both apps have it.
 // TestFlight and App Review (Apple's sandbox) act as if Plus had started
@@ -192,7 +193,7 @@ export async function plusProducts() {
 }
 
 // Buys Plus: tagged with the family account (so it reaches every device
-// and PitchPop), then checked with Apple and saved to the account.
+// with MathPop), then checked with Apple and saved to the account.
 export async function buyPlus(productId, user) {
   const purchase = await NativePurchases.purchaseProduct({
     productIdentifier: productId,
