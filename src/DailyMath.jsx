@@ -50,7 +50,11 @@ export function DailyHomeCard({ playerId, grade, onStart }) {
     <button type="button" className={`dm-home${finished ? ' dm-home-done' : ''}`} onClick={onStart}>
       <span className="dm-home-top">
         <b>Daily Math</b>
-        <Dots done={Math.min(d.done, SHEETS_A_DAY)} />
+        {/* Today's task, like a to-do: an empty box to tick, ticked when done. */}
+        <span className={`dm-task${finished ? ' dm-task-done' : ''}`} aria-label={finished ? 'Done today' : 'To do today'}>
+          <i aria-hidden="true">{finished ? '✓' : ''}</i>
+          {finished ? 'Done!' : 'To do'}
+        </span>
       </span>
       <span className="dm-home-level">
         Level {levelOf(d.step).n}: {levelOf(d.step).name}

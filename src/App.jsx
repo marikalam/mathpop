@@ -80,7 +80,7 @@ import ParentGate from './ParentGate.jsx';
 import { DailyHomeCard, DailyParentCard, DailySheet, GamesLocked } from './DailyMath.jsx';
 import { dailyFor, gradeLike, gradeOfStep, levelOf, savedSheet, SHEETS_A_DAY, startAtGrade } from './dailyMath.js';
 import PlayerSetupCard from './PlayerSetupCard.jsx';
-import { lockFor, useLocks } from './gameLock.js';
+import { lockFor, setLock, useLocks } from './gameLock.js';
 import { handleBack } from './backButton.js';
 import { GameLockCard, PlayTimeCard, TimerSheet, TimesUp } from './PlayTime.jsx';
 import { addMinutes, clockText, dailyLeft, earnGameTime, earning, minutesText, session, sessionLeft, startSession, useGameClock, usePlayClock } from './playTime.js';
@@ -1098,8 +1098,9 @@ export default function App() {
   // ask the player's name and about what grade (PlayerSetupCard.jsx).
   const needsPlayerSetup =
     profileOwner === 'account' && !!cloudUser && profiles.length === 1 && /^Player \d+$/.test(profiles[0].name) && !guestMove && view === 'home';
-  function finishPlayerSetup(name, grade) {
+  function finishPlayerSetup(name, grade, lock = 'open') {
     const p = profiles[0];
+    setLock(p.id, lock);
     const next = { ...p, name, grade };
     setProfiles((prev) => prev.map((x) => (x.id === p.id ? next : x)));
     saveCloudProfile(next);

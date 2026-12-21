@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { GRADES } from './grades.js';
 import Pip from './Pip.jsx';
+import { minutesPerSheet } from './playTime.js';
 
 // After a family account is made: who's playing, and about what grade
 // they're in. The name replaces "Player 1"; the grade sets where their
@@ -11,6 +12,10 @@ const AGES = { p: 'Toddler (2–4)', k: 'Kindergarten', 1: '1st grade', 2: '2nd 
 export default function PlayerSetupCard({ onDone }) {
   const [name, setName] = useState('');
   const [grade, setGrade] = useState(null);
+  // Games: all open (the default), or a math sheet first (gameLock.js
+  // 'sheets': each sheet unlocks a few minutes of games). Changeable later
+  // in Settings, Controls.
+  const [lock, setLock] = useState('open');
   const ready = name.trim() && grade;
   return (
     <div className="handoff-backdrop" role="dialog" aria-modal="true" aria-labelledby="ps-title">
@@ -48,7 +53,20 @@ export default function PlayerSetupCard({ onDone }) {
           ))}
         </div>
         <p className="ps-note">Their sheets start a little easier than this, then move up as they master each step.</p>
-        <button type="button" className="pill-btn-primary pill-btn-full" disabled={!ready} onClick={() => onDone(name.trim().slice(0, 20), grade)}>
+        <p className="handoff-text ps-ask">Games</p>
+        <div className="ps-locks" role="radiogroup" aria-label="Games">
+          {[
+            ['open', 'All games open', 'Play any game, any time'],
+            ['sheets', '1 math sheet first', `Each sheet unlocks ${minutesPerSheet()} minutes of games`],
+          ].map(([id, label, sub]) => (
+            <button key={id} type="button" role="radio" aria-checked={lock === id} className={`ps-lock${lock === id ? ' ps-on' : ''}`} onClick={() => setLock(id)}>
+              <b>{label}</b>
+              <small>{sub}</small>
+            </button>
+          ))}
+        </div>
+        <p className="ps-note">You can change this any time in Settings.</p>
+        <button type="button" className="pill-btn-primary pill-btn-full" disabled={!ready} onClick={() => onDone(name.trim().slice(0, 20), grade, lock)}>
           {name.trim() ? `Let’s go, ${name.trim()}!` : 'Let’s go!'}
         </button>
       </div>
