@@ -127,6 +127,7 @@ const PLAYED_KEY = 'mathpop-played-once-v1';
 // What a new family has tried before the family account is required:
 // { sheet: true once a Daily Math sheet is done, games: games finished }.
 const TRIED_KEY = 'mathpop-tried-v1';
+const PREVIEW_FREE_KEY = 'mathpop-preview-free-v1';
 const ACTIVE_PLAYER_KEY = 'mathpop-active-player-v1';
 const SETTINGS_KEY = 'mathpop-settings-v1';
 const GRADE_KEY = 'mathpop-grade-v1';
@@ -727,7 +728,6 @@ function ProgressDots({ current, total }) {
 const SETTINGS_TABS = [
   ['players', 'Players', false],
   ['learning', 'Learning', false],
-  ['controls', 'Controls', true],
   ['family', 'Family', false],
   ['owner', 'Owner', true],
 ];
@@ -950,7 +950,17 @@ export default function App() {
   }
 
   // MathPop Plus (plus.js): whether this family has it, and why.
-  const [plusStatus, setPlusStatus] = useState(cachedPlus);
+  const [realPlusStatus, setPlusStatus] = useState(cachedPlus);
+  // The owner only: see MathPop the way a family without Plus does (no
+  // trial), switched in Settings → Owner. Nothing about the account
+  // changes; it's just how this device shows MathPop.
+  const [previewFree, setPreviewFree] = useState(() => readJson(PREVIEW_FREE_KEY) === true);
+  const viewingFree = statsViewer && previewFree;
+  const plusStatus = viewingFree ? { plus: false, why: null, trialOver: true } : realPlusStatus;
+  const changePreviewFree = (on) => {
+    setPreviewFree(on);
+    writeJson(PREVIEW_FREE_KEY, on);
+  };
   // Without MathPop Plus, each day: one math sheet and one game (and a
   // sheet already started can be finished). Past that, the Plus offer
   // (PlusOffer.jsx) for a grown-up: Apple's 7-day free trial.
@@ -2075,6 +2085,11 @@ export default function App() {
                 <Pip size={96} mood={streakDays(currentProfile.id) >= 2 ? 'cheer' : 'wave'} wear={closetFor(currentProfile.id).wear} />
               </button>
               <div className="home-hero-main">
+              {viewingFree && (
+                <button type="button" className="preview-free-pill" onClick={() => changePreviewFree(false)}>
+                  Viewing as a free family · Back to Plus
+                </button>
+              )}
               <h2 className="home-hello">Hi {currentProfile.name}!</h2>
               {/* Grade and streak in one quiet line (the grade is set by a
                   grown-up in Players & grades). The free trial, small. */}
@@ -2738,8 +2753,11 @@ export default function App() {
             )}
             {activeSettingsTab === 'learning' && (
               <>
-                <p className="screen-sub">How each player learns: Daily Math sheets and what the games teach.</p>
+                <p className="screen-sub">How each player learns, and when games open.</p>
             <DailyParentCard players={profiles} gated={(f) => f()} />
+            {/* The game lock (Controls, together with Learning): only the
+                owner account sees this for now. */}
+            {statsViewer && <GameLockCard players={profiles} gated={(f) => f()} />}
             <button
               type="button"
               className="gg-card-link"
@@ -2751,13 +2769,6 @@ export default function App() {
               <b>What each game teaches</b>
               <span>Every game and the math it practices</span>
             </button>
-              </>
-            )}
-            {activeSettingsTab === 'controls' && statsViewer && (
-              <>
-                <p className="screen-sub">The game lock: games open once today’s sheet is done, or stay locked. Only you see these.</p>
-            {/* Play time limits: only the owner account sees this for now. */}
-            {statsViewer && <GameLockCard players={profiles} gated={(f) => f()} />}
               </>
             )}
             {activeSettingsTab === 'family' && (
@@ -2808,6 +2819,19 @@ export default function App() {
             {activeSettingsTab === 'owner' && statsViewer && (
               <>
                 <p className="screen-sub">How MathPop is doing. Only you see these.</p>
+                <section className="preview-free-card">
+                  <div>
+                    <b>See MathPop as a free family</b>
+                    <small>
+                      {viewingFree
+                        ? 'On: this device shows MathPop without Plus (one sheet and one game a day, the Plus offer). Your own Plus is unchanged.'
+                        : 'Shows MathPop the way a family without Plus sees it, on this device only.'}
+                    </small>
+                  </div>
+                  <button type="button" className={`preview-free-btn${viewingFree ? ' preview-free-on' : ''}`} onClick={() => changePreviewFree(!viewingFree)}>
+                    {viewingFree ? 'Back to Plus' : 'View as free'}
+                  </button>
+                </section>
             {statsViewer && <UsersCard onOpenStats={() => setView('stats')} />}
             {statsViewer && <PayingCard />}
             {statsViewer && <MoneyCard app="mathpop" />}

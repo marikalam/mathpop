@@ -166,7 +166,9 @@ export function setMulOn(id, grade, on) {
   writeAll(all);
 }
 // Picture help in sheets (the Help button): on unless a grown-up turns it off.
-export const helpOn = (d) => d.help !== false;
+// Picture help is always on now (no longer a setting): a Help button draws
+// each question to count.
+export const helpOn = () => true;
 export function setHelpOn(id, grade, on) {
   const all = readAll();
   const d = dailyFor(id, grade);
