@@ -35,7 +35,7 @@ export default function PlusOffer({ reason, name, onTrial, onLater }) {
             <Icon name="growth" /> Each child’s full progress report
           </li>
           <li>
-            <Icon name="phone" /> One family plan: every child, every device, and PitchPop too
+            <Icon name="phone" /> One family plan: every child, every device
           </li>
         </ul>
         <button type="button" className="pill-btn-primary pill-btn-full" onClick={onTrial}>
