@@ -19113,3 +19113,11 @@ button:not(:disabled):active,
 .stats-activity-cold, .stats-family-cold { --activity: #adb5bd; --activity-bg: #f8f9fa; }
 .stats-activity-none, .stats-family-none { --activity: #e03131; --activity-bg: #fff5f5; }
 .stats-families .stats-family { padding: 8px 10px; border-left: 5px solid var(--activity); border-radius: 10px; background: var(--activity-bg); }
+
+/* Settings → Owner: see MathPop as a free family (owner only). */
+.preview-free-card { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 14px 16px; border-radius: 18px; background: #fff; box-shadow: 0 6px 16px -12px rgba(20, 30, 70, 0.5); }
+.preview-free-card > div { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.preview-free-card small { color: var(--ink-dim); font-size: 13px; line-height: 1.35; }
+.preview-free-btn { flex: none; border: none; border-radius: 999px; padding: 10px 16px; background: #4c6ef5; color: #fff; font: 700 15px 'Fredoka', ui-rounded, system-ui, sans-serif; cursor: pointer; }
+.preview-free-btn.preview-free-on { background: #f59f00; }
+.preview-free-pill { align-self: flex-start; margin: 0 0 4px; border: none; border-radius: 999px; padding: 4px 10px; background: #fff3bf; color: #8a5a00; font: 600 12px 'IBM Plex Sans', sans-serif; cursor: pointer; }
