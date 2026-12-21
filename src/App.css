@@ -19131,3 +19131,16 @@ button:not(:disabled):active,
 .dm-switch-on i { transform: translateX(20px); }
 .dm-card .pt-who small { display: block; }
 .dm-recent { color: #2f7a3f; }
+
+/* Sign-ups: each row colored by how often that family plays, like Each family. */
+.signups-list .signups-row[class*='stats-family-'] {
+  margin-bottom: 6px;
+  padding: 8px 10px;
+  border-left: 5px solid var(--activity);
+  border-radius: 10px;
+  background: var(--activity-bg);
+}
+.signups-name {
+  font-weight: 700;
+  color: var(--ink, #1c2540);
+}
