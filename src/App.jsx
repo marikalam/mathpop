@@ -1616,6 +1616,21 @@ export default function App() {
   // each player's sticker book, synced across their phones.
   const signedIn = profileOwner === 'account' && !!cloudUser;
   const pageRef = useRef(null);
+  // Sticky tabs (.home-tabs) get .home-tabs-stuck while stuck at the top,
+  // so only then do they cover the strip above them.
+  useEffect(() => {
+    const page = pageRef.current;
+    if (!page) return undefined;
+    const check = () => {
+      const top = page.getBoundingClientRect().top + parseFloat(getComputedStyle(page).paddingTop || '0');
+      page.querySelectorAll('.home-tabs').forEach((el) => {
+        el.classList.toggle('home-tabs-stuck', page.scrollTop > 0 && el.getBoundingClientRect().top <= top + 1);
+      });
+    };
+    check();
+    page.addEventListener('scroll', check, { passive: true });
+    return () => page.removeEventListener('scroll', check);
+  }, [view]);
   const [, setStickerTick] = useState(0);
   const profilesRef = useRef(profiles);
   profilesRef.current = profiles;
