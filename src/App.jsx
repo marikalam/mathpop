@@ -728,7 +728,6 @@ function ProgressDots({ current, total }) {
 const SETTINGS_TABS = [
   ['players', 'Players', false],
   ['learning', 'Learning', false],
-  ['controls', 'Controls', true],
   ['family', 'Family', false],
   ['owner', 'Owner', true],
 ];
@@ -2754,8 +2753,11 @@ export default function App() {
             )}
             {activeSettingsTab === 'learning' && (
               <>
-                <p className="screen-sub">How each player learns: Daily Math sheets and what the games teach.</p>
+                <p className="screen-sub">How each player learns, and when games open.</p>
             <DailyParentCard players={profiles} gated={(f) => f()} />
+            {/* The game lock (Controls, together with Learning): only the
+                owner account sees this for now. */}
+            {statsViewer && <GameLockCard players={profiles} gated={(f) => f()} />}
             <button
               type="button"
               className="gg-card-link"
@@ -2767,13 +2769,6 @@ export default function App() {
               <b>What each game teaches</b>
               <span>Every game and the math it practices</span>
             </button>
-              </>
-            )}
-            {activeSettingsTab === 'controls' && statsViewer && (
-              <>
-                <p className="screen-sub">The game lock: games open once today’s sheet is done, or stay locked. Only you see these.</p>
-            {/* Play time limits: only the owner account sees this for now. */}
-            {statsViewer && <GameLockCard players={profiles} gated={(f) => f()} />}
               </>
             )}
             {activeSettingsTab === 'family' && (
