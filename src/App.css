@@ -19121,3 +19121,13 @@ button:not(:disabled):active,
 .preview-free-btn { flex: none; border: none; border-radius: 999px; padding: 10px 16px; background: #4c6ef5; color: #fff; font: 700 15px 'Fredoka', ui-rounded, system-ui, sans-serif; cursor: pointer; }
 .preview-free-btn.preview-free-on { background: #f59f00; }
 .preview-free-pill { align-self: flex-start; margin: 0 0 4px; border: none; border-radius: 999px; padding: 4px 10px; background: #fff3bf; color: #8a5a00; font: 600 12px 'IBM Plex Sans', sans-serif; cursor: pointer; }
+
+/* Learning settings: simple on/off switches and a plain summary line. */
+.dm-card .dm-mul { flex-wrap: nowrap; }
+.dm-card .dm-mul > span { flex: 1; min-width: 0; }
+.dm-switch { flex: none; position: relative; width: 52px; height: 32px; padding: 0; border: none; border-radius: 999px; background: #cbd5e1; cursor: pointer; transition: background 0.15s; }
+.dm-switch i { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: transform 0.15s; }
+.dm-switch-on { background: #34c759; }
+.dm-switch-on i { transform: translateX(20px); }
+.dm-card .pt-who small { display: block; }
+.dm-recent { color: #2f7a3f; }
