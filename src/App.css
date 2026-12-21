@@ -19186,3 +19186,9 @@ button:not(:disabled):active,
   background: #173a66;
   color: #ffd23f;
 }
+.dm-task-time {
+  padding-left: 9px;
+  background: #ffd23f;
+  color: #173a66;
+  font-variant-numeric: tabular-nums;
+}
