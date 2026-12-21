@@ -65,7 +65,7 @@ function shortDate(iso) {
 
 // The family accounts, newest first: email, when they signed up, and how
 // many players they have. "Copy emails" puts them all on the clipboard.
-function Signups({ signups, days }) {
+function Signups({ signups, days, families }) {
   const [copied, setCopied] = useState(false);
   if (signups === undefined) return null;
   if (signups === null) {
@@ -77,6 +77,7 @@ function Signups({ signups, days }) {
     );
   }
   const list = signups.accounts || [];
+  const byEmail = Object.fromEntries((families || []).map((f) => [f.email, f]));
   async function copy() {
     try {
       await navigator.clipboard.writeText(list.map((a) => a.email).join('\n'));
@@ -99,12 +100,22 @@ function Signups({ signups, days }) {
       <p className="stats-note signups-note">
         {signups.total} {signups.total === 1 ? 'family account' : 'family accounts'}
       </p>
+      {families && (
+        <div className="stats-activity-key">
+          {ACTIVITY.map(([k, label]) => (
+            <span key={k} className={`stats-activity stats-activity-${k}`}>
+              <i aria-hidden="true" /> {label}
+            </span>
+          ))}
+        </div>
+      )}
       {list.length === 0 ? (
         <p className="stats-empty">No sign-ups yet</p>
       ) : (
         <ul className="signups-list">
           {list.map((a) => (
-            <li key={a.email} className="signups-row">
+            <li key={a.email} className={`signups-row${byEmail[a.email] ? ` stats-family-${activity(byEmail[a.email])}` : ''}`}>
+              {byEmail[a.email]?.name && <span className="signups-name">{byEmail[a.email].name}</span>}
               <span className="signups-email">
                 {a.email}
                 {a.isNew && <span className="signups-new">New</span>}
@@ -469,16 +480,8 @@ function activity(f) {
   return 'cold';
 }
 
-function FamilyDetails({ gradeName }) {
-  const [families, setFamilies] = useState(undefined);
+function FamilyDetails({ gradeName, families }) {
   const [open, setOpen] = useState(null);
-  useEffect(() => {
-    let live = true;
-    loadFamilyStats().then((f) => live && setFamilies(f));
-    return () => {
-      live = false;
-    };
-  }, []);
   if (!families) return null;
   return (
     <>
@@ -546,6 +549,7 @@ export default function StatsScreen({ topicName, gradeName }) {
   const days = ALL_DAYS;
   const [stats, setStats] = useState(undefined);
   const [signups, setSignups] = useState(undefined);
+  const [families, setFamilies] = useState(undefined);
   const [store, setStore] = useState(undefined);
   const [hover, setHover] = useState(null);
 
@@ -557,6 +561,8 @@ export default function StatsScreen({ topicName, gradeName }) {
     loadStats(days).then((s) => live && setStats(s));
     loadStoreStats(days).then((s) => live && setStore(s));
     loadSignups(days).then((s) => live && setSignups(s));
+    // Each family's activity colors the sign-ups too (like PitchPop's).
+    loadFamilyStats().then((f) => live && setFamilies(f));
     return () => {
       live = false;
     };
@@ -596,7 +602,7 @@ export default function StatsScreen({ topicName, gradeName }) {
           </p>
 
           <AppStore store={store} days={days} />
-          <Signups signups={signups} days={days} />
+          <Signups signups={signups} days={days} families={families} />
 
           <section className="stats-card">
             <h3 className="stats-card-title">Devices using MathPop each day</h3>
@@ -647,7 +653,7 @@ export default function StatsScreen({ topicName, gradeName }) {
           <BarList title="Language" rows={sortedRows(stats.languages, LANG_NAMES)} />
         </>
       )}
-      <FamilyDetails gradeName={gradeName} />
+      <FamilyDetails gradeName={gradeName} families={families} />
       </div>
     </div>
   );
