@@ -66,6 +66,7 @@ import PlayerStats from './PlayerStats.jsx';
 import SoundOffButton from './SoundOffButton.jsx';
 import PitchPopStats from './other/PitchPopStats.jsx';
 import PayingCard from './PayingCard.jsx';
+import TrialCard from './TrialCard.jsx';
 import ReviewsCard from './ReviewsCard.jsx';
 import PinchZoom from './PinchZoom.jsx';
 import { Printer } from '@capgo/capacitor-printer';
@@ -2850,6 +2851,7 @@ export default function App() {
                 </section>
             {statsViewer && <UsersCard onOpenStats={() => setView('stats')} />}
             {statsViewer && <PayingCard />}
+            {statsViewer && <TrialCard />}
             {statsViewer && <MoneyCard app="mathpop" />}
             {statsViewer && <ReviewsCard />}
             {statsViewer && <GiftsCard />}

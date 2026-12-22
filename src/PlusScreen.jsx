@@ -109,7 +109,7 @@ export default function PlusScreen({ status, user, onStatus, onSignIn, openOutsi
         <>
           {!user && (
             <div className="plus-signin">
-              <p>Sign in to your family account first, so Plus works on all your devices and in PitchPop.</p>
+              <p>Sign in to your family account first, so Plus works on all your devices.</p>
               <button className="pill-btn-secondary" onClick={onSignIn}>
                 Sign in or create account
               </button>
