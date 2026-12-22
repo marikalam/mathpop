@@ -61,22 +61,18 @@ import {
 } from './cloud.js';
 import { listenForAppLinks } from './appLink.js';
 import { statAppOpened, statRoundDone } from './stats.js';
-import StatsScreen, { UsersCard } from './StatsScreen.jsx';
+import StatsScreen from './StatsScreen.jsx';
 import PlayerStats from './PlayerStats.jsx';
 import SoundOffButton from './SoundOffButton.jsx';
 import PitchPopStats from './other/PitchPopStats.jsx';
-import PayingCard from './PayingCard.jsx';
-import TrialCard from './TrialCard.jsx';
-import ReviewsCard from './ReviewsCard.jsx';
+import OwnerPanel from './OwnerPanel.jsx';
 import PinchZoom from './PinchZoom.jsx';
 import { Printer } from '@capgo/capacitor-printer';
 import WeekCard from './WeekCard.jsx';
 import TrialRecap from './TrialRecap.jsx';
-import MoneyCard from './MoneyCard.jsx';
 import WelcomeCard from './WelcomeCard.jsx';
 import { CardArt, cardColors, hasCardArt } from './GameCards.jsx';
 import GameGuide from './GameGuide.jsx';
-import GiftsCard from './GiftsCard.jsx';
 import ParentGate from './ParentGate.jsx';
 import { DailyHomeCard, DailyParentCard, DailySheet, GamesLocked } from './DailyMath.jsx';
 import { dailyFor, gradeLike, gradeOfStep, levelOf, savedSheet, SHEETS_A_DAY, startAtGrade } from './dailyMath.js';
@@ -2834,28 +2830,7 @@ export default function App() {
               </>
             )}
             {activeSettingsTab === 'owner' && statsViewer && (
-              <>
-                <p className="screen-sub">How MathPop is doing. Only you see these.</p>
-                <section className="preview-free-card">
-                  <div>
-                    <b>See MathPop as a free family</b>
-                    <small>
-                      {viewingFree
-                        ? 'On: this device shows MathPop without Plus (one sheet and one game a day, the Plus offer). Your own Plus is unchanged.'
-                        : 'Shows MathPop the way a family without Plus sees it, on this device only.'}
-                    </small>
-                  </div>
-                  <button type="button" className={`preview-free-btn${viewingFree ? ' preview-free-on' : ''}`} onClick={() => changePreviewFree(!viewingFree)}>
-                    {viewingFree ? 'Back to Plus' : 'View as free'}
-                  </button>
-                </section>
-            {statsViewer && <UsersCard onOpenStats={() => setView('stats')} />}
-            {statsViewer && <PayingCard />}
-            {statsViewer && <TrialCard />}
-            {statsViewer && <MoneyCard app="mathpop" />}
-            {statsViewer && <ReviewsCard />}
-            {statsViewer && <GiftsCard />}
-              </>
+              <OwnerPanel app="mathpop" viewingFree={viewingFree} onPreviewFree={changePreviewFree} onOpenStats={() => setView('stats')} />
             )}
           </>
         )}
