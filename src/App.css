@@ -19205,3 +19205,10 @@ button:not(:disabled):active,
 .dm-hint { display: flex; justify-content: center; margin: 10px 0 0; }
 .dm-hint-btn { border: 2px dashed #f59f00; border-radius: 999px; padding: 8px 16px; background: #fff9db; color: #8a5a00; font: 700 16px 'Fredoka', ui-rounded, system-ui, sans-serif; cursor: pointer; }
 .dm-hint-line { max-width: 100%; border: none; border-radius: 14px; padding: 10px 14px; background: #fff9db; color: #5c3d00; font: 600 16px/1.35 'Fredoka', ui-rounded, system-ui, sans-serif; text-align: left; cursor: pointer; }
+
+/* Settings -> Players & learning: numbered sections. */
+.set-section { margin: 0 0 18px; padding: 14px 14px 16px; border-radius: 20px; background: rgba(255, 255, 255, 0.55); border: 1px solid rgba(20, 30, 70, 0.07); }
+.set-section-title { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font: 700 20px 'Fredoka', ui-rounded, system-ui, sans-serif; color: var(--ink); }
+.set-section-num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #4c6ef5; color: #fff; font-size: 15px; }
+.set-section-sub { margin: 0 0 12px; color: var(--ink-dim); font-size: 14px; line-height: 1.35; }
+.set-section .settings-list { margin-top: 10px; }

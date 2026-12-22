@@ -723,8 +723,7 @@ function ProgressDots({ current, total }) {
 
 // The settings page's tabs: [id, name, owner only].
 const SETTINGS_TABS = [
-  ['players', 'Players', false],
-  ['learning', 'Learning', false],
+  ['players', 'Players & learning', false],
   ['family', 'Family', false],
   ['owner', 'Owner', true],
 ];
@@ -851,7 +850,7 @@ export default function App() {
   const [settingsTab, setSettingsTab] = useState(() => {
     try {
       const t = localStorage.getItem('mathpop-settings-tab-v1');
-      return SETTINGS_TABS.some((x) => x[0] === t) ? t : 'players';
+      return SETTINGS_TABS.some((x) => x[0] === t) ? t : 'players'; // (the old Learning tab is now in Players)
     } catch {
       return 'players';
     }
@@ -2740,48 +2739,54 @@ export default function App() {
             </div>
             {activeSettingsTab === 'players' && (
               <>
-                <p className="screen-sub">Set each player’s name and how they answer. Games follow each player’s Daily Math sheet level.</p>
-            <SyncStatus user={profileOwner === 'account' ? cloudUser : null} onOpenAccount={openAccount} />
-            <div className="settings-list">
-              {draftProfiles.map((p) => (
-                <PlayerSettingsCard
-                  key={p.id}
-                  profile={p}
-                  onUpdate={(changes) => updateDraftProfile(p.id, changes)}
-                  onRemove={() => removePlayer(p.id)}
-                  canRemove={draftProfiles.length > 1}
-                  stats={(progress[p.id] || {})[gradeInfo(p.grade).id]}
-                />
-              ))}
-            </div>
-            <AddPlayerForm onAdd={addPlayer} />
-            {voiceQuality === 'basic-system' && voiceUpgradeTip() && <p className="screen-sub voice-tip">{voiceUpgradeTip()}</p>}
-            <button className="pill-btn-primary pill-btn-full" onClick={savePlayersScreen}>
-              Save players
-            </button>
-            <button className="back-link back-link-center" onClick={goHome}>
-              Cancel
-            </button>
-              </>
-            )}
-            {activeSettingsTab === 'learning' && (
-              <>
-                <p className="screen-sub">How each player learns, and when games open.</p>
-            <DailyParentCard players={profiles} gated={(f) => f()} />
-            {/* The game lock (Controls, together with Learning): only the
-                owner account sees this for now. */}
-            {statsViewer && <GameLockCard players={profiles} gated={(f) => f()} />}
-            <button
-              type="button"
-              className="gg-card-link"
-              onClick={() => {
-                setGuideBack('players');
-                setView('guide');
-              }}
-            >
-              <b>What each game teaches</b>
-              <span>Every game and the math it practices</span>
-            </button>
+                {/* Players and how they learn, together: who plays, their
+                    daily sheets, when games open, then the game guide. */}
+                <section className="set-section">
+                  <h3 className="set-section-title"><span className="set-section-num">1</span> Players</h3>
+                  <p className="set-section-sub">Each player’s name and how they answer. Games follow each player’s Daily Math level.</p>
+                  <SyncStatus user={profileOwner === 'account' ? cloudUser : null} onOpenAccount={openAccount} />
+                  <div className="settings-list">
+                    {draftProfiles.map((p) => (
+                      <PlayerSettingsCard
+                        key={p.id}
+                        profile={p}
+                        onUpdate={(changes) => updateDraftProfile(p.id, changes)}
+                        onRemove={() => removePlayer(p.id)}
+                        canRemove={draftProfiles.length > 1}
+                        stats={(progress[p.id] || {})[gradeInfo(p.grade).id]}
+                      />
+                    ))}
+                  </div>
+                  <AddPlayerForm onAdd={addPlayer} />
+                  {voiceQuality === 'basic-system' && voiceUpgradeTip() && <p className="screen-sub voice-tip">{voiceUpgradeTip()}</p>}
+                  <button className="pill-btn-primary pill-btn-full" onClick={savePlayersScreen}>
+                    Save players
+                  </button>
+                </section>
+                <section className="set-section">
+                  <h3 className="set-section-title"><span className="set-section-num">2</span> Learning</h3>
+                  <DailyParentCard players={profiles} gated={(f) => f()} />
+                </section>
+                {statsViewer && (
+                  <section className="set-section">
+                    <h3 className="set-section-title"><span className="set-section-num">3</span> Games</h3>
+                    <GameLockCard players={profiles} gated={(f) => f()} />
+                  </section>
+                )}
+                <button
+                  type="button"
+                  className="gg-card-link"
+                  onClick={() => {
+                    setGuideBack('players');
+                    setView('guide');
+                  }}
+                >
+                  <b>What each game teaches</b>
+                  <span>Every game and the math it practices</span>
+                </button>
+                <button className="back-link back-link-center" onClick={goHome}>
+                  Cancel
+                </button>
               </>
             )}
             {activeSettingsTab === 'family' && (
