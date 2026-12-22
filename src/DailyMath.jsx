@@ -282,6 +282,12 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
   // at it, and on any sheet, after STUCK_SECS on one question the ? wiggles
   // and Pip says to tap it (once per question).
   const helpShown = Boolean(help) && !show && !(phase === 'fix' && helped.current.has(qs.indexOf(q)));
+  // Fixing a question they used the full ? help on: no picture this time,
+  // but a small hint (one nudge for the first step, no answer) is there.
+  const hintShown = Boolean(help) && !show && !helpShown && phase === 'fix';
+  const [hintOpen, setHintOpen] = useState(false);
+  useEffect(() => setHintOpen(false), [q]);
+  const hint = hintShown ? smallHint(q.text, stack) || help.say : null;
   const [helpTip, setHelpTip] = useState(() => {
     try {
       return !localStorage.getItem(HELP_TIP_KEY);
@@ -637,6 +643,26 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
           </button>
         )}
         </div>
+        {hintShown && (
+          <div className="dm-hint">
+            {hintOpen ? (
+              <button type="button" className="dm-hint-line" onClick={() => speak(hint)}>
+                <span aria-hidden="true">💡</span> {hint}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="dm-hint-btn"
+                onClick={() => {
+                  setHintOpen(true);
+                  speak(hint);
+                }}
+              >
+                <span aria-hidden="true">💡</span> Small hint
+              </button>
+            )}
+          </div>
+        )}
         {help && helpOpen && !show && (
           <div
             className="dm-help-pic"
@@ -912,6 +938,23 @@ export function GamesLocked({ playerId, grade, mode, onSheet }) {
 // column, ones first, right to left.
 const COLS = ['Ones', 'Tens', 'Hundreds', 'Thousands'];
 const FIRST_STACK = STEPS.findIndex((s) => s[0] === 'Two digits + one digit');
+// One small nudge for the first step of a stacked question (the ones),
+// never the answer. null: not a stacked question.
+export function smallHint(text, stack) {
+  if (!stack) return null;
+  const { a, b, op } = stack;
+  const a1 = a % 10;
+  const b1 = b % 10;
+  if (op === '−') {
+    return a1 < b1
+      ? `Start with the ones: ${a1} take away ${b1}? Not enough! Borrow a ten from the ${Math.floor(a / 10) % 10}, so the ones are ${a1 + 10}.`
+      : `Start with the ones: ${a1} take away ${b1}. Then do the tens.`;
+  }
+  return a1 + b1 >= 10
+    ? `Start with the ones: ${a1} + ${b1}. That's 10 or more, so carry the 1 to the tens.`
+    : `Start with the ones: ${a1} + ${b1}. Then do the tens.`;
+}
+
 export function stackOf(text, step) {
   const m = /^(\d+) ([+−]) (\d+)$/.exec(text || '');
   if (!m || step < FIRST_STACK) return null;
