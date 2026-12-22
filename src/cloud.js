@@ -562,6 +562,7 @@ export async function ownerRpc(name, args) {
 // Which device and app version a family uses, and its general area (the
 // phone's time zone and region setting, never GPS), for the owner's lists. Saved for the signed-in family, at most once a day
 // per phone.
+const PLACE_KEY = 'mathpop-family-place-v2';
 export async function saveFamilyPlace(userId, platform, appVersion) {
   try {
     const { timeZone, region } = phoneArea();
