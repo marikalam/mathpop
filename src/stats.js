@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { sendStatEvents } from './cloud.js';
+import { logActivity, sendStatEvents } from './cloud.js';
 
 // MathPop's own usage stats (supabase/mathpop_stats.sql): anonymous counts
 // for the grown-up who runs MathPop. Nothing identifies a child, a family
@@ -124,6 +124,7 @@ function openEvent() {
 
 // A finished round of practice (or a game).
 export function statRoundDone({ grade, topic, lang, correct, total }) {
+  logActivity({ kind: 'round', what: topic, correct, total });
   const round = { event: 'round', grade, topic: String(topic).slice(0, 40), lang, correct, total };
   if (openedPending) {
     openedPending = false;

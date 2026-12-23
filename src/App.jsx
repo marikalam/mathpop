@@ -1,3 +1,4 @@
+import { logActivity, setActivityWho } from './cloud.js';
 import { useSecretUnlock } from './secretUnlock.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
@@ -767,6 +768,11 @@ export default function App() {
   // into the account, and the account's players meanwhile.
   const [guestMove, setGuestMove] = useState(null);
   const currentProfile = profiles.find((p) => p.id === profile) || profiles[0];
+  // For the owner's timeline of each family (cloud.js logActivity).
+  setActivityWho(cloudUser?.id, profile);
+  useEffect(() => {
+    if (view && view !== 'home') logActivity({ kind: 'screen', what: view });
+  }, [view, profile]);
   // Each player plays at their own grade.
   // The grade a player was set up with only picks where Daily Math starts;
   // after that the games follow the sheets (the player's Daily Math step).
