@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Families from '../Families.jsx';
 import { areaName, placeName } from "../area.js";
 import { loadAppleSales, loadFamilyStats, loadMoneyProgress, loadStats, loadStoreStats } from "./pitchpopApi.js";
 import "./pitchpopStats.css";
@@ -668,6 +669,7 @@ export default function StatsScreen() {
       <UsersCard />
       <TotalsCard />
       <ProgressCard />
+      <Families app="mathpop" />
       {/* Everything else, shown straight away. */}
       <div className="stats-more">
 
@@ -776,7 +778,6 @@ export default function StatsScreen() {
             title="Language"
             rows={sortedRows(stats.languages, LANG_NAMES)}
           />
-          <FamilyDetails />
         </>
       )}
       </div>
