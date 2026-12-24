@@ -1,5 +1,8 @@
 import { setPlayGrade, sgSettings } from './sgMode.js';
-import { LEVELS, OPS, gameFact, hasLevelChoice, hasOpsChoice, nearMisses, setGameLevel, setGameOps, useGameLevel, useGameOps } from './ops.js';
+import { LEVELS, OPS, gameFact, hasLevelChoice, hasOpsChoice, nearMisses, playLevel, setGameLevel, setGameOps, useGameLevel, useGameOps } from './ops.js';
+import { LADDER, LEVEL_GAMES, saveStars, starsFor, totalStars } from './levels.js';
+import LevelMap from './LevelMap.jsx';
+import { ProjectDrawing, projectState } from './Project.jsx';
 import { AreaBoxes, CrossSums, DoubleUp, PetSudoku, TakeTen, ValueSort } from './PuzzleGames.jsx';
 import { DominoMatch, FourInRow, TapMatch } from './PlayGames.jsx';
 import HoopHop from './arcade/HoopHop.jsx';
@@ -988,12 +991,52 @@ const OPS_GAMES = ['bubbles', 'snake', 'fruitSlice', 'numberRun', 'gardenGuard',
 const TIMED = ['bubbles', 'make10', 'shapes', 'bondPop', 'makeTen', 'sumGridRush', 'timesTiles'];
 
 // One game: how to play (said out loud), 3-2-1, play, and the result.
-export function Game({ game, playerId, grade, step, onDone, stickerSlot, onExit, lang }) {
-  // Think time follows the grade being played (sgMode.js).
-  setPlayGrade(grade);
+// After a level: the stars won, what opened, and a new piece of Pip's
+// project when the stars made one.
+function LevelResult({ r }) {
+  return (
+    <div className="lvl-result">
+      <div className="lvl-result-stars" aria-label={`${r.stars} of 3 stars`}>
+        {[1, 2, 3].map((n) => (
+          <i key={n} className={n <= r.stars ? 'lvl-star-on' : ''} style={{ animationDelay: `${n * 0.25}s` }}>
+            ★
+          </i>
+        ))}
+      </div>
+      <p className="lvl-result-text">
+        {r.stars === 0
+          ? `Level ${r.at + 1}: so close! Try again to pass.`
+          : r.unlocked
+            ? `Level ${r.at + 1} passed! Level ${r.at + 2} is open.`
+            : r.gained
+              ? `Level ${r.at + 1}: ${r.best} ${r.best === 1 ? 'star' : 'stars'} now!`
+              : `Level ${r.at + 1} · your best: ${'★'.repeat(r.best)}`}
+      </p>
+      {r.newPiece && (
+        <div className="lvl-piece">
+          <ProjectDrawing project={r.project.project} built={r.project.built} size={140} />
+          <p>
+            New piece for {r.project.project.name}! {r.project.built} of 10
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function Game({ game, playerId, grade: homeGrade, step, onDone, stickerSlot, onExit, lang }) {
   const info = GAMES.find((g) => g.id === game);
   // Japanese only for the games that have it (the rest stay in English).
   const ja = lang === 'ja' && Boolean(info.ja);
+  // The question games are played level by level (levels.js, LevelMap.jsx):
+  // the level picks the math; null while on the map.
+  const levelGame = LEVEL_GAMES.includes(game) && !ja;
+  const [levelAt, setLevelAt] = useState(null);
+  const grade = levelGame && levelAt !== null ? LADDER[levelAt].grade : homeGrade;
+  playLevel(levelGame && levelAt !== null ? LADDER[levelAt] : null);
+  useEffect(() => () => playLevel(null), []);
+  // Think time follows the grade being played (sgMode.js).
+  setPlayGrade(grade);
   const talk = sayIn(ja ? 'ja' : 'en');
   const scoreWord = ja ? 'コイン' : SCORE_WORD[game];
   // Board games and puzzles start straight away (no 3, 2, 1, go!): they
@@ -1001,14 +1044,14 @@ export function Game({ game, playerId, grade, step, onDone, stickerSlot, onExit,
   const [phase, setPhase] = useState(() => (NO_COUNTDOWN.includes(game) ? 'play' : 'ready'));
   // Games with + − / × ÷ questions: pick which on the get-ready screen
   // (2nd to 4th), then Start; the choice is remembered.
-  const opsGame = OPS_GAMES.includes(game) && hasLevelChoice(grade) && !ja;
+  const opsGame = (OPS_GAMES.includes(game) && hasLevelChoice(grade) && !ja) || levelGame;
   const ops = useGameOps(grade);
   const lvl = useGameLevel(grade);
   const [started, setStarted] = useState(!opsGame);
   const [count, setCount] = useState(3);
   const [result, setResult] = useState(null);
   const [run, setRun] = useState(0);
-  const best = gameBest(playerId, grade, game);
+  const best = gameBest(playerId, homeGrade, game);
   // Leaving the game (Back, home, another screen) stops Pip mid-sentence.
   useEffect(() => () => stopSpeaking(), []);
 
@@ -1032,14 +1075,38 @@ export function Game({ game, playerId, grade, step, onDone, stickerSlot, onExit,
 
   function end(score) {
     const isBest = score > best;
-    if (isBest) saveBest(playerId, grade, game, score);
-    setResult({ score, isBest, before: best });
+    if (isBest) saveBest(playerId, homeGrade, game, score);
+    let level = null;
+    if (levelGame && levelAt !== null) {
+      const piecesBefore = projectState(totalStars(playerId));
+      const stars = starsFor(game, levelAt, score);
+      const { gained, before } = saveStars(playerId, game, levelAt, stars);
+      const after = projectState(totalStars(playerId));
+      const newPiece = after.built + after.index * 10 > piecesBefore.built + piecesBefore.index * 10;
+      level = { at: levelAt, stars, best: Math.max(stars, before), gained, newPiece, project: after, unlocked: stars > 0 && before === 0 && levelAt + 1 < LADDER.length };
+    }
+    setResult({ score, isBest, before: best, level });
     setPhase('done');
     if (ja) talk(isBest && best ? `しんきろく！ ${score}コイン！` : `よく できました！ ${score}コイン！`);
     else talk(isBest && best ? `New best! ${score}!` : `Great game! ${score} ${SCORE_WORD[game]}!`);
     onDone?.(game, score);
   }
 
+  if (phase === 'ready' && !started && levelGame) {
+    return (
+      <LevelMap
+        game={game}
+        playerId={playerId}
+        grade={homeGrade}
+        how={info.how}
+        best={best}
+        onStart={(i) => {
+          setLevelAt(i);
+          setStarted(true);
+        }}
+      />
+    );
+  }
   if (phase === 'ready' && !started) {
     return (
       <div className="mm mm-ready ops-ready">
@@ -1111,13 +1178,27 @@ export function Game({ game, playerId, grade, step, onDone, stickerSlot, onExit,
             `Your best: ${result.before}`
           )}
         </p>
+        {result.level && <LevelResult r={result.level} />}
         {stickerSlot}
+        {result.level && result.level.stars > 0 && result.level.at + 1 < LADDER.length && (
+          <button
+            className="pill-btn-primary pill-btn-full"
+            onClick={() => {
+              setResult(null);
+              setLevelAt(result.level.at + 1);
+              setRun((r) => r + 1);
+              setPhase('ready');
+            }}
+          >
+            Next level: {result.level.at + 2} →
+          </button>
+        )}
         <button
-          className="pill-btn-primary pill-btn-full"
+          className={result.level && result.level.stars > 0 ? 'pill-btn-secondary pill-btn-full' : 'pill-btn-primary pill-btn-full'}
           onClick={() => {
             setResult(null);
             setRun((r) => r + 1);
-            setStarted(!opsGame);
+            setStarted(levelGame || !opsGame);
             if (NO_COUNTDOWN.includes(game)) {
               setPhase('play');
               return;
@@ -1125,8 +1206,23 @@ export function Game({ game, playerId, grade, step, onDone, stickerSlot, onExit,
             setPhase('ready');
           }}
         >
-          {ja ? 'もう いっかい →' : 'Play again →'}
+          {ja ? 'もう いっかい →' : result.level ? `Play level ${result.level.at + 1} again` : 'Play again →'}
         </button>
+        {result.level && (
+          <button
+            type="button"
+            className="back-link back-link-center"
+            onClick={() => {
+              setResult(null);
+              setLevelAt(null);
+              setStarted(false);
+              setRun((r) => r + 1);
+              setPhase('ready');
+            }}
+          >
+            All levels
+          </button>
+        )}
         <button type="button" className="back-link back-link-center" onClick={onExit}>
           {ja ? 'ホームに もどる' : 'Back home'}
         </button>

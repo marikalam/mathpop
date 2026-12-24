@@ -19306,3 +19306,214 @@ button:not(:disabled):active,
 .plan-gift-btn { border: none; border-radius: 999px; padding: 4px 11px; background: #7048e8; color: #fff; font: 700 12px 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; }
 .plan-gift-btn.plan-gift-off { background: #f1f3f5; color: #c92a2a; }
 .plan-gift-btn:disabled { opacity: 0.5; }
+
+/* ---- Game levels (LevelMap.jsx, levels.js) ---- */
+.lvl {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+.lvl-worlds {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 46vh;
+  overflow-y: auto;
+  padding: 2px;
+}
+.lvl-world {
+  border-radius: 18px;
+  padding: 10px 12px 12px;
+  background: linear-gradient(135deg, var(--w-from), var(--w-to));
+  color: #fff;
+}
+.lvl-world-name {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+.lvl-world-name small {
+  font-weight: 600;
+  opacity: 0.9;
+  font-size: 12px;
+  margin-left: 4px;
+}
+.lvl-path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lvl-dot {
+  width: 56px;
+  height: 60px;
+  border: 0;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font: inherit;
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.15);
+}
+.lvl-dot b {
+  font-size: 18px;
+}
+.lvl-locked {
+  background: rgba(255, 255, 255, 0.35);
+  cursor: default;
+  box-shadow: none;
+}
+.lvl-locked b {
+  font-size: 15px;
+}
+.lvl-sel {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+  transform: scale(1.06);
+}
+.lvl-next {
+  animation: lvl-bounce 1.4s ease-in-out infinite;
+}
+@keyframes lvl-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+.lvl-stars {
+  display: flex;
+  gap: 1px;
+  font-size: 11px;
+  font-style: normal;
+}
+.lvl-stars i,
+.lvl-result-stars i {
+  font-style: normal;
+  color: #d5d8e2;
+}
+.lvl-stars .lvl-star-on {
+  color: #f5b300;
+}
+.lvl-locked .lvl-stars {
+  visibility: hidden;
+}
+.lvl-pick {
+  text-align: center;
+}
+.lvl-pick-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+.lvl-pick-goals,
+.lvl-pick-note {
+  margin: 4px 0 10px;
+  font-size: 14px;
+  color: var(--ink-dim);
+}
+.lvl-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 10px;
+}
+.lvl-result-stars {
+  display: flex;
+  gap: 6px;
+  font-size: 44px;
+  line-height: 1;
+}
+.lvl-result-stars .lvl-star-on {
+  color: #f5b300;
+  animation: lvl-star-pop 0.5s both;
+}
+@keyframes lvl-star-pop {
+  0% {
+    transform: scale(0);
+  }
+  70% {
+    transform: scale(1.3);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.lvl-result-text {
+  margin: 0;
+  font-weight: 700;
+  font-size: 16px;
+  text-align: center;
+}
+.lvl-piece {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px;
+  border-radius: 16px;
+  background: #fff7dd;
+}
+.lvl-piece p {
+  margin: 0;
+  font-weight: 700;
+  color: #b07800;
+}
+
+/* ---- Pip's project (Project.jsx) ---- */
+.proj-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 6px 0 12px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: var(--card-bg);
+  box-shadow: var(--shadow-sm);
+}
+.proj-svg {
+  flex: none;
+  display: block;
+  border-radius: 12px;
+}
+.proj-svg .proj-off {
+  opacity: 0.12;
+  filter: grayscale(1);
+}
+.proj-svg .proj-on {
+  animation: proj-in 0.6s ease-out both;
+}
+@keyframes proj-in {
+  from {
+    opacity: 0;
+  }
+}
+.proj-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.proj-text b {
+  font-size: 17px;
+}
+.proj-text span {
+  font-size: 14px;
+}
+.proj-text small {
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+.proj-text .proj-total {
+  color: #c48a00;
+  font-weight: 700;
+}
