@@ -61,7 +61,7 @@ import {
   OWNER_DEVICE_KEY,
 } from './cloud.js';
 import { listenForAppLinks } from './appLink.js';
-import { statAppOpened, statRoundDone } from './stats.js';
+import { statAppOpened, statHomeTap, statRoundDone } from './stats.js';
 import StatsScreen from './StatsScreen.jsx';
 import PlayerStats from './PlayerStats.jsx';
 import SoundOffButton from './SoundOffButton.jsx';
@@ -2140,7 +2140,7 @@ export default function App() {
                 <span>{earning() ? `Do a math sheet to play ${session().earnMinutes || session().minutes} more minutes.` : 'Games are closed for now.'}</span>
               </div>
             )}
-            <DailyHomeCard playerId={currentProfile.id} grade={profileGrade} onStart={startSheet} />
+            <DailyHomeCard playerId={currentProfile.id} grade={profileGrade} onStart={() => statHomeTap('daily') || startSheet()} />
 
             {gamesLocked ? (
               <GamesLocked playerId={currentProfile.id} grade={profileGrade} mode={lockShown} onSheet={startSheet} />
@@ -2175,6 +2175,7 @@ export default function App() {
                   className="home-game"
                   style={{ '--card-from': '#ef5b5b', order: tabInfo[2] ? tabInfo[2].indexOf('madminute') : undefined }}
                   onClick={() => {
+                    statHomeTap('madminute');
                     unlockAudio();
                     setMadKey((k) => k + 1);
                     setView('madminute');
@@ -2192,7 +2193,7 @@ export default function App() {
                   key={g.id}
                   className="home-game"
                   style={{ '--card-from': cardColors(g.id, g.color[0]).bg, '--card-ink': cardColors(g.id, g.color[0]).ink, order: tabOrder(g.id) }}
-                  onClick={() => openGame(g.id)}
+                  onClick={() => statHomeTap(`game-${g.id}`) || openGame(g.id)}
                 >
                   <span className="home-game-title">{gameTitle(g.id, gradeInfo(level).id, langFor(currentProfile.id))}</span>
                   {POPULAR.includes(g.id) && (
@@ -2557,7 +2558,7 @@ export default function App() {
                   <button
                     className="home-cta section-mix"
                     style={{ '--card-from': section.from, '--card-to': section.to }}
-                    onClick={() => startOperation(`section:${section.id}`, 'section')}
+                    onClick={() => statHomeTap(`section:${section.id}`) || startOperation(`section:${section.id}`, 'section')}
                   >
                     <span className="home-cta-icon" aria-hidden="true">
                       <Icon name="dice" size="1.6em" />
@@ -2575,7 +2576,7 @@ export default function App() {
                   {section.topics.map((topic) => {
                     const stats = levelStats.byOp?.[topic.id];
                     return (
-                      <button key={topic.id} className="topic-card" onClick={() => startOperation(topic.id, 'section')}>
+                      <button key={topic.id} className="topic-card" onClick={() => statHomeTap(topic.id) || startOperation(topic.id, 'section')}>
                         <span className="topic-card-icon" style={{ '--c': section.to }} aria-hidden="true">
                           <Icon name={TOPIC_ICONS[topic.id] || section.icon} size="1.35em" />
                         </span>
@@ -2619,7 +2620,7 @@ export default function App() {
                         key={concept.id}
                         className="skill-card"
                         style={{ background: SKILL_META[concept.id].color }}
-                        onClick={() => startOperation(concept.id, 'skills')}
+                        onClick={() => statHomeTap(concept.id) || startOperation(concept.id, 'skills')}
                       >
                         <span className="skill-card-symbol"><Icon name={SKILL_META[concept.id].symbol} /></span>
                         <span className="skill-card-text">

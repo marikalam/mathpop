@@ -405,6 +405,16 @@ export async function saveCloudCloset(profileId, closet) {
 // by stats.js). Never throws: stats must not get in the way of playing.
 // 'sent'; 'refused' (the server turned the events away for what's in them,
 // so sending them again won't help); or 'offline' (try again later).
+// One anonymous tap on the home page (supabase home_taps): which game or
+// tool, for the owner's "Most tapped" list. Nothing else is sent.
+export async function sendHomeTap(tap) {
+  try {
+    await supabase.from('home_taps').insert(tap);
+  } catch {
+    /* not counted */
+  }
+}
+
 export async function sendStatEvents(events) {
   try {
     const { error } = await supabase.from('mathpop_events').insert(events);

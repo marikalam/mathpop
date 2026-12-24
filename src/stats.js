@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { logActivity, sendStatEvents } from './cloud.js';
+import { logActivity, sendHomeTap, sendStatEvents } from './cloud.js';
 
 // MathPop's own usage stats (supabase/mathpop_stats.sql): anonymous counts
 // for the grown-up who runs MathPop. Nothing identifies a child, a family
@@ -130,4 +130,10 @@ export function statRoundDone({ grade, topic, lang, correct, total }) {
     openedPending = false;
     send(openEvent(), round);
   } else send(round);
+}
+
+// A tap on a home-page game or tool (Stats: Most tapped). Anonymous.
+export function statHomeTap(target) {
+  if (IS_TEST) return;
+  sendHomeTap({ app: 'mathpop', day: today(), platform: platform(), target: String(target).slice(0, 40) });
 }
