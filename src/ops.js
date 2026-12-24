@@ -30,7 +30,13 @@ function readAll() {
     return {};
   }
 }
+// A level being played (levels.js) sets the math, over the choices above.
+let forced = null;
+export function playLevel(level) {
+  forced = level || null;
+}
 export function gameOps(grade) {
+  if (forced && forced.grade === grade) return forced.ops;
   return hasOpsChoice(grade) ? readAll()[grade] || 'mix' : '+-';
 }
 export function setGameOps(grade, ops) {
@@ -69,6 +75,7 @@ function readLevels() {
   }
 }
 export function gameLevel(grade) {
+  if (forced && forced.grade === grade) return forced.lv;
   return readLevels()[grade] || 2;
 }
 export function setGameLevel(grade, lv) {

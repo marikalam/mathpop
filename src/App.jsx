@@ -63,6 +63,7 @@ import {
 import { listenForAppLinks } from './appLink.js';
 import { statAppOpened, statHomeTap, statRoundDone } from './stats.js';
 import { screenStart } from './screenTime.js';
+import ProjectCard from './Project.jsx';
 import StatsScreen from './StatsScreen.jsx';
 import PlayerStats from './PlayerStats.jsx';
 import SoundOffButton from './SoundOffButton.jsx';
@@ -2153,6 +2154,8 @@ export default function App() {
               <>
             {/* Games first, right under the greeting: Mad Minute and the games
                 in Games.jsx, all of them showing, three across. */}
+            {/* Pip's project, built from game-level stars (Project.jsx). */}
+            <ProjectCard playerId={currentProfile.id} />
             <div className="home-games-head">
               <p className="home-topics-label">Games</p>
               <button
