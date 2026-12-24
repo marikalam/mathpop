@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Families from './Families.jsx';
+import { stepName } from './dailyMath.js';
 import HomeTaps from './HomeTaps.jsx';
 import { areaName, placeName } from './area.js';
 import PayingCard from './PayingCard.jsx';
@@ -582,7 +583,7 @@ export default function StatsScreen({ topicName, gradeName }) {
       <TotalsCard />
       <PayingCard />
       <ProgressCard />
-      <Families app="mathpop" />
+      <Families app="mathpop" stepName={stepName} />
       <HomeTaps app="mathpop" name={topicName} />
       {/* Everything else, shown straight away. */}
       <div className="stats-more">
