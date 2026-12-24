@@ -62,6 +62,7 @@ import {
 } from './cloud.js';
 import { listenForAppLinks } from './appLink.js';
 import { statAppOpened, statHomeTap, statRoundDone } from './stats.js';
+import { screenStart } from './screenTime.js';
 import StatsScreen from './StatsScreen.jsx';
 import PlayerStats from './PlayerStats.jsx';
 import SoundOffButton from './SoundOffButton.jsx';
@@ -1506,6 +1507,10 @@ export default function App() {
   const levelStats = playerProgress[level] || { total: 0, correct: 0 };
 
   const [operation, setOperation] = useState('multiply');
+  // Time in each game or topic (screenTime.js), for the owner's timeline.
+  useEffect(() => {
+    screenStart(view === 'game' ? `game-${gameId}` : view === 'question' ? `topic-${operation}` : view);
+  }, [view, profile, gameId, operation]);
   const [roundIndex, setRoundIndex] = useState(0);
   const [problem, setProblem] = useState(null);
   // Print worksheet: the options panel, and the sheet being printed.
