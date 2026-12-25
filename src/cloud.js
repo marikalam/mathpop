@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { phoneArea } from './area.js';
+import { phoneDevice } from './device.js';
 import { createClient } from '@supabase/supabase-js';
 import { DEFAULT_GRADE } from './grades.js';
 
@@ -133,7 +134,7 @@ export async function signIn(email, password) {
   return data.user;
 }
 
-export async function signUp(email, password, { firstName = '', lastName = '' } = {}) {
+export async function signUp(email, password, { firstName = '', lastName = '', heard = '' } = {}) {
   // Without emailRedirectTo, the confirmation link goes to the project's
   // Site URL setting instead of back to MathPop.
   const { data, error } = await supabase.auth
@@ -142,7 +143,7 @@ export async function signUp(email, password, { firstName = '', lastName = '' } 
       password,
       // app: 'mathpop' tells MathPop's sign-ups apart from PitchPop's
       // (same sign-in) in MathPop stats.
-      options: { emailRedirectTo: emailLinkUrl(), data: { app: 'mathpop', first_name: firstName, last_name: lastName } },
+      options: { emailRedirectTo: emailLinkUrl(), data: { app: 'mathpop', first_name: firstName, last_name: lastName, ...(heard ? { heard: heard.slice(0, 80) } : {}) } },
     })
     .catch((err) => ({ error: err }));
   if (error) throw friendlyError(error);
@@ -577,13 +578,16 @@ export async function saveFamilyPlace(userId, platform, appVersion) {
   saveFamilyCity(userId);
   try {
     const { timeZone, region } = phoneArea();
-    const stamp = `${userId}|${platform}|${appVersion}|${timeZone}|${region}|${new Date().toDateString()}`;
+    const { device, os } = await phoneDevice();
+    const stamp = `${userId}|${platform}|${appVersion}|${timeZone}|${region}|${device}|${os}|${new Date().toDateString()}`;
     if (localStorage.getItem(PLACE_KEY) === stamp) return;
     const { error } = await supabase.from('mathpop_family_places').upsert({
       owner_id: userId,
       platform,
       time_zone: timeZone,
       region,
+      device,
+      os,
       app_version: appVersion && String(appVersion).slice(0, 20),
       updated_at: new Date().toISOString(),
     });
