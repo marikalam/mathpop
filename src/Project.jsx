@@ -158,6 +158,79 @@ export function ProjectDrawing({ project, built, size = 120 }) {
   );
 }
 
+function nextText(s) {
+  if (s.done) return 'Everything built! You are a Math Legend.';
+  if (s.stars === 0) return 'Win stars in the game levels to build it!';
+  return `${s.toNext} more ★ for the next piece`;
+}
+
+// The small button on the home page, next to Pip's Closet.
+export function ProjectPill({ playerId, onOpen }) {
+  useStars();
+  const s = projectState(totalStars(playerId));
+  return (
+    <button type="button" className="home-closet home-closet-sm proj-pill" onClick={onOpen}>
+      {s.project.name}{' '}
+      <span className="home-closet-stars">
+        {s.built}/{PIECES}
+      </span>
+    </button>
+  );
+}
+
+// On each game's level map, where the stars are won: what they build.
+export function ProjectStrip({ playerId }) {
+  useStars();
+  const s = projectState(totalStars(playerId));
+  return (
+    <div className="proj-strip">
+      <ProjectDrawing project={s.project} built={s.built} size={64} />
+      <div className="proj-text">
+        <b>Win stars here to build {s.project.name}</b>
+        <small>
+          {s.built} of {PIECES} pieces · {nextText(s)}
+        </small>
+      </div>
+    </div>
+  );
+}
+
+// The project's own page (from the home button): the big drawing, how far
+// along, how to earn stars, and the projects still to come.
+export function ProjectPage({ playerId }) {
+  useStars();
+  const s = projectState(totalStars(playerId));
+  return (
+    <div className="proj-page">
+      <div className="proj-big">
+        <ProjectDrawing project={s.project} built={s.built} size={300} />
+      </div>
+      <p className="proj-page-count">
+        <b>
+          {s.built} of {PIECES} pieces built
+        </b>
+        <span>{nextText(s)}</span>
+        <span className="proj-total">★ {s.stars} stars so far</span>
+      </p>
+      <div className="proj-how">
+        <b>How to build it</b>
+        <span>Play the levels in Pop the Bubbles, Number Snake, Fruit Slice, Number Run and Garden Guard. Every {STARS_PER_PIECE} stars you win add a new piece.</span>
+      </div>
+      <div className="proj-all">
+        {PROJECTS.map((p, i) => {
+          const built = i < s.index || s.done ? PIECES : i === s.index ? s.built : 0;
+          return (
+            <div key={p.id} className={`proj-all-one${i > s.index ? ' proj-all-later' : ''}`}>
+              <ProjectDrawing project={p} built={built} size={90} />
+              <small>{i < s.index || (s.done && i === s.index) ? `${p.name} ✓` : i === s.index ? `${p.name} (now)` : `${p.name} (next)`}</small>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 // The home page card: the project, how far along, stars to the next piece.
 export default function ProjectCard({ playerId }) {
   useStars();

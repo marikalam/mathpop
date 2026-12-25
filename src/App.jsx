@@ -63,7 +63,7 @@ import {
 import { listenForAppLinks } from './appLink.js';
 import { statAppOpened, statHomeTap, statRoundDone } from './stats.js';
 import { screenStart } from './screenTime.js';
-import ProjectCard from './Project.jsx';
+import { ProjectPage, ProjectPill } from './Project.jsx';
 import StatsScreen from './StatsScreen.jsx';
 import PlayerStats from './PlayerStats.jsx';
 import SoundOffButton from './SoundOffButton.jsx';
@@ -241,6 +241,7 @@ function openOutside(url) {
 function statTopicName(op) {
   if (op === 'random') return 'Random Mix';
   if (op === 'mistakes') return 'Fix my mistakes';
+  if (op === 'project') return "Pip's Projects";
   if (op.startsWith('game-')) return gameTitle(op.slice(5), 'k');
   if (op.startsWith('section:')) return `${op.slice(8).replace(/^./, (c) => c.toUpperCase())} mix`;
   return ALL_META[op]?.label || op;
@@ -2124,10 +2125,15 @@ export default function App() {
               </p>
               {/* Pip's Closet: a small pill here, so the games stay the
                   focus (a red NEW when something's newly unlocked). */}
-              <button className="home-closet home-closet-sm" onClick={() => setView('closet')}>
-                {langFor(currentProfile.id) === 'ja' ? 'ピップの クローゼット' : "Pip's Closet"} <span className="home-closet-stars">★ {stickerCount(currentProfile.id)}</span>
-                {newItems(currentProfile.id).length > 0 && <span className="home-pair-new">{langFor(currentProfile.id) === 'ja' ? 'あたらしい' : 'NEW'}</span>}
-              </button>
+              {/* Pip's things together: the Closet and the project being
+                  built from game-level stars (Project.jsx). */}
+              <div className="home-pip-pills">
+                <button className="home-closet home-closet-sm" onClick={() => setView('closet')}>
+                  {langFor(currentProfile.id) === 'ja' ? 'ピップの クローゼット' : "Pip's Closet"} <span className="home-closet-stars">★ {stickerCount(currentProfile.id)}</span>
+                  {newItems(currentProfile.id).length > 0 && <span className="home-pair-new">{langFor(currentProfile.id) === 'ja' ? 'あたらしい' : 'NEW'}</span>}
+                </button>
+                <ProjectPill playerId={currentProfile.id} onOpen={() => statHomeTap('project') || setView('project')} />
+              </div>
               {(plusStatus.why === 'trial' || !plusStatus.plus) && (
                 <button className="home-hero-plus" onClick={() => openPlus('home')}>
                   {plusStatus.why === 'trial'
@@ -2154,8 +2160,6 @@ export default function App() {
               <>
             {/* Games first, right under the greeting: Mad Minute and the games
                 in Games.jsx, all of them showing, three across. */}
-            {/* Pip's project, built from game-level stars (Project.jsx). */}
-            <ProjectCard playerId={currentProfile.id} />
             <div className="home-games-head">
               <p className="home-topics-label">Games</p>
               <button
@@ -2469,6 +2473,14 @@ export default function App() {
             <AppHeader level={level} players={headerPlayers} showBack onBack={goHome} />
             <h2 className="screen-title">{langFor(currentProfile.id) === 'ja' ? 'ピップの クローゼット' : "Pip's Closet"}</h2>
             <PipCloset key={currentProfile.id} playerId={currentProfile.id} lang={langFor(currentProfile.id)} />
+          </>
+        )}
+
+        {view === 'project' && (
+          <>
+            <AppHeader level={level} players={headerPlayers} showBack onBack={goHome} />
+            <h2 className="screen-title">{"Pip's Projects"}</h2>
+            <ProjectPage playerId={currentProfile.id} />
           </>
         )}
 
