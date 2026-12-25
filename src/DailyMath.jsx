@@ -163,7 +163,8 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
   helpOpenRef.current = helpOpen;
   // Two digits and up: adding and taking away stacked, the paper way.
   const stack = q ? stackOf(q.text, step) : null;
-  const steps3 = stack && Math.max(stack.a, stack.b) >= 100 ? columnSteps(stack) : null;
+  // In the redo round the steps say what to do, never the digits to write.
+  const steps3 = stack && Math.max(stack.a, stack.b) >= 100 ? columnSteps(stack, { hide: phase === 'fix' }) : null;
   // Two digits taking away: the hands-on "open a ten" help (OpenTen).
   const tenHelp = stack && !steps3 && stack.op === '−';
   const [colShown, setColShown] = useState(0);
@@ -258,6 +259,7 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
             say: 'Do it column by column, starting with the ones on the right. Tap the button for each column.',
             pic: (
               <ColumnHelp
+                hide={phase === 'fix'}
                 steps={steps3}
                 shown={colShown}
                 onNext={() => {
@@ -269,7 +271,7 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
             ),
           }
         : tenHelp
-          ? { say: openTenLine(stack.a, stack.b, ot), pic: <OpenTen a={stack.a} b={stack.b} st={ot} onChange={setOt} /> }
+          ? { say: openTenLine(stack.a, stack.b, ot, phase === 'fix'), pic: <OpenTen a={stack.a} b={stack.b} st={ot} onChange={setOt} hide={phase === 'fix'} /> }
           : helpFor(q.text)
       : null;
   const mark =
@@ -281,10 +283,11 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
   // Showing kids the ? button: on their very first sheet a bubble points
   // at it, and on any sheet, after STUCK_SECS on one question the ? wiggles
   // and Pip says to tap it (once per question).
-  const helpShown = Boolean(help) && !show && !(phase === 'fix' && helped.current.has(qs.indexOf(q)));
-  // Fixing a question they used the full ? help on: no picture this time,
-  // but a small hint (one nudge for the first step, no answer) is there.
-  const hintShown = Boolean(help) && !show && !helpShown && phase === 'fix';
+  // The ? help is there in the redo round too, for every question: it shows
+  // the steps but never the answer (and the redo round never changes the
+  // level: only the first time through the sheet counts).
+  const helpShown = Boolean(help) && !show;
+  const hintShown = false;
   const [hintOpen, setHintOpen] = useState(false);
   useEffect(() => setHintOpen(false), [q]);
   const hint = hintShown ? smallHint(q.text, stack) || help.say : null;
@@ -422,7 +425,7 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
         setPhase('fix');
         setFixAt(0);
         const usedHelp = m.some((x) => helped.current.has(qs.indexOf(x)));
-        speak(`${lead()}${usedHelp ? `Now try the ${m.length === 1 ? 'one' : m.length} you missed or did with help, all by yourself.` : `Now let's fix the ${m.length === 1 ? 'one' : m.length} you missed.`}`);
+        speak(`${lead()}${usedHelp ? `Now try the ${m.length === 1 ? 'one' : m.length} you missed or did with help. Tap the question mark if you need to see how.` : `Now let's fix the ${m.length === 1 ? 'one' : m.length} you missed.`}`);
       } else end(took);
     }
   }
@@ -471,10 +474,14 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
     }
     playIncorrectBuzz();
     if (phase === 'fix') {
+      // No answer here: the ? help shows how (after a few tries it opens).
       setValue('');
-      setShow(`${showQ(q).replace('?', String(q.answer))}`);
-      speak(`${n}. Not quite. ${sayAnswer()} Try it!`);
-      setTimeout(() => setShow(null), 1800);
+      setTries(tries + 1);
+      if (help && !helpOpen && tries + 1 >= 3) {
+        speak(`${n}. Not quite. Let's look at the steps together.`);
+        pausedAt.current = Date.now();
+        setHelpOpen(true);
+      } else speak(`${n}. Not quite.${help && !helpOpen ? ' Tap the question mark to see how to do it.' : ' Try again!'}`);
       return;
     }
     if (tries === 0) {
@@ -623,7 +630,7 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
         {helpShown && (
           <button
             type="button"
-            aria-label={helpOpen ? 'Hide help' : 'Help: show me a picture'}
+            aria-label={helpOpen ? 'Hide help' : phase === 'fix' ? 'Show me how' : 'Help: show me a picture'}
             className={`dm-help-q${helpOpen ? ' dm-help-on' : ''}${(stuck || helpTip) && !helpOpen ? ' dm-help-nudge' : ''}`}
             onClick={() => {
               if (helpTip) seeHelpTip();
@@ -686,6 +693,7 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
           </div>
         )}
         {tries > 0 && !show && phase === 'go' && <p className="dm-note">Not quite. Try again!</p>}
+        {tries > 0 && !show && phase === 'fix' && <p className="dm-note">{help && !helpOpen ? 'Not quite. Tap ? to see how to do it.' : 'Not quite. Try again!'}</p>}
         {pickMode ? (
           <div className="mi-choices">
             {choices.map((n) => (
@@ -969,7 +977,7 @@ export function stackOf(text, step) {
 const digitsOf = (n, w) => String(n).padStart(w, ' ').split('').reverse(); // ones first
 // Column by column, the paper way: each step's words, and what it writes
 // above the columns (a carried 1, or a digit after borrowing).
-export function columnSteps({ a, b, op }) {
+export function columnSteps({ a, b, op }, { hide = false } = {}) {
   const A = String(a).split('').reverse().map(Number);
   const B = String(b).split('').reverse().map(Number);
   const n = Math.max(A.length, B.length);
@@ -983,7 +991,13 @@ export function columnSteps({ a, b, op }) {
       const s = da + db + carry;
       const parts = [da, db, ...(carry ? [carry] : [])].join(' + ');
       const last = k === n - 1;
-      const line = last || s < 10 ? `${COLS[k]}: ${parts} = ${s}. Write ${s}.` : `${COLS[k]}: ${parts} = ${s}. Write ${s % 10}, carry the 1.`;
+      const line = hide
+        ? last
+          ? `${COLS[k]}: add ${parts}. Write all of it.`
+          : `${COLS[k]}: add ${parts}. If it's 10 or more, write just the ones digit and carry the 1 to the ${COLS[k + 1].toLowerCase()}.`
+        : last || s < 10
+          ? `${COLS[k]}: ${parts} = ${s}. Write ${s}.`
+          : `${COLS[k]}: ${parts} = ${s}. Write ${s % 10}, carry the 1.`;
       carry = !last && s >= 10 ? 1 : 0;
       if (carry) above[k + 1] = '1';
       out.push({ col: k, line, above: { ...above }, strike: [] });
@@ -1007,13 +1021,14 @@ export function columnSteps({ a, b, op }) {
         above[m2] = String(T[m2]);
         strike.add(m2);
       }
-      line =
-        j === k + 1
+      line = hide
+        ? `${COLS[k]}: ${was} is less than ${db}, so take 1 from the ${COLS[j].toLowerCase()}${j > k + 1 ? ` (the ${COLS[k + 1].toLowerCase()} become 9)` : ''}. Now it's ${T[k]} − ${db}. Work it out and write it.`
+        : j === k + 1
           ? `${COLS[k]}: ${was} is less than ${db}, so take 1 from the ${COLS[k + 1].toLowerCase()}. ${T[k]} − ${db} = ${T[k] - db}. Write ${T[k] - db}.`
           : `${COLS[k]}: ${was} is less than ${db}, and there are no ${COLS[k + 1].toLowerCase()}, so take 1 from the ${COLS[j].toLowerCase()}. The ${COLS[k + 1].toLowerCase()} become 9. ${T[k]} − ${db} = ${T[k] - db}. Write ${T[k] - db}.`;
     } else if (k >= B.length) {
-      line = T[k] ? `${COLS[k]}: nothing to take away. Write ${T[k]}.` : `${COLS[k]}: 0 left. Nothing to write.`;
-    } else line = `${COLS[k]}: ${T[k]} − ${db} = ${T[k] - db}. Write ${T[k] - db}.`;
+      line = hide ? `${COLS[k]}: nothing to take away, so bring the top number down.` : T[k] ? `${COLS[k]}: nothing to take away. Write ${T[k]}.` : `${COLS[k]}: 0 left. Nothing to write.`;
+    } else line = hide ? `${COLS[k]}: ${T[k]} − ${db}. Work it out and write it.` : `${COLS[k]}: ${T[k]} − ${db} = ${T[k] - db}. Write ${T[k] - db}.`;
     out.push({ col: k, line, above: { ...above }, strike: [...strike] });
   }
   return out;
@@ -1164,7 +1179,7 @@ export function openTenState(a, b, st) {
   return { ta, oa, tb, ob, needOpen, ones, phase, onesLeft: ones - st.took, tensLeft: ta - (st.opened ? 1 : 0) - st.tens };
 }
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-export function openTenLine(a, b, st) {
+export function openTenLine(a, b, st, hide = false) {
   const x = openTenState(a, b, st);
   if (x.phase === 'open') return `Take away ${plural(x.ob, 'one')}. But there ${x.oa === 1 ? 'is' : 'are'} only ${plural(x.oa, 'one')}. Not enough! Tap a ten to open it.`;
   if (x.phase === 'ones') {
@@ -1173,13 +1188,13 @@ export function openTenLine(a, b, st) {
   }
   if (x.phase === 'tens') {
     if (st.tens > 0) return `Take away ${x.tb - st.tens} more ${x.tb - st.tens === 1 ? 'ten' : 'tens'}.`;
-    return `${x.ob ? `${x.ones} take away ${x.ob} is ${x.onesLeft}. ` : ''}Now take away ${plural(x.tb, 'ten')}. Tap ${x.tb === 1 ? 'a ten' : 'the tens'}!`;
+    return `${x.ob && !hide ? `${x.ones} take away ${x.ob} is ${x.onesLeft}. ` : ''}Now take away ${plural(x.tb, 'ten')}. Tap ${x.tb === 1 ? 'a ten' : 'the tens'}!`;
   }
-  return `${plural(x.tensLeft, 'ten')} and ${plural(x.onesLeft, 'one')}. Now type the answer!`;
+  return hide ? 'Count the tens and the ones that are left. Then type the answer!' : `${plural(x.tensLeft, 'ten')} and ${plural(x.onesLeft, 'one')}. Now type the answer!`;
 }
-function OpenTen({ a, b, st, onChange }) {
+function OpenTen({ a, b, st, onChange, hide = false }) {
   const x = openTenState(a, b, st);
-  const line = openTenLine(a, b, st);
+  const line = openTenLine(a, b, st, hide);
   useEffect(() => {
     speak(line);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1195,7 +1210,7 @@ function OpenTen({ a, b, st, onChange }) {
       </p>
       <div className="ot-mat">
         <div className="ot-col ot-tens">
-          <b>Tens: {x.tensLeft}</b>
+          <b>{hide ? 'Tens' : `Tens: ${x.tensLeft}`}</b>
           <div className="ot-rods">
             {Array.from({ length: x.ta }, (_, k) => {
               const opened = st.opened && k === x.ta - 1;
@@ -1218,7 +1233,7 @@ function OpenTen({ a, b, st, onChange }) {
           </div>
         </div>
         <div className="ot-col ot-ones">
-          <b>Ones: {x.onesLeft}</b>
+          <b>{hide ? 'Ones' : `Ones: ${x.onesLeft}`}</b>
           <div className="ot-cubes">
             {Array.from({ length: x.ones }, (_, k) => {
               const gone = k >= x.ones - st.took;
@@ -1245,7 +1260,7 @@ function OpenTen({ a, b, st, onChange }) {
   );
 }
 
-function ColumnHelp({ steps, shown, onNext }) {
+function ColumnHelp({ steps, shown, onNext, hide = false }) {
   return (
     <div className="dm-colhelp">
       <ol>
@@ -1255,7 +1270,7 @@ function ColumnHelp({ steps, shown, onNext }) {
       </ol>
       {shown < steps.length ? (
         <button type="button" className="mi-sail dm-colhelp-next" onClick={onNext}>
-          {shown === 0 ? `Start with the ones` : `Next: the ${COLS[shown].toLowerCase()}`}
+          {shown === 0 ? (hide ? 'Show me how: start with the ones' : 'Start with the ones') : `Next: the ${COLS[shown].toLowerCase()}`}
         </button>
       ) : (
         <p className="dm-colhelp-done">Now type the answer, ones first!</p>
