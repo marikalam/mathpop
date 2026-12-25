@@ -1,6 +1,6 @@
 import { pendingStickers, playerStickers } from './stickerStore.js';
 
-// Pip's Closet: hats, glasses and capes for Pip that unlock with the stars a
+// Pip's Closet: hats, glasses, capes, places, friends and magic for Pip that unlock with the stars a
 // player earns (a star for every finished round). Nothing is
 // spent: stickers stay in the book, and each item unlocks for good once
 // the player has that many stickers. Kept on this device, per player:
@@ -24,6 +24,31 @@ export const CLOSET_ITEMS = [
   ['wizard', 'hat', 'wizard hat', 18, 'まほうつかいの ぼうし'],
   ['rainbow', 'cape', 'rainbow cape', 21, 'にじいろの マント'],
   ['gold', 'cape', 'gold cape', 25, 'きんいろの マント'],
+  // For players with lots of stars: bigger prizes, further apart, up to a
+  // Rainbow Pip at 500 (the same as Melo's in PitchPop).
+  ['lei', 'hat', 'flower crown', 30, 'はなの かんむり'],
+  ['stage', 'place', 'spotlight stage', 35, 'スポットライトの ステージ'],
+  ['pirate', 'hat', 'pirate hat', 40, 'かいぞくの ぼうし'],
+  ['goggles', 'glasses', 'swim goggles', 45, 'ゴーグル'],
+  ['birdie', 'friend', 'bluebird friend', 50, 'あおい ことり'],
+  ['chef', 'hat', 'chef hat', 55, 'コックさんの ぼうし'],
+  ['beach', 'place', 'Hawaii beach', 60, 'ハワイの ビーチ'],
+  ['notes', 'magic', 'dancing notes', 65, 'おどる おんぷ'],
+  ['tophat', 'hat', 'top hat', 75, 'シルクハット'],
+  ['monocle', 'glasses', 'fancy monocle', 80, 'モノクル'],
+  ['kitty', 'friend', 'kitty friend', 90, 'こねこ'],
+  ['bubbles', 'magic', 'bubbles', 100, 'シャボンだま'],
+  ['space', 'place', 'outer space', 110, 'うちゅう'],
+  ['unicorn', 'hat', 'unicorn horn', 125, 'ユニコーンの つの'],
+  ['puppy', 'friend', 'puppy friend', 140, 'こいぬ'],
+  ['concert', 'place', 'concert hall', 160, 'コンサートホール'],
+  ['sparkles', 'magic', 'sparkles', 180, 'キラキラ'],
+  ['galaxy', 'cape', 'galaxy cape', 200, 'ぎんがの マント'],
+  ['babypip', 'friend', 'baby Pip', 225, 'あかちゃん ピップ'],
+  ['sea', 'place', 'under the sea', 250, 'うみの なか'],
+  ['dragon', 'friend', 'little dragon', 300, 'ちいさな ドラゴン'],
+  ['golden', 'magic', 'Golden Pip', 375, 'きんいろ ピップ'],
+  ['rainbowpip', 'magic', 'Rainbow Pip', 500, 'にじいろ ピップ'],
 ].map(([id, kind, name, need, ja]) => ({ id, kind, name, need, ja }));
 
 // [kind, English tab, Japanese tab]
@@ -31,6 +56,9 @@ export const CLOSET_KINDS = [
   ['hat', 'Hats', 'ぼうし'],
   ['glasses', 'Glasses', 'メガネ'],
   ['cape', 'Capes', 'マント'],
+  ['place', 'Places', 'ばしょ'],
+  ['friend', 'Friends', 'ともだち'],
+  ['magic', 'Magic', 'まほう'],
 ];
 
 export const itemById = (id) => CLOSET_ITEMS.find((i) => i.id === id);
