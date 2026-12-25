@@ -75,7 +75,7 @@ export default function PipCloset({ playerId, lang = 'en' }) {
       <div className="closet-stage">
         {note && <div className="closet-bubble">{note}</div>}
         <span key={cheer} className={cheer ? 'closet-pip closet-pip-pop' : 'closet-pip'}>
-          <Pip size={150} mood={cheer ? 'cheer' : 'wave'} wear={closet.wear} />
+          <Pip size={150} mood={cheer ? 'cheer' : 'wave'} wear={closet.wear} scene />
         </span>
       </div>
       <div className="closet-tabs" role="tablist">
@@ -104,7 +104,7 @@ export default function PipCloset({ playerId, lang = 'en' }) {
               onClick={() => tap(item)}
               aria-label={isOpen ? `${nameOf(item)}${on ? (ja ? '、きている' : ', wearing') : ''}` : ja ? `${item.ja}、ほし ${item.need}こ` : `${item.name}, unlocks at ${item.need} stars`}
             >
-              <Pip size={62} wear={{ [item.kind]: item.id }} />
+              <Pip size={62} wear={{ [item.kind]: item.id }} scene />
               {!isOpen && (
                 <span className="closet-price">
                   <span className="closet-star">★</span> {item.need}
