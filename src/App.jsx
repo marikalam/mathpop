@@ -5,13 +5,13 @@ import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { CheckIcon, ClockFace, XIcon } from './icons.jsx';
 import { getVoiceQuality, languagesWithVoices, playFeedbackAndSpeak, playLogoSound, playStickerPick, prewarmVoices, speak, speakInLanguage, speakProblem, speakResults, unlockAudio, stopSpeaking } from './sound.js';
-import Pip from './Pip.jsx';
+import Pip, { DARK_PLACES, PlaceBackdrop } from './Pip.jsx';
 import TapBoard from './TapBoards.jsx';
 import PipCloset from './PipCloset.jsx';
 import { Confetti, CountUp } from './Celebrate.jsx';
 import MadMinute, { madMinuteBest } from './MadMinute.jsx';
 import GamesMenu, { GAME_TABS, Game, GameArt, POPULAR, gameBest, gameTitle, gamesFor, hasJa } from './Games.jsx';
-import { anItem, closetFor, newItems, nextItem, rememberUnlocks, stickerCount } from './pipCloset.js';
+import { starsToSpend, anItem, closetFor, newItems, nextItem, rememberUnlocks, stickerCount } from './pipCloset.js';
 import { COLORING_PACKS, ColoringPage, ColoringPrint } from './ColoringPages.jsx';
 import { SKILL_UNITS, SKILL_META, buildSkillProblem, buildSkillOptions, isSkillConcept } from './skillBuilders.js';
 import WritePad from './WritePad.jsx';
@@ -2081,12 +2081,14 @@ export default function App() {
             {/* Tapping the greeting makes Pip bounce and plays the logo's
                 animation (but not when it's a button that's tapped). */}
             <section
-              className={`home-hero${heroPlaying ? ' home-hero-play' : ''}`}
+              className={`home-hero${heroPlaying ? ' home-hero-play' : ''}${closetFor(currentProfile.id).wear.place ? ` home-hero-place${DARK_PLACES.includes(closetFor(currentProfile.id).wear.place) ? ' home-hero-dark' : ''}` : ''}`}
               key={`hero-${heroPlaying}`}
               onClick={(e) => {
                 if (!e.target.closest('button, a')) setHeroPlaying((n) => n + 1);
               }}
             >
+              {/* The place Pip is in (Pip's Closet) fills the whole card. */}
+              {closetFor(currentProfile.id).wear.place && <PlaceBackdrop id={closetFor(currentProfile.id).wear.place} />}
               {/* Pip the bubble waves hello (tap Pip for a pop), in front of
                   a few floating bubbles. Cheering on a streak. */}
               {/* The player's newest stickers (or a few to start with)
@@ -2119,7 +2121,7 @@ export default function App() {
                   setHeroPlaying((n) => n + 1);
                 }}
               >
-                <Pip size={96} mood={streakDays(currentProfile.id) >= 2 ? 'cheer' : 'wave'} wear={closetFor(currentProfile.id).wear} scene />
+                <Pip size={96} mood={streakDays(currentProfile.id) >= 2 ? 'cheer' : 'wave'} wear={closetFor(currentProfile.id).wear} />
               </button>
               <div className="home-hero-main">
               {viewingFree && (
@@ -2141,7 +2143,7 @@ export default function App() {
                   built from game-level stars (Project.jsx). */}
               <div className="home-pip-pills">
                 <button className="home-closet home-closet-sm" onClick={() => setView('closet')}>
-                  {langFor(currentProfile.id) === 'ja' ? 'ピップの クローゼット' : "Pip's Closet"} <span className="home-closet-stars">★ {stickerCount(currentProfile.id)}</span>
+                  {langFor(currentProfile.id) === 'ja' ? 'ピップの クローゼット' : "Pip's Closet"} <span className="home-closet-stars">★ {starsToSpend(currentProfile.id)}</span>
                   {newItems(currentProfile.id).length > 0 && <span className="home-pair-new">{langFor(currentProfile.id) === 'ja' ? 'あたらしい' : 'NEW'}</span>}
                 </button>
                 <ProjectPill playerId={currentProfile.id} onOpen={() => statHomeTap('project') || setView('project')} />
