@@ -24,7 +24,7 @@ const FREE_ITEMS = [
   ['wizard', 'hat', 'wizard hat', 18, 'まほうつかいの ぼうし'],
   ['rainbow', 'cape', 'rainbow cape', 21, 'にじいろの マント'],
   ['gold', 'cape', 'gold cape', 25, 'きんいろの マント'],
-].map(([id, kind, name, need, ja]) => ({ id, kind, name, need, ja }));
+].map(([id, kind, name, need, ja]) => (need ? { id, kind, name, price: need, ja } : { id, kind, name, need: 0, ja }));
 // The shop: bigger prizes bought with stars (spent, unlike the free
 // unlocks above), up to a Rainbow Pip at 150. [id, kind, name, price, Japanese name].
 const SHOP_ITEMS = [
@@ -65,7 +65,8 @@ export const CLOSET_KINDS = [
 ];
 
 export const itemById = (id) => CLOSET_ITEMS.find((i) => i.id === id);
-export const anItem = (name) => `${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name}`;
+// "a bow", "an owl"; things named in the plural take none (sunglasses, bubbles).
+export const anItem = (name) => (/s$/.test(name) ? name : `${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name}`);
 
 // Every sticker the player has earned: in the book, or waiting to be stuck.
 export function stickerCount(playerId) {
@@ -119,7 +120,7 @@ function fromOldCloset(playerId) {
   }
 }
 
-const FREE = FREE_ITEMS.filter((i) => !i.need).map((i) => i.id);
+const FREE = FREE_ITEMS.filter((i) => i.need === 0).map((i) => i.id);
 
 export function closetFor(playerId) {
   const saved = readAll()[playerId];
@@ -140,7 +141,10 @@ export function closetFor(playerId) {
 export function unlockedSet(playerId) {
   const n = stickerCount(playerId);
   const c = closetFor(playerId);
-  return new Set([...FREE_ITEMS.filter((i) => n >= i.need).map((i) => i.id), ...(c.unlocked || []), ...(c.bought || []), ...(c.seen || []).filter((id) => itemById(id)?.price)]);
+  void n;
+  // Everything is bought with stars except the two starting things;
+  // whatever was unlocked or worn before stays owned.
+  return new Set([...FREE, ...(c.unlocked || []), ...(c.bought || []), ...(c.seen || []).filter((id) => itemById(id)?.price)]);
 }
 
 // Stars left to spend: all earned, less what's been bought.
@@ -208,5 +212,6 @@ export function newItems(playerId) {
 // The next item to unlock (what the stickers are going towards).
 export function nextItem(playerId) {
   const open = unlockedSet(playerId);
-  return FREE_ITEMS.find((i) => !open.has(i.id)) || null;
+  const left = starsToSpend(playerId);
+  return CLOSET_ITEMS.filter((i) => i.price && !open.has(i.id) && i.price > left).sort((a, b) => a.price - b.price)[0] || null;
 }
