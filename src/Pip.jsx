@@ -246,8 +246,8 @@ function Hat({ id }) {
 }
 
 // Places: a scene behind Pip (drawn for Melo's frame, fitted to Pip's).
-function MeloPlace({ id }) {
-  const frame = { x: -18, y: -43, width: 146, height: 191, rx: 22 };
+function MeloPlace({ id, square = false }) {
+  const frame = { x: -18, y: -43, width: 146, height: 191, rx: square ? 0 : 22 };
   switch (id) {
     case 'stage':
       return (
@@ -426,6 +426,17 @@ function MeloMagic({ id }) {
     );
   }
   return null;
+}
+
+// A place filling a whole card (the home page's top card), stretched to
+// fit it. DARK_PLACES need light text on top.
+export const DARK_PLACES = ['stage', 'space', 'concert', 'sea'];
+export function PlaceBackdrop({ id }) {
+  return (
+    <svg className="place-backdrop" viewBox="-18 -43 146 191" preserveAspectRatio="none" aria-hidden="true">
+      <MeloPlace id={id} square />
+    </svg>
+  );
 }
 
 // Melo's frame (x -18 to 128, y -43 to 148) fitted into Pip's.
