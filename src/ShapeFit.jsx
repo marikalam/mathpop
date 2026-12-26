@@ -193,6 +193,10 @@ export default function ShapeFit({ grade, onEnd, playerId }) {
   const [sel, setSel] = useState(null);
   const [drag, setDrag] = useState(null);
   const [hints, setHints] = useState(0);
+  // Show me: the spot where one piece goes, glowing for a few seconds.
+  const [hintAt, setHintAt] = useState(null);
+  const hintTimer = useRef(null);
+  useEffect(() => () => clearTimeout(hintTimer.current), []);
   const [score, setScore] = useState(0);
   const [done, setDone] = useState(0);
   const [banner, setBanner] = useState(null);
@@ -319,25 +323,21 @@ export default function ShapeFit({ grade, onEnd, playerId }) {
     }, 1200);
   }
 
-  // Show me: put one loose piece where it goes in the made-up answer
-  // (moving off any piece in the way).
+  // Show me: the spot where one loose piece goes glows (shaped the way it
+  // fits), and that piece is picked. The child still turns, flips and
+  // drags it in: Show me never places a piece itself.
   function showMe() {
     if (won) return;
     const wrong = pieces.filter((p) => !p.fixed && !(p.at && p.at.r === p.sol.r && p.at.c === p.sol.c && JSON.stringify(p.cells) === JSON.stringify(p.sol.cells)));
     if (!wrong.length) return;
     const piece = wrong.find((p) => p.id === sel) || wrong[0];
-    const target = new Set(piece.sol.cells.map(([dr, dc]) => `${piece.sol.r + dr},${piece.sol.c + dc}`));
-    const next = pieces.map((p) => {
-      if (p.id === piece.id) return { ...p, cells: p.sol.cells, at: { r: p.sol.r, c: p.sol.c } };
-      if (p.fixed || !p.at) return p;
-      const hit = p.cells.some(([dr, dc]) => target.has(`${p.at.r + dr},${p.at.c + dc}`));
-      return hit ? { ...p, at: null } : p;
-    });
     setHints((h) => h + 1);
     setSel(piece.id);
-    setPieces(next);
-    speak('This piece goes here.');
-    check(next);
+    setHintAt({ id: piece.id, cells: piece.sol.cells.map(([dr, dc]) => [piece.sol.r + dr, piece.sol.c + dc]) });
+    clearTimeout(hintTimer.current);
+    hintTimer.current = setTimeout(() => setHintAt(null), 4000);
+    const same = JSON.stringify(piece.cells) === JSON.stringify(piece.sol.cells);
+    speak(same ? 'This piece fits in the glowing spot. Drag it there!' : 'This piece fits in the glowing spot. Turn or flip it to match, then drag it there!');
   }
 
   const tray = pieces.filter((p) => !p.fixed && !p.at);
@@ -369,6 +369,8 @@ export default function ShapeFit({ grade, onEnd, playerId }) {
               onPointerDown={(e) => down(e, p)}
             />
           ))}
+        {hintAt &&
+          hintAt.cells.map(([r, c]) => <i key={`h${r}-${c}`} className="sf-ghost sf-hint" style={{ left: c * size, top: r * size, width: size, height: size }} />)}
         {spot &&
           dragging.cells.map(([dr, dc]) => {
             const r = spot.r + dr;
@@ -390,10 +392,10 @@ export default function ShapeFit({ grade, onEnd, playerId }) {
       </div>
       <div className="bakery-actions sf-actions">
         <button type="button" className="bakery-btn" disabled={!selPiece || won} onClick={() => rotate(sel, turn)}>
-          Turn
+          <span className="sf-act"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /><path d="M20 3v5h-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>Turn</span>
         </button>
         <button type="button" className="bakery-btn" disabled={!selPiece || won} onClick={() => rotate(sel, flip)}>
-          Flip
+          <span className="sf-act"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3v18" stroke="currentColor" strokeWidth="2" strokeDasharray="2.5 2.5" /><path d="M9 7 3 17h6z" fill="currentColor" /><path d="M15 7l6 10h-6z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg>Flip</span>
         </button>
         <button type="button" className="bg-help" disabled={won} onClick={showMe}>
           Show me

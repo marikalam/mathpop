@@ -19595,3 +19595,8 @@ button:not(:disabled):active,
 @media (prefers-reduced-motion: reduce) {
   .melo-float, .melo-twinkle, .melo-friend { animation: none; }
 }
+
+/* Shape Fit: pictures on Turn and Flip, and Show me's glowing spot. */
+.sf-act { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.sf-ghost.sf-hint { border-color: #facc15; background: rgba(250, 204, 21, 0.3); animation: sf-hint 0.8s ease-in-out infinite alternate; }
+@keyframes sf-hint { from { opacity: 0.45; } to { opacity: 1; } }
