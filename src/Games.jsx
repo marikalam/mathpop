@@ -9,6 +9,7 @@ import HoopHop from './arcade/HoopHop.jsx';
 import { Checkers, Chess, Reversi } from './BoardGames.jsx';
 import CarPark from './CarPark.jsx';
 import ShapeFit from './ShapeFit.jsx';
+import DigDown from './DigDown.jsx';
 import MathIsland from './MathIsland.jsx';
 import LavaRun from './LavaRun.jsx';
 import ShipHunt from './ShipHunt.jsx';
@@ -94,6 +95,7 @@ export const GAMES = [
   { id: 'reversi', title: 'Reversi', sub: 'Trap and flip the discs', how: 'Put a disc where it traps Pip’s discs in a line. They flip to yours!', seconds: 0, color: ['#2e7d4f', '#24633e'] },
   { id: 'snipDrop', title: 'Snip & Drop', sub: 'Snip the rope, drop the sweet', how: 'Tap to snip the rope when the sweet is over the right basket!', seconds: 0, color: ['#f472b6', '#db2777'] },
   { id: 'pipHop', title: 'Pip Hop', sub: 'Skip count up the clouds', how: 'Hop up the clouds in counting order!', seconds: 0, color: ['#38bdf8', '#0284c7'] },
+  { id: 'digDown', title: 'Dig Down', sub: 'Dig the block that makes it', how: 'Dig the block that makes the number! Go deeper and deeper to find the treasure.', seconds: 0, color: ['#a16207', '#78350f'] },
   { id: 'numberRun', title: 'Number Run', sub: 'Run through the right gate', how: 'Swipe into the gate with the answer!', seconds: 0, color: ['#f59e0b', '#d97706'] },
   { id: 'gardenGuard', title: 'Garden Guard', sub: 'Stop the snails with answers', how: 'Tap the answer to stop each snail before it reaches the flowers!', seconds: 0, color: ['#22c55e', '#15803d'] },
   { id: 'popDefense', hidden: true, title: 'Pop Defense', sub: 'Pop the balloons that fit', how: 'Tap the balloons that fit the rule!', seconds: 0, color: ['#ef4444', '#b91c1c'] },
@@ -133,7 +135,7 @@ export const POPULAR = ['snake', 'logicLock', 'make10'];
 // is Mad Minute), what Pip says]. 'all' shows every game.
 export const GAME_TABS = [
   ['popular', 'Popular', ['snake', 'logicLock', 'make10', 'madminute', 'chess', 'lavaRun'], 'The most popular games!'],
-  ['speed', 'Speed Math', ['madminute', 'bubbles', 'make10', 'snake', 'fruitSlice', 'numberRun', 'gardenGuard', 'snipDrop', 'pipHop', 'numberKeys', 'sweetTens', 'bondPop', 'makeTen', 'sumGridRush', 'timesTiles', 'shapes'], 'Speed math! Quick math facts.'],
+  ['speed', 'Speed Math', ['madminute', 'bubbles', 'make10', 'snake', 'fruitSlice', 'digDown', 'numberRun', 'gardenGuard', 'snipDrop', 'pipHop', 'numberKeys', 'sweetTens', 'bondPop', 'makeTen', 'sumGridRush', 'timesTiles', 'shapes'], 'Speed math! Quick math facts.'],
   ['puzzles', 'Puzzles', ['logicLock', 'roboCode', 'takeTen', 'areaBoxes', 'tapMatch', 'shapeFit', 'carPark', 'patternStreak', 'equalDiff', 'goFish'], 'Puzzles! Games to think about.'],
   ['board', 'Board Games', ['chess', 'checkers', 'reversi', 'fourInRow', 'domino', 'shipHunt', 'lavaRun'], 'Board games! Play against Pip.'],
   ['life', 'Real Life', ['bakery', 'toyShop', 'clock', 'pizza', 'barModel', 'mathIsland'], 'Real life math! Shops, money, time and stories.'],
@@ -891,6 +893,7 @@ const PLAY = {
   snipDrop: SnipDrop,
   pipHop: PipHop,
   numberRun: NumberRun,
+  digDown: DigDown,
   gardenGuard: GardenGuard,
   popDefense: PopDefense,
   sweetTens: SweetTens,
@@ -942,6 +945,7 @@ const SCORE_WORD = {
   snipDrop: 'points',
   pipHop: 'points',
   numberRun: 'points',
+  digDown: 'blocks',
   gardenGuard: 'points',
   popDefense: 'points',
   sweetTens: 'points',
@@ -1245,6 +1249,16 @@ export function GameArt({ id }) {
     );
   }
   if (id === 'bakery') return <Thing id="cupcake" size={48} />;
+  if (id === 'digDown') {
+    return (
+      <span className="games-art-dig" aria-hidden="true">
+        <i>7+5</i>
+        <i />
+        <i />
+        <i>12</i>
+      </span>
+    );
+  }
   const ARCADE_ART = { snipDrop: 'candy', pipHop: 'arrow', numberRun: 'rocket', gardenGuard: 'shapes', popDefense: 'target', sweetTens: 'candy', numberKeys: 'keypad', pipLaunch: 'target', shapeDash: 'shapes', fruitSlice: 'scissors' };
   if (ARCADE_ART[id]) return <Icon name={ARCADE_ART[id]} size="44px" />;
   if (id === 'goFish') {

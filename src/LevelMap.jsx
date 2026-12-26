@@ -6,7 +6,7 @@ import { LADDER, WORLDS, goals, levelStars, openUpTo, startLevel } from './level
 // the open ones to play, a lock on the rest. Starts on the furthest open
 // level; tap another open one to play it instead.
 const GRADE_NAME = { p: 'Pre-K', k: 'Kindergarten', 1: '1st grade', 2: '2nd grade', 3: '3rd grade', 4: '4th grade' };
-const STAR_WORD = { bubbles: 'pops', snake: 'answers' };
+const STAR_WORD = { bubbles: 'pops', snake: 'answers', digDown: 'blocks' };
 
 export default function LevelMap({ game, playerId, grade, how, best, onStart }) {
   const stars = levelStars(playerId, game);
