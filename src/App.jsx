@@ -2119,7 +2119,7 @@ export default function App() {
                   setHeroPlaying((n) => n + 1);
                 }}
               >
-                <Pip size={96} mood={streakDays(currentProfile.id) >= 2 ? 'cheer' : 'wave'} wear={closetFor(currentProfile.id).wear} />
+                <Pip size={96} mood={streakDays(currentProfile.id) >= 2 ? 'cheer' : 'wave'} wear={closetFor(currentProfile.id).wear} scene />
               </button>
               <div className="home-hero-main">
               {viewingFree && (
@@ -3299,7 +3299,7 @@ export default function App() {
               {/* The party: confetti, and Pip (in their outfit) jumping for joy. */}
               <Confetti />
               <span className="complete-pip">
-                <Pip size={110} mood="cheer" wear={closetFor(currentProfile.id).wear} />
+                <Pip size={110} mood="cheer" wear={closetFor(currentProfile.id).wear} scene />
               </span>
               <h2 className="screen-title">{tr('All done!', 'できた！')}</h2>
               <p className="screen-sub">

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import Pip from './Pip.jsx';
-import { CLOSET_ITEMS, CLOSET_KINDS, anItem, closetFor, nextItem, rememberUnlocks, stickerCount, tryOn, unlockedSet } from './pipCloset.js';
+import { CLOSET_ITEMS, CLOSET_KINDS, anItem, buy, closetFor, nextItem, rememberUnlocks, starsToSpend, stickerCount, tryOn, unlockedSet } from './pipCloset.js';
 import { playCorrectChime, playStickerPick, speak, speakInLanguage } from './sound.js';
 
 // Pip's Closet (pipCloset.js): hats, glasses and capes for Pip that unlock
@@ -17,6 +17,8 @@ export default function PipCloset({ playerId, lang = 'en' }) {
   const [kind, setKind] = useState('hat');
   const [note, setNote] = useState(null);
   const [cheer, setCheer] = useState(0);
+  // A shop prize the player tapped and can afford: asks before buying.
+  const [ask, setAsk] = useState(null);
   // Pip says hello when the closet opens (in Japanese in Japanese mode).
   useEffect(() => {
     say(ja ? 'ピップの クローゼットだよ！ ふくを タップして、きせかえしてね！' : "Welcome to my closet! Tap an outfit to dress me up!");
@@ -40,7 +42,37 @@ export default function PipCloset({ playerId, lang = 'en' }) {
   const open = unlockedSet(playerId);
   const unseen = new Set(CLOSET_ITEMS.filter((i) => open.has(i.id) && !closet.seen.includes(i.id)).map((i) => i.id));
 
+  const toSpend = starsToSpend(playerId, count);
+
+  function confirmBuy() {
+    const item = ask;
+    setAsk(null);
+    if (!item || !buy(playerId, item.id)) return;
+    const { closet: after } = tryOn(playerId, item.id);
+    setCloset(after);
+    playCorrectChime();
+    setCheer((n) => n + 1);
+    const line = ja ? `じゃーん！ あたらしい ${item.ja}！` : `Ta-da! My new ${item.name}!`;
+    setNote(line);
+    say(line);
+  }
+
   function tap(item) {
+    setAsk(null);
+    if (item.price && !open.has(item.id)) {
+      if (toSpend >= item.price) {
+        setAsk(item);
+        setNote(ja ? `${item.ja}を ほし ${item.price}こで かう？` : `Buy ${anItem(item.name)} for ${item.price} stars?`);
+      } else {
+        const more = item.price - toSpend;
+        const line = ja
+          ? `あと ほし ${more}こで ${item.ja}が かえるよ。1かい おわると ほしが 1こ もらえるよ。`
+          : `${more} more ${more === 1 ? 'star' : 'stars'} to buy ${anItem(item.name)}. Finish a round to get a star!`;
+        setNote(line);
+        say(line);
+      }
+      return;
+    }
     if (open.has(item.id)) {
       const { closet: after, isNew } = tryOn(playerId, item.id);
       setCloset(after);
@@ -69,11 +101,32 @@ export default function PipCloset({ playerId, lang = 'en' }) {
 
   return (
     <div className="closet">
-      <div className="closet-stars" aria-label={ja ? `ほし ${count}こ` : `${count} stars`}>
-        <span className="closet-star">★</span> {count}
+      <div className="closet-stars" aria-label={ja ? `つかえる ほし ${toSpend}こ` : `${toSpend} stars to spend`}>
+        <span className="closet-star">★</span> {toSpend} <small className="closet-stars-label">{ja ? 'つかえる' : 'to spend'}</small>
       </div>
       <div className="closet-stage">
-        {note && <div className="closet-bubble">{note}</div>}
+        {note && (
+          <div className="closet-bubble">
+            {note}
+            {ask && (
+              <span className="closet-buy-row">
+                <button type="button" className="closet-buy" onClick={confirmBuy}>
+                  {ja ? 'かう' : 'Buy'} · <span className="closet-star">★</span> {ask.price}
+                </button>
+                <button
+                  type="button"
+                  className="closet-buy-no"
+                  onClick={() => {
+                    setAsk(null);
+                    setNote(null);
+                  }}
+                >
+                  {ja ? 'あとで' : 'Not now'}
+                </button>
+              </span>
+            )}
+          </div>
+        )}
         <span key={cheer} className={cheer ? 'closet-pip closet-pip-pop' : 'closet-pip'}>
           <Pip size={150} mood={cheer ? 'cheer' : 'wave'} wear={closet.wear} scene />
         </span>
@@ -102,12 +155,12 @@ export default function PipCloset({ playerId, lang = 'en' }) {
               type="button"
               className={`closet-item${on ? ' closet-item-on' : ''}${isOpen ? (unseen.has(item.id) ? ' closet-item-ready' : '') : ' closet-item-locked'}`}
               onClick={() => tap(item)}
-              aria-label={isOpen ? `${nameOf(item)}${on ? (ja ? '、きている' : ', wearing') : ''}` : ja ? `${item.ja}、ほし ${item.need}こ` : `${item.name}, unlocks at ${item.need} stars`}
+              aria-label={isOpen ? `${nameOf(item)}${on ? (ja ? '、きている' : ', wearing') : ''}` : ja ? `${item.ja}、ほし ${item.price || item.need}こ` : item.price ? `${item.name}, ${item.price} stars to buy` : `${item.name}, unlocks at ${item.need} stars`}
             >
               <Pip size={62} wear={{ [item.kind]: item.id }} scene />
               {!isOpen && (
-                <span className="closet-price">
-                  <span className="closet-star">★</span> {item.need}
+                <span className={`closet-price${item.price ? ` closet-price-shop${toSpend >= item.price ? ' closet-price-afford' : ''}` : ''}`}>
+                  <span className="closet-star">★</span> {item.price || item.need}
                 </span>
               )}
               {isOpen && unseen.has(item.id) && <span className="closet-new">{ja ? 'あたらしい' : 'NEW'}</span>}

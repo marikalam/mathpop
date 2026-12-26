@@ -9,7 +9,7 @@ import { pendingStickers, playerStickers } from './stickerStore.js';
 const KEY = 'mathpop-pip-closet-v2';
 
 // [id, kind, name, stars needed, Japanese name]. 0: everyone has it from the start.
-export const CLOSET_ITEMS = [
+const FREE_ITEMS = [
   ['party', 'hat', 'party hat', 0, 'パーティーぼうし'],
   ['round', 'glasses', 'round glasses', 0, 'まるメガネ'],
   ['bow', 'hat', 'bow', 2, 'リボン'],
@@ -24,32 +24,35 @@ export const CLOSET_ITEMS = [
   ['wizard', 'hat', 'wizard hat', 18, 'まほうつかいの ぼうし'],
   ['rainbow', 'cape', 'rainbow cape', 21, 'にじいろの マント'],
   ['gold', 'cape', 'gold cape', 25, 'きんいろの マント'],
-  // For players with lots of stars: bigger prizes, further apart, up to a
-  // Rainbow Pip at 500 (the same as Melo's in PitchPop).
-  ['lei', 'hat', 'flower crown', 30, 'はなの かんむり'],
-  ['stage', 'place', 'spotlight stage', 35, 'スポットライトの ステージ'],
-  ['pirate', 'hat', 'pirate hat', 40, 'かいぞくの ぼうし'],
-  ['goggles', 'glasses', 'swim goggles', 45, 'ゴーグル'],
-  ['birdie', 'friend', 'bluebird friend', 50, 'あおい ことり'],
-  ['chef', 'hat', 'chef hat', 55, 'コックさんの ぼうし'],
-  ['beach', 'place', 'Hawaii beach', 60, 'ハワイの ビーチ'],
-  ['notes', 'magic', 'dancing notes', 65, 'おどる おんぷ'],
-  ['tophat', 'hat', 'top hat', 75, 'シルクハット'],
-  ['monocle', 'glasses', 'fancy monocle', 80, 'モノクル'],
-  ['kitty', 'friend', 'kitty friend', 90, 'こねこ'],
-  ['bubbles', 'magic', 'bubbles', 100, 'シャボンだま'],
-  ['space', 'place', 'outer space', 110, 'うちゅう'],
-  ['unicorn', 'hat', 'unicorn horn', 125, 'ユニコーンの つの'],
-  ['puppy', 'friend', 'puppy friend', 140, 'こいぬ'],
-  ['concert', 'place', 'concert hall', 160, 'コンサートホール'],
-  ['sparkles', 'magic', 'sparkles', 180, 'キラキラ'],
-  ['galaxy', 'cape', 'galaxy cape', 200, 'ぎんがの マント'],
-  ['babypip', 'friend', 'baby Pip', 225, 'あかちゃん ピップ'],
-  ['sea', 'place', 'under the sea', 250, 'うみの なか'],
-  ['dragon', 'friend', 'little dragon', 300, 'ちいさな ドラゴン'],
-  ['golden', 'magic', 'Golden Pip', 375, 'きんいろ ピップ'],
-  ['rainbowpip', 'magic', 'Rainbow Pip', 500, 'にじいろ ピップ'],
 ].map(([id, kind, name, need, ja]) => ({ id, kind, name, need, ja }));
+// The shop: bigger prizes bought with stars (spent, unlike the free
+// unlocks above), up to a Rainbow Pip at 150. [id, kind, name, price, Japanese name].
+const SHOP_ITEMS = [
+  ['lei', 'hat', 'flower crown', 10, 'はなの かんむり'],
+  ['stage', 'place', 'spotlight stage', 12, 'スポットライトの ステージ'],
+  ['pirate', 'hat', 'pirate hat', 14, 'かいぞくの ぼうし'],
+  ['goggles', 'glasses', 'swim goggles', 15, 'ゴーグル'],
+  ['birdie', 'friend', 'bluebird friend', 18, 'あおい ことり'],
+  ['chef', 'hat', 'chef hat', 20, 'コックさんの ぼうし'],
+  ['beach', 'place', 'Hawaii beach', 22, 'ハワイの ビーチ'],
+  ['notes', 'magic', 'dancing notes', 25, 'おどる おんぷ'],
+  ['tophat', 'hat', 'top hat', 28, 'シルクハット'],
+  ['monocle', 'glasses', 'fancy monocle', 30, 'モノクル'],
+  ['kitty', 'friend', 'kitty friend', 32, 'こねこ'],
+  ['bubbles', 'magic', 'bubbles', 35, 'シャボンだま'],
+  ['space', 'place', 'outer space', 40, 'うちゅう'],
+  ['unicorn', 'hat', 'unicorn horn', 45, 'ユニコーンの つの'],
+  ['puppy', 'friend', 'puppy friend', 50, 'こいぬ'],
+  ['concert', 'place', 'concert hall', 55, 'コンサートホール'],
+  ['sparkles', 'magic', 'sparkles', 60, 'キラキラ'],
+  ['galaxy', 'cape', 'galaxy cape', 65, 'ぎんがの マント'],
+  ['babypip', 'friend', 'baby Pip', 70, 'あかちゃん ピップ'],
+  ['sea', 'place', 'under the sea', 80, 'うみの なか'],
+  ['dragon', 'friend', 'little dragon', 90, 'ちいさな ドラゴン'],
+  ['golden', 'magic', 'Golden Pip', 120, 'きんいろ ピップ'],
+  ['rainbowpip', 'magic', 'Rainbow Pip', 150, 'にじいろ ピップ'],
+].map(([id, kind, name, price, ja]) => ({ id, kind, name, price, ja }));
+export const CLOSET_ITEMS = [...FREE_ITEMS, ...SHOP_ITEMS];
 
 // [kind, English tab, Japanese tab]
 export const CLOSET_KINDS = [
@@ -116,7 +119,7 @@ function fromOldCloset(playerId) {
   }
 }
 
-const FREE = CLOSET_ITEMS.filter((i) => !i.need).map((i) => i.id);
+const FREE = FREE_ITEMS.filter((i) => !i.need).map((i) => i.id);
 
 export function closetFor(playerId) {
   const saved = readAll()[playerId];
@@ -132,15 +135,33 @@ export function closetFor(playerId) {
 
 // Everything this player can wear: unlocked by their stickers now, or
 // unlocked before (on any phone).
+// Shop prizes: owned once bought (or unlocked or tried on before the shop
+// opened, when they came with stars alone).
 export function unlockedSet(playerId) {
   const n = stickerCount(playerId);
-  return new Set([...CLOSET_ITEMS.filter((i) => n >= i.need).map((i) => i.id), ...(closetFor(playerId).unlocked || [])]);
+  const c = closetFor(playerId);
+  return new Set([...FREE_ITEMS.filter((i) => n >= i.need).map((i) => i.id), ...(c.unlocked || []), ...(c.bought || []), ...(c.seen || []).filter((id) => itemById(id)?.price)]);
+}
+
+// Stars left to spend: all earned, less what's been bought.
+export function starsToSpend(playerId, count = stickerCount(playerId)) {
+  const spent = (closetFor(playerId).bought || []).reduce((n, id) => n + (itemById(id)?.price || 0), 0);
+  return Math.max(0, count - spent);
+}
+
+// Buys a shop prize with stars: true if bought.
+export function buy(playerId, id) {
+  const item = itemById(id);
+  if (!item?.price || unlockedSet(playerId).has(id) || starsToSpend(playerId) < item.price) return false;
+  const c = closetFor(playerId);
+  save(playerId, { ...c, bought: union(c.bought, [id]) });
+  return true;
 }
 
 // Saves (and syncs) what the stickers have unlocked, so it stays unlocked.
 export function rememberUnlocks(playerId) {
   const c = closetFor(playerId);
-  const open = [...unlockedSet(playerId)].filter((id) => itemById(id).need > 0);
+  const open = [...unlockedSet(playerId)].filter((id) => itemById(id)?.need > 0);
   if (open.every((id) => c.unlocked.includes(id))) return;
   save(playerId, { ...c, unlocked: union(c.unlocked, open) });
 }
@@ -153,11 +174,14 @@ export function mergeCloudCloset(playerId, remote) {
   const local = closetFor(playerId);
   const seen = union(local.seen, remote.seen);
   const unlocked = union(local.unlocked, remote.unlocked);
+  // Bought on any phone: kept (what's spent comes from this list).
+  const bought = union(local.bought, remote.bought);
   const localNewer = Boolean(local.at && (!remote.at || local.at > remote.at));
   const wear = localNewer ? local.wear : remote.wear || local.wear || {};
   const at = localNewer ? local.at : remote.at || local.at;
-  writeOne(playerId, { seen, unlocked, wear, at });
-  const accountMissing = unlocked.length > (remote.unlocked || []).length || seen.length > (remote.seen || []).length;
+  writeOne(playerId, { seen, unlocked, bought, wear, at });
+  const accountMissing =
+    unlocked.length > (remote.unlocked || []).length || seen.length > (remote.seen || []).length || bought.length > (remote.bought || []).length;
   return localNewer || accountMissing;
 }
 
@@ -184,5 +208,5 @@ export function newItems(playerId) {
 // The next item to unlock (what the stickers are going towards).
 export function nextItem(playerId) {
   const open = unlockedSet(playerId);
-  return CLOSET_ITEMS.find((i) => !open.has(i.id)) || null;
+  return FREE_ITEMS.find((i) => !open.has(i.id)) || null;
 }
