@@ -171,12 +171,12 @@ export default function PipCloset({ playerId, lang = 'en' }) {
       {next && (
         <div className="closet-goal">
           <div className="closet-bar">
-            <i style={{ width: `${Math.min(100, (count / next.need) * 100)}%` }} />
+            <i style={{ width: `${Math.min(100, (toSpend / next.price) * 100)}%` }} />
           </div>
           <span>
             {ja
-              ? `あと ほし ${next.need - count}こで ${next.ja}！ 1かい おわるごとに ほしが 1こ もらえるよ。`
-              : `${next.need - count} more ${next.need - count === 1 ? 'star' : 'stars'} for ${anItem(next.name)}. Every round you finish gets a star!`}
+              ? `あと ほし ${next.price - toSpend}こで ${next.ja}が かえるよ！ 1かい おわるごとに ほしが 1こ もらえるよ。`
+              : `${next.price - toSpend} more ${next.price - toSpend === 1 ? 'star' : 'stars'} to buy ${anItem(next.name)}. Every round you finish gets a star!`}
           </span>
         </div>
       )}
