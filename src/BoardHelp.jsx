@@ -122,6 +122,16 @@ function steps(game, variant) {
       { say: 'Stuck? Tap Help me, and Pip shows you a good move and why. Oops? Tap Take back.', help: true },
     ];
   }
+  if (game === 'go') {
+    return [
+      { say: 'You are black and go first. Put a stone where the lines cross. Then Pip puts a white stone.' },
+      { say: 'Stones next to each other on a line are a team. The empty spots touching a team are its breathing spaces.' },
+      { say: 'Fill every breathing space around Pip’s stones and you capture them: they come off the board!' },
+      { say: 'You can’t put a stone where it would have no space at all, unless it captures.' },
+      { say: 'When you have nothing good left, tap Pass. If Pip passes too, count: your stones plus the empty space only you surround. The most points wins!' },
+      { say: 'Stuck? Tap Help me, and Pip shows you a good move and why. Oops? Tap Take back.', help: true },
+    ];
+  }
   return [
     { say: 'You are dark. Put a disc where it traps Pip’s light discs in a line between your discs.', pic: <Mini reversi cells={{ 4: 'D', 5: 'L', 6: 'L', 7: '.' }} /> },
     { say: 'All the trapped discs flip to your color!', pic: <Mini reversi cells={{ 4: 'D', 5: 'D', 6: 'D', 7: 'D' }} /> },
@@ -256,11 +266,13 @@ const MODE_INFO = {
   ladder: ['Two-Rook Checkmate', 'Checkmate pattern', 'A pattern to win: the two rooks take turns pushing the king to the edge.'],
   checkers: ['Checkers', 'Real checkers game', 'Jump Pip’s pieces. Reach the end to make a king.'],
   reversi: ['Reversi', 'Real Reversi game', 'Trap Pip’s discs in a line to flip them. Most discs wins.'],
+  go: ['Go', 'Real Go game', 'Surround Pip’s stones to capture them, and surround empty space. Most points wins.'],
 };
 const SIDES = {
   chess: ['White', 'You play White. You move first.'],
   checkers: ['Red', 'You play Red. You move first.'],
   reversi: ['Dark', 'You play the dark discs. You go first.'],
+  go: ['Black', 'You play the black stones. You go first.'],
 };
 export function ModeHeader({ mode, game = 'chess' }) {
   const [name, kind, about] = MODE_INFO[mode] || [mode, '', ''];

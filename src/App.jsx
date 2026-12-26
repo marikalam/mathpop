@@ -40,6 +40,7 @@ import { earnSticker, playerStickers, settlePending } from './stickerStore.js';
 import { startStickerSync } from './stickerSync.js';
 import { startClosetSync } from './closetSync.js';
 import { startDailySync } from './dailySync.js';
+import { startFamilySync } from './familySync.js';
 import { PlayButton } from './TodayPlan.jsx';
 import { assignedTopics, clearMistake, dayKey, loadMistakes, mistakeRound, recordMistake, recordRound, streakDays, weekSummary } from './todayPlan.js';
 import { pathRound, pathStatus, recordPathAnswer } from './myPath.js';
@@ -755,6 +756,12 @@ export default function App() {
   const [sectionId, setSectionId] = useState(null);
   const [returnView, setReturnView] = useState('home');
   const [progress, setProgress] = useState(loadProgress);
+  // Progress from another phone of the family (familySync.js).
+  useEffect(() => {
+    const reload = () => setProgress(loadProgress());
+    window.addEventListener('mathpop-family-synced', reload);
+    return () => window.removeEventListener('mathpop-family-synced', reload);
+  }, []);
 
   // ---------- Players and the family account (same as PitchPop) ----------
   // Signed in on this device before: open with the account's players (the
@@ -1665,7 +1672,10 @@ export default function App() {
     const stopCloset = startClosetSync(profileIds.split(','));
     // Daily Math too (dailySync.js): sheets done on any phone, offline or not, count everywhere.
     const stopDaily = startDailySync(profilesRef.current.map((p) => ({ id: p.id, grade: gradeInfo(p.grade).id })));
+    // And everything else (familySync.js): stars, levels, islands, best scores...
+    const stopFamily = startFamilySync(profileIds.split(','));
     return () => {
+      stopFamily();
       stopStickers();
       stopCloset();
       stopDaily();

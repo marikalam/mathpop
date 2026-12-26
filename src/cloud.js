@@ -376,6 +376,28 @@ export async function mergeCloudDaily(profileId, daily) {
 // Pip's Closet (pipCloset.js) for the family account's players: what Pip
 // is wearing and what's been tried on, kept on each player's row so every
 // phone signed in to the family shows the same Pip. Null when offline.
+// Everything else each player does (familySync.js): { [profileKey]: { store: { v, at } } }.
+export async function loadCloudExtras() {
+  if (!(await sessionUser())) return null;
+  try {
+    const { data, error } = await supabase.from('mathpop_profiles').select('profile_key, extra');
+    if (error) return null;
+    return Object.fromEntries(data.map((r) => [r.profile_key, r.extra || {}]));
+  } catch {
+    return null;
+  }
+}
+// The server keeps, for each store, whichever copy is newer.
+export async function mergeCloudExtras(profileId, extra) {
+  if (!(await sessionUser())) return false;
+  try {
+    const { error } = await supabase.rpc('merge_mathpop_extra', { p_profile_key: profileId, p_extra: extra });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
 export async function loadCloudClosets() {
   if (!(await sessionUser())) return null;
   try {

@@ -67,6 +67,7 @@ const TEACHES = {
   mathIsland: ['Facts, number bonds; hints with ten frames, bonds and bar models; spending shells is subtraction in a story', 'Mental math'],
   shapeFit: ['Shapes, area (counting squares)', 'Spatial reasoning, turning and flipping shapes'],
   reversi: ['Counting', 'Strategy'],
+  go: ['Counting points, area', 'Strategy, planning ahead']
 };
 
 const Badge = ({ kind }) => <span className={`gg-badge gg-${kind}`}>{kind === 'sg' ? 'Singapore math' : 'Beast Academy'}</span>;

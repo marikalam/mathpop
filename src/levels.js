@@ -92,6 +92,10 @@ export function saveStars(playerId, game, i, stars) {
   listeners.forEach((f) => f());
   return { gained: stars - before, before };
 }
+// Stars came from another phone (familySync.js): redraw.
+export function starsChanged() {
+  listeners.forEach((f) => f());
+}
 // All the player's stars, every game.
 export function totalStars(playerId) {
   const mine = readAll()[playerId] || {};

@@ -592,6 +592,19 @@ const ART = {
       <path d="M126 56 h12 l-4 -4 M138 56 l-4 4" stroke="#fff" strokeWidth="3" strokeLinecap="round" fill="none" />
     </g>
   ),
+  go: (
+    <g>
+      <rect x="22" y="14" width="116" height="96" rx="8" fill="#e3b96b" />
+      {Array.from({ length: 5 }, (_, k) => (
+        <path key={k} d={`M${38 + k * 21} 28 V96 M38 ${28 + k * 17} H122`} stroke="#8a5a2b" strokeWidth="2" />
+      ))}
+      <circle cx="59" cy="45" r="9" fill="#1f2433" />
+      <circle cx="80" cy="62" r="9" fill="#1f2433" />
+      <circle cx="80" cy="45" r="9" fill="#fff" stroke="#c9c3b5" strokeWidth="1.5" />
+      <circle cx="101" cy="62" r="9" fill="#fff" stroke="#c9c3b5" strokeWidth="1.5" />
+      <circle cx="80" cy="79" r="9" fill="#1f2433" />
+    </g>
+  ),
   reversi: (
     <g>
       <rect x="20" y="16" width="120" height="92" rx="6" fill="#1f6b41" />
@@ -841,6 +854,7 @@ const INK = {
   piMemory: '#fff',
   artStudio: '#fff',
   reversi: '#fff',
+  go: '#3b2412',
 };
 const BG = {
   valueSort: '#5b3f73',
@@ -865,6 +879,7 @@ const BG = {
   piMemory: '#6d28d9',
   artStudio: '#fb7185',
   reversi: '#2e7d4f',
+  go: '#e3b96b',
 };
 export const cardColors = (id, fallback) => ({ bg: BG[id] || fallback, ink: INK[id] });
 export function CardArt({ id }) {
