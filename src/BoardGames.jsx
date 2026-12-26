@@ -489,7 +489,7 @@ export function Chess({ onEnd, playerId, step }) {
 }
 
 // Help me, Take back and How to play, under each board.
-function HelpBar({ onHelp, onBack, canBack, canHelp, onHowTo, extra }) {
+export function HelpBar({ onHelp, onBack, canBack, canHelp, onHowTo, extra }) {
   return (
     <div className="bg-helpbar">
       <button type="button" className="bg-help" onClick={onHelp} disabled={!canHelp}>

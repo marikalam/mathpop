@@ -10,7 +10,9 @@ import { playIncorrectBuzz, playStickerPick, speak } from './sound.js';
 // a thing off gives its blocks back. No math here: just building.
 // Saved on this device, per player:
 //   { [playerId]: { tiles: { [index]: item }, sheets: { ids: [...], n } } }
-const KEY = 'mathpop-island-v1';
+const KEY = 'mathpop-pip-island-v1';
+// The first days it shared a spot with Math Island's shells: move it out.
+const OLD_KEY = 'mathpop-island-v1';
 const START = 10;
 const PER_STAR = 3;
 const PER_SHEET = 10;
@@ -29,12 +31,33 @@ export const ITEMS = [
 ];
 const COST = Object.fromEntries(ITEMS.map((x) => [x.id, x.cost]));
 
-function readAll() {
+function readJson(k) {
   try {
-    return JSON.parse(localStorage.getItem(KEY)) || {};
+    return JSON.parse(localStorage.getItem(k)) || {};
   } catch {
     return {};
   }
+}
+function readAll() {
+  const all = readJson(KEY);
+  const old = readJson(OLD_KEY);
+  let moved = false;
+  for (const [id, v] of Object.entries(old)) {
+    if (!v || typeof v !== 'object' || !('tiles' in v || 'sheets' in v)) continue;
+    if (!all[id]) all[id] = { tiles: v.tiles || {}, sheets: v.sheets || { ids: [], n: 0 } };
+    const { tiles, sheets, ...rest } = v; // eslint-disable-line no-unused-vars
+    old[id] = rest;
+    moved = true;
+  }
+  if (moved) {
+    writeAll(all);
+    try {
+      localStorage.setItem(OLD_KEY, JSON.stringify(old));
+    } catch {
+      /* ignore */
+    }
+  }
+  return all;
 }
 function writeAll(all) {
   try {
