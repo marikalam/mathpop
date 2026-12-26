@@ -1,5 +1,5 @@
 // Levels for the question games (Pop the Bubbles, Number Snake, Fruit
-// Slice, Number Run, Garden Guard): one ladder of math from Pre-K counting
+// Slice, Number Run, Garden Guard, Dig Down): one ladder of math from Pre-K counting
 // to 4th-grade times and dividing, in worlds (one a grade). A child starts
 // at their own grade's first level (the ones before are open too) and
 // opens the next by passing (1 star or more). Stars: 1 to pass, 2 and 3
@@ -7,7 +7,7 @@
 // Saved on this device, per player: { [playerId]: { [game]: { [level]: stars } } }.
 import { useEffect, useState } from 'react';
 
-export const LEVEL_GAMES = ['bubbles', 'snake', 'fruitSlice', 'numberRun', 'gardenGuard'];
+export const LEVEL_GAMES = ['bubbles', 'snake', 'fruitSlice', 'numberRun', 'gardenGuard', 'digDown'];
 
 // [grade, how hard (1-3), operations, what it is]
 const L = (grade, lv, ops, name) => ({ grade, lv, ops, name });

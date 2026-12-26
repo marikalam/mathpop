@@ -214,7 +214,7 @@ export function ProjectPage({ playerId }) {
       </p>
       <div className="proj-how">
         <b>How to build it</b>
-        <span>Play the levels in Pop the Bubbles, Number Snake, Fruit Slice, Number Run and Garden Guard. Every {STARS_PER_PIECE} stars you win add a new piece.</span>
+        <span>Play the levels in Pop the Bubbles, Number Snake, Fruit Slice, Number Run, Garden Guard and Dig Down. Every {STARS_PER_PIECE} stars you win add a new piece.</span>
       </div>
       <div className="proj-all">
         {PROJECTS.map((p, i) => {

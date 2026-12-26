@@ -19600,3 +19600,72 @@ button:not(:disabled):active,
 .sf-act { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .sf-ghost.sf-hint { border-color: #facc15; background: rgba(250, 204, 21, 0.3); animation: sf-hint 0.8s ease-in-out infinite alternate; }
 @keyframes sf-hint { from { opacity: 0.45; } to { opacity: 1; } }
+
+/* ---- Dig Down (DigDown.jsx) ---- */
+.dig-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dig-gems { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: #fff; color: #6d28d9; font: 700 15px 'Fredoka', ui-rounded, system-ui, sans-serif; }
+.dig-goal { display: flex; align-items: center; gap: 10px; margin: 8px 0; padding: 8px 14px; border-radius: 16px; background: #fff; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.1); font-size: 15px; color: var(--ink-dim); }
+.dig-goal b { margin-left: auto; font: 700 34px/1 'Fredoka', ui-rounded, system-ui, sans-serif; color: #1d2a52; }
+.dig-site { display: flex; flex-direction: column; gap: 6px; padding: 0 8px 10px; border-radius: 18px; background: linear-gradient(var(--sky) 0, var(--sky) 34px, #6b4a2f 34px); overflow: hidden; }
+.dig-grass { height: 22px; margin: 12px -8px 0; background: #7cc95a; box-shadow: inset 0 -6px 0 #c08552; }
+.dig-shaft { height: 34px; display: flex; align-items: center; justify-content: center; color: rgba(255, 255, 255, 0.7); font: 600 13px 'Fredoka', ui-rounded, system-ui, sans-serif; }
+.dig-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.dig-row:not(.dig-front) { opacity: 0.55; }
+.dig-block {
+  aspect-ratio: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: inset 0 -5px 0 var(--edge), inset 0 3px 0 rgba(255, 255, 255, 0.25);
+  font-family: 'Fredoka', ui-rounded, system-ui, sans-serif;
+  font-weight: 700;
+  line-height: 1.05;
+  padding: 2px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.dig-block:disabled { cursor: default; }
+.dig-front .dig-block { outline: 3px solid rgba(255, 211, 77, 0.9); outline-offset: -3px; }
+.dig-broke { animation: dig-break 0.38s ease-in forwards; }
+@keyframes dig-break { to { transform: scale(0.2) rotate(25deg); opacity: 0; } }
+.dig-shake { animation: dig-shake 0.4s; }
+@keyframes dig-shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.dig-left { margin: 4px 0 0; text-align: center; color: rgba(255, 255, 255, 0.8); font: 600 13px 'Fredoka', ui-rounded, system-ui, sans-serif; }
+@media (prefers-reduced-motion: reduce) { .dig-broke, .dig-shake { animation: none; } }
+.games-art-dig { display: grid; grid-template-columns: repeat(2, 24px); gap: 3px; }
+.games-art-dig i { width: 24px; height: 24px; border-radius: 5px; background: #c08552; box-shadow: inset 0 -3px 0 #8a5a32; color: #3b2412; font: 700 9px/24px 'Fredoka', ui-rounded, system-ui, sans-serif; font-style: normal; text-align: center; }
+.games-art-dig i:nth-child(2), .games-art-dig i:nth-child(3) { background: #a8b3c4; box-shadow: inset 0 -3px 0 #6b778a; }
+
+/* ---- Pip's Island (Island.jsx) ---- */
+.isl-pill { background: linear-gradient(90deg, #7dd3fc, #38bdf8); color: #0b2f4d; }
+.isl { display: flex; flex-direction: column; gap: 12px; padding: 0 4px 24px; max-width: 460px; margin: 0 auto; }
+.isl-head { display: flex; justify-content: center; }
+.isl-count { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: #fff; box-shadow: var(--shadow-sm); font: 700 16px 'Fredoka', ui-rounded, system-ui, sans-serif; color: #1d2a52; }
+.isl-count .isl-block { width: 18px; height: 18px; }
+.isl-map { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 3px; padding: 10px; border-radius: 22px; background: #3b9fd6; }
+.isl-tile { aspect-ratio: 1; min-width: 0; padding: 3px; border: 0; border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.isl-tile svg { width: 100%; height: 100%; }
+.isl-water { background: #3b9fd6; cursor: default; }
+.isl-s { background: #f3d98b; box-shadow: inset 0 -3px 0 #d9b85c; }
+.isl-g { background: #7cc95a; box-shadow: inset 0 -3px 0 #4e9a36; }
+.isl-pip { padding: 0; overflow: visible; }
+.isl-block { display: block; width: 100%; height: 100%; border-radius: 4px; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.isl-wood { background: #c08552; }
+.isl-stone { background: #a8b3c4; }
+.isl-glass { background: #bdf0f6; box-shadow: inset 0 0 0 2px #5cc3d0; }
+.isl-roof { background: #e5484d; }
+.isl-path { background: #e8dcc4; box-shadow: inset 0 -2px 0 #c9b99a; border-radius: 3px; }
+.isl-pond { background: #5ab8f5; box-shadow: inset 0 0 0 2px #2f8fd0; border-radius: 40%; }
+.isl-palette { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 10px; border-radius: 18px; background: #fff; box-shadow: var(--shadow-sm); }
+.isl-pick { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 64px; padding: 6px 2px; border: 2px solid #e1e6f0; border-radius: 12px; background: #f6f8fc; cursor: pointer; font: 600 11px 'Fredoka', ui-rounded, system-ui, sans-serif; color: #1d2a52; }
+.isl-pick-on { border-color: #3b6fef; background: #eef3ff; }
+.isl-pick-art { width: 26px; height: 26px; display: flex; }
+.isl-pick-art svg { width: 100%; height: 100%; }
+.isl-cost { color: #7a6a00; font-weight: 700; }
+.isl-earn { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 18px; background: #1d2a52; color: #fff; font-size: 14px; }
+.isl-earn > b { font: 700 16px 'Fredoka', ui-rounded, system-ui, sans-serif; }
+.isl-earn > span { display: flex; justify-content: space-between; }
+.isl-earn > span b { color: #ffd34d; }
+.isl-earn small { color: rgba(255, 255, 255, 0.8); font-size: 12px; line-height: 1.4; }

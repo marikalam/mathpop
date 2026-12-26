@@ -64,6 +64,7 @@ import { listenForAppLinks } from './appLink.js';
 import { statAppOpened, statHomeTap, statRoundDone } from './stats.js';
 import { screenStart } from './screenTime.js';
 import { ProjectPage, ProjectPill } from './Project.jsx';
+import Island, { IslandPill } from './Island.jsx';
 import StatsScreen from './StatsScreen.jsx';
 import PlayerStats from './PlayerStats.jsx';
 import SoundOffButton from './SoundOffButton.jsx';
@@ -242,6 +243,7 @@ function statTopicName(op) {
   if (op === 'random') return 'Random Mix';
   if (op === 'mistakes') return 'Fix my mistakes';
   if (op === 'project') return "Pip's Projects";
+  if (op === 'island') return "Pip's Island";
   if (op.startsWith('game-')) return gameTitle(op.slice(5), 'k');
   if (op.startsWith('section:')) return `${op.slice(8).replace(/^./, (c) => c.toUpperCase())} mix`;
   return ALL_META[op]?.label || op;
@@ -2133,6 +2135,7 @@ export default function App() {
                   {newItems(currentProfile.id).length > 0 && <span className="home-pair-new">{langFor(currentProfile.id) === 'ja' ? 'あたらしい' : 'NEW'}</span>}
                 </button>
                 <ProjectPill playerId={currentProfile.id} onOpen={() => statHomeTap('project') || setView('project')} />
+                <IslandPill playerId={currentProfile.id} grade={profileGrade} onOpen={() => statHomeTap('island') || setView('island')} />
               </div>
               {(plusStatus.why === 'trial' || !plusStatus.plus) && (
                 <button className="home-hero-plus" onClick={() => openPlus('home')}>
@@ -2473,6 +2476,14 @@ export default function App() {
             <AppHeader level={level} players={headerPlayers} showBack onBack={goHome} />
             <h2 className="screen-title">{langFor(currentProfile.id) === 'ja' ? 'ピップの クローゼット' : "Pip's Closet"}</h2>
             <PipCloset key={currentProfile.id} playerId={currentProfile.id} lang={langFor(currentProfile.id)} />
+          </>
+        )}
+
+        {view === 'island' && (
+          <>
+            <AppHeader level={level} players={headerPlayers} showBack onBack={goHome} />
+            <h2 className="screen-title">{"Pip's Island"}</h2>
+            <Island playerId={currentProfile.id} grade={profileGrade} />
           </>
         )}
 
