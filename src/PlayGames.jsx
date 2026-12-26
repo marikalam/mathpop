@@ -13,7 +13,7 @@ import { PuzzleTop, VALUE_COLORS, dots, labelSize, sayValue, useLevel, valueKeys
 
 // -------------------------------------------------------------- Tap Match
 // Two layers of tiles: a tile with one on top of it can't be tapped yet.
-function matchBoard(grade, level) {
+export function matchBoard(grade, level) {
   const kinds = Math.min(grade === 'p' ? 4 : 6, 3 + Math.floor(level / 2));
   const keys = valueKeys(grade, kinds);
   const sets = level >= 3 && grade !== 'p' ? 2 : 1;
@@ -21,8 +21,11 @@ function matchBoard(grade, level) {
   const tiles = keys.flatMap((key, ki) => Array.from({ length: sets }, () => waysOf(grade, key, 3)).flat().map((label) => ({ key, label, c: ki })));
   // Spots in half-tile steps: a bottom layer, and a top layer between.
   const cols = 4;
+  // Enough bottom rows that the two layers hold every tile (12 tiles once
+  // needed a third row: with two, the last tile had no spot).
   const bottom = [];
-  for (let r = 0; bottom.length < Math.ceil(tiles.length * 0.62); r++) for (let c = 0; c < cols; c++) bottom.push({ x: c * 2, y: r * 2, z: 0 });
+  const holds = () => bottom.length + Math.max(0, bottom.length / cols - 1) * (cols - 1);
+  for (let r = 0; bottom.length < Math.ceil(tiles.length * 0.62) || holds() < tiles.length; r++) for (let c = 0; c < cols; c++) bottom.push({ x: c * 2, y: r * 2, z: 0 });
   const top = [];
   const rows = Math.ceil(bottom.length / cols);
   for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cols - 1; c++) top.push({ x: c * 2 + 1, y: r * 2 + 1, z: 1 });
