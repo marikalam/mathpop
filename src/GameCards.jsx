@@ -592,6 +592,15 @@ const ART = {
       <path d="M126 56 h12 l-4 -4 M138 56 l-4 4" stroke="#fff" strokeWidth="3" strokeLinecap="round" fill="none" />
     </g>
   ),
+  chineseCheckers: (
+    <g>
+      <polygon points="80,10 122,84 38,84" fill="#e9d2a6" />
+      <polygon points="80,114 38,40 122,40" fill="#e9d2a6" />
+      {[[80, 24], [73, 36], [87, 36]].map(([x, y]) => <circle key={`r${x}${y}`} cx={x} cy={y} r="6" fill="#e5484d" />)}
+      {[[80, 100], [73, 88], [87, 88]].map(([x, y]) => <circle key={`b${x}${y}`} cx={x} cy={y} r="6" fill="#3b6fef" />)}
+      {[[66, 62], [80, 62], [94, 62], [73, 50], [87, 50], [73, 74], [87, 74]].map(([x, y]) => <circle key={`h${x}${y}`} cx={x} cy={y} r="4" fill="#c9ac78" />)}
+    </g>
+  ),
   go: (
     <g>
       <rect x="22" y="14" width="116" height="96" rx="8" fill="#e3b96b" />
@@ -855,6 +864,7 @@ const INK = {
   artStudio: '#fff',
   reversi: '#fff',
   go: '#3b2412',
+  chineseCheckers: '#5a3a1a',
 };
 const BG = {
   valueSort: '#5b3f73',
@@ -880,6 +890,7 @@ const BG = {
   artStudio: '#fb7185',
   reversi: '#2e7d4f',
   go: '#e3b96b',
+  chineseCheckers: '#f3e3c3',
 };
 export const cardColors = (id, fallback) => ({ bg: BG[id] || fallback, ink: INK[id] });
 export function CardArt({ id }) {

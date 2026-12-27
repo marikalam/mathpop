@@ -11,6 +11,7 @@ import CarPark from './CarPark.jsx';
 import ShapeFit from './ShapeFit.jsx';
 import DigDown from './DigDown.jsx';
 import GoGame from './GoGame.jsx';
+import ChineseCheckers from './ChineseCheckers.jsx';
 import MathIsland from './MathIsland.jsx';
 import LavaRun from './LavaRun.jsx';
 import ShipHunt from './ShipHunt.jsx';
@@ -93,6 +94,7 @@ export const GAMES = [
   { id: 'mathIsland', title: 'Island Builder', sub: 'Sail, collect shells, build', how: 'Answer to sail from island to island. Spend your shells to build your own island!', seconds: 0, color: ['#0ea5e9', '#0284c7'] },
   { id: 'shapeFit', title: 'Shape Fit', sub: 'Fill the board with pieces', how: 'Drag the pieces in so every square is filled. Tap a piece to turn it!', seconds: 0, color: ['#312e81', '#241f63'] },
   { id: 'carPark', title: 'Car Park', sub: 'Get the red car out', how: 'Slide the cars to make a way out for the red car!', seconds: 0, color: ['#5b3a29', '#46291b'] },
+  { id: 'chineseCheckers', title: 'Chinese Checkers', sub: 'Hop and jump across the star', how: 'Hop and jump your marbles across the star to the other point before Pip does!', seconds: 0, color: ['#f3e3c3', '#e9d2a6'] },
   { id: 'go', title: 'Go', sub: 'Surround stones and space', how: 'Put stones where the lines cross. Surround Pip’s stones to capture them!', seconds: 0, color: ['#e3b96b', '#c99a45'] },
   { id: 'reversi', title: 'Reversi', sub: 'Trap and flip the discs', how: 'Put a disc where it traps Pip’s discs in a line. They flip to yours!', seconds: 0, color: ['#2e7d4f', '#24633e'] },
   { id: 'snipDrop', title: 'Snip & Drop', sub: 'Snip the rope, drop the sweet', how: 'Tap to snip the rope when the sweet is over the right basket!', seconds: 0, color: ['#f472b6', '#db2777'] },
@@ -139,7 +141,7 @@ export const GAME_TABS = [
   ['popular', 'Popular', ['snake', 'logicLock', 'make10', 'madminute', 'chess', 'lavaRun'], 'The most popular games!'],
   ['speed', 'Speed Math', ['madminute', 'bubbles', 'make10', 'snake', 'fruitSlice', 'digDown', 'numberRun', 'gardenGuard', 'snipDrop', 'pipHop', 'numberKeys', 'sweetTens', 'bondPop', 'makeTen', 'sumGridRush', 'timesTiles', 'shapes'], 'Speed math! Quick math facts.'],
   ['puzzles', 'Puzzles', ['logicLock', 'roboCode', 'takeTen', 'areaBoxes', 'tapMatch', 'shapeFit', 'carPark', 'patternStreak', 'equalDiff', 'goFish'], 'Puzzles! Games to think about.'],
-  ['board', 'Board Games', ['chess', 'checkers', 'go', 'reversi', 'fourInRow', 'domino', 'shipHunt', 'lavaRun'], 'Board games! Play against Pip.'],
+  ['board', 'Board Games', ['chess', 'checkers', 'chineseCheckers', 'go', 'reversi', 'fourInRow', 'domino', 'shipHunt', 'lavaRun'], 'Board games! Play against Pip.'],
   ['life', 'Real Life', ['bakery', 'toyShop', 'clock', 'pizza', 'barModel', 'mathIsland'], 'Real life math! Shops, money, time and stories.'],
   ['create', 'Learn & Create', ['roboCode', 'cubeCoach', 'piMemory', 'artStudio'], 'Learn and create! Coding, cubes, pi and drawing.'],
   ['all', 'All', null, 'All the games!'],
@@ -938,6 +940,7 @@ const PLAY = {
   artStudio: ArtStudio,
   reversi: Reversi,
   go: GoGame,
+  chineseCheckers: ChineseCheckers,
 };
 const SCORE_WORD = {
   bubbles: 'popped',
@@ -991,9 +994,10 @@ const SCORE_WORD = {
   artStudio: 'drawings',
   reversi: 'points',
   go: 'points',
+  chineseCheckers: 'points',
 };
 // The games that end with Time's up (the others end their own way).
-const NO_COUNTDOWN = ['chess', 'checkers', 'reversi', 'go', 'carPark', 'shapeFit', 'mathIsland', 'lavaRun', 'shipHunt', 'cubeCoach', 'piMemory', 'artStudio', 'roboCode'];
+const NO_COUNTDOWN = ['chess', 'checkers', 'reversi', 'go', 'chineseCheckers', 'carPark', 'shapeFit', 'mathIsland', 'lavaRun', 'shipHunt', 'cubeCoach', 'piMemory', 'artStudio', 'roboCode'];
 // The games whose questions follow the + − / × ÷ choice (ops.js).
 const OPS_GAMES = ['bubbles', 'snake', 'fruitSlice', 'numberRun', 'gardenGuard', 'hoopHop'];
 const TIMED = ['bubbles', 'make10', 'shapes', 'bondPop', 'makeTen', 'sumGridRush', 'timesTiles'];
