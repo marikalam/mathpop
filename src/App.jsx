@@ -34,9 +34,7 @@ import Icon from './Icon.jsx';
 import { CompareChoices } from './CompareSigns.jsx';
 import ProfileSwitcher from './ProfileSwitcher.jsx';
 import EmailHandoff from './EmailHandoff.jsx';
-import { STICKERS } from './stickers.js';
-import Sticker from './Sticker.jsx';
-import { earnSticker, playerStickers, settlePending } from './stickerStore.js';
+import { earnSticker, settlePending } from './stickerStore.js';
 import { startStickerSync } from './stickerSync.js';
 import { startClosetSync } from './closetSync.js';
 import { startDailySync } from './dailySync.js';
@@ -64,8 +62,9 @@ import {
 import { listenForAppLinks } from './appLink.js';
 import { statAppOpened, statHomeTap, statRoundDone } from './stats.js';
 import { screenStart } from './screenTime.js';
-import { ProjectPage, ProjectPill } from './Project.jsx';
-import Island, { IslandPill } from './Island.jsx';
+import { ProjectPage } from './Project.jsx';
+import Island from './Island.jsx';
+import PipWorld from './PipWorld.jsx';
 import StatsScreen from './StatsScreen.jsx';
 import PlayerStats from './PlayerStats.jsx';
 import SoundOffButton from './SoundOffButton.jsx';
@@ -245,6 +244,7 @@ function statTopicName(op) {
   if (op === 'mistakes') return 'Fix my mistakes';
   if (op === 'project') return "Pip's Projects";
   if (op === 'island') return "Pip's Island";
+  if (op === 'pipworld') return "Pip's World";
   if (op.startsWith('game-')) return gameTitle(op.slice(5), 'k');
   if (op.startsWith('section:')) return `${op.slice(8).replace(/^./, (c) => c.toUpperCase())} mix`;
   return ALL_META[op]?.label || op;
@@ -2091,21 +2091,6 @@ export default function App() {
               {closetFor(currentProfile.id).wear.place && <PlaceBackdrop id={closetFor(currentProfile.id).wear.place} />}
               {/* Pip the bubble waves hello (tap Pip for a pop), in front of
                   a few floating bubbles. Cheering on a streak. */}
-              {/* The player's newest stickers (or a few to start with)
-                  swing in the greeting's empty corners. */}
-              {(() => {
-                const mine = playerStickers(currentProfile.id).slice(-3).map((x) => x.index);
-                const pick = (name) => STICKERS.findIndex(([n]) => n === name);
-                const shown = mine.length >= 2 ? mine : [pick('Star'), pick('Rocket'), pick('Rainbow')];
-                return shown
-                  .filter((index) => index >= 0)
-                  .slice(0, 3)
-                  .map((index, i) => (
-                    <span key={`${index}-${i}`} className={`home-hero-sticker home-hero-sticker-${i}`} aria-hidden="true">
-                      <Sticker index={index} size={38} />
-                    </span>
-                  ));
-              })()}
               <span className="home-hero-bubbles" aria-hidden="true">
                 <i />
                 <i />
@@ -2137,18 +2122,12 @@ export default function App() {
                 {streakDays(currentProfile.id) >= 2 && ` · ${streakDays(currentProfile.id)} days in a row`}
                 {Number.isFinite(dailyLeft(currentProfile.id)) && dailyLeft(currentProfile.id) > 0 && ` · ${minutesText(dailyLeft(currentProfile.id))} left today`}
               </p>
-              {/* Pip's Closet: a small pill here, so the games stay the
-                  focus (a red NEW when something's newly unlocked). */}
-              {/* Pip's things together: the Closet and the project being
-                  built from game-level stars (Project.jsx). */}
-              <div className="home-pip-pills">
-                <button className="home-closet home-closet-sm" onClick={() => setView('closet')}>
-                  {langFor(currentProfile.id) === 'ja' ? 'ピップの クローゼット' : "Pip's Closet"} <span className="home-closet-stars">★ {starsToSpend(currentProfile.id)}</span>
-                  {newItems(currentProfile.id).length > 0 && <span className="home-pair-new">{langFor(currentProfile.id) === 'ja' ? 'あたらしい' : 'NEW'}</span>}
-                </button>
-                <ProjectPill playerId={currentProfile.id} onOpen={() => statHomeTap('project') || setView('project')} />
-                <IslandPill playerId={currentProfile.id} grade={profileGrade} onOpen={() => statHomeTap('island') || setView('island')} />
-              </div>
+              {/* Pip's things (Closet, Treehouse, Island) behind one button,
+                  so the home page stays simple (PipWorld.jsx). */}
+              <button className="home-closet home-world" onClick={() => statHomeTap('pipworld') || setView('pipworld')}>
+                {langFor(currentProfile.id) === 'ja' ? 'ピップの せかい' : "Pip's World"}
+                {newItems(currentProfile.id).length > 0 && <span className="home-pair-new">{langFor(currentProfile.id) === 'ja' ? 'あたらしい' : 'NEW'}</span>}
+              </button>
               {(plusStatus.why === 'trial' || !plusStatus.plus) && (
                 <button className="home-hero-plus" onClick={() => openPlus('home')}>
                   {plusStatus.why === 'trial'
@@ -2485,15 +2464,30 @@ export default function App() {
 
         {view === 'closet' && (
           <>
-            <AppHeader level={level} players={headerPlayers} showBack onBack={goHome} />
+            <AppHeader level={level} players={headerPlayers} showBack onBack={() => setView('pipworld')} />
             <h2 className="screen-title">{langFor(currentProfile.id) === 'ja' ? 'ピップの クローゼット' : "Pip's Closet"}</h2>
             <PipCloset key={currentProfile.id} playerId={currentProfile.id} lang={langFor(currentProfile.id)} />
           </>
         )}
 
-        {view === 'island' && (
+        {view === 'pipworld' && (
           <>
             <AppHeader level={level} players={headerPlayers} showBack onBack={goHome} />
+            <h2 className="screen-title">{langFor(currentProfile.id) === 'ja' ? 'ピップの せかい' : "Pip's World"}</h2>
+            <PipWorld
+              playerId={currentProfile.id}
+              grade={profileGrade}
+              wear={closetFor(currentProfile.id).wear}
+              closetStars={starsToSpend(currentProfile.id)}
+              closetNew={newItems(currentProfile.id).length > 0}
+              onOpen={(v) => statHomeTap(v) || setView(v)}
+            />
+          </>
+        )}
+
+        {view === 'island' && (
+          <>
+            <AppHeader level={level} players={headerPlayers} showBack onBack={() => setView('pipworld')} />
             <h2 className="screen-title">{"Pip's Island"}</h2>
             <Island playerId={currentProfile.id} grade={profileGrade} />
           </>
@@ -2501,7 +2495,7 @@ export default function App() {
 
         {view === 'project' && (
           <>
-            <AppHeader level={level} players={headerPlayers} showBack onBack={goHome} />
+            <AppHeader level={level} players={headerPlayers} showBack onBack={() => setView('pipworld')} />
             <h2 className="screen-title">{"Pip's Projects"}</h2>
             <ProjectPage playerId={currentProfile.id} />
           </>

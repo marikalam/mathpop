@@ -19736,3 +19736,22 @@ button:not(:disabled):active,
   color: #fff;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
 }
+
+/* ---- Pip's World: one button on home, three cards inside (PipWorld.jsx) ---- */
+.home-world { position: relative; align-self: flex-start; margin: 6px 0 4px; padding: 10px 20px; font-size: 18px; }
+.home-world .home-pair-new { top: -9px; right: -8px; }
+.pw { display: flex; flex-direction: column; gap: 12px; max-width: 520px; margin: 0 auto; padding: 0 4px 24px; }
+.pw-card { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border: 0; border-radius: 22px; text-align: left; cursor: pointer; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.12); font-family: inherit; }
+.pw-closet { background: #fff1c2; color: #5a3a00; }
+.pw-project { background: #d7f5dc; color: #14532d; }
+.pw-island { background: #d4efff; color: #0b2f4d; }
+.pw-art { flex: none; width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: rgba(255, 255, 255, 0.7); overflow: hidden; }
+.pw-text { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.pw-text b { font: 700 20px 'Fredoka', ui-rounded, system-ui, sans-serif; }
+.pw-text span { font-size: 14px; opacity: 0.85; }
+.pw-badge { flex: none; padding: 5px 11px; border-radius: 999px; background: #fff; font: 700 15px 'Fredoka', ui-rounded, system-ui, sans-serif; }
+.pw-card .home-pair-new { position: absolute; top: -8px; right: 10px; }
+.pw-isl-art { display: grid; grid-template-columns: repeat(2, 18px); gap: 3px; background: none; }
+.pw-isl-art i { width: 18px; height: 18px; border-radius: 4px; background: #7cc95a; box-shadow: inset 0 -3px 0 #4e9a36; }
+.pw-isl-art i:nth-child(2) { background: #c08552; box-shadow: inset 0 -3px 0 #8a5a32; }
+.pw-isl-art i:nth-child(3) { background: #f3d98b; box-shadow: inset 0 -3px 0 #d9b85c; }
