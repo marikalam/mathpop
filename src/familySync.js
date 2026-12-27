@@ -41,6 +41,7 @@ const STORES = [
   { key: 'mathpop-chess-variant-v1' },
   { key: 'mathpop-assigned-v1' },
   { key: 'mathpop-tried-v1' },
+  { key: 'mathpop-answer-by-v1' },
   { key: 'mathpop-playtime-v1', groups: ['days', 'limits'] },
 ];
 const META_KEY = 'mathpop-family-sync-v1';
