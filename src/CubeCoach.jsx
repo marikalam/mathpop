@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Pip from './Pip.jsx';
 import { playCorrectChime, playStickerPick, playStickerStick, speak, stopSpeaking } from './sound.js';
 import { setBackHandler } from './backButton.js';
-import { ARROW, COLORS, SAY, apply, invert, moves, moving, parseMove, solved, turn } from './cube.js';
+import { ARROW, COLORS, SAY, apply, invert, isSolved, moves, moving, parseMove, solved, turn } from './cube.js';
 
 // Cube Coach: how to solve a 3 × 3 color cube, for kids who can't read
 // yet. Ten short lessons (the beginner's method: daisy, white cross, white
@@ -222,7 +222,7 @@ const FACE_TF = {
   py: 'rotateX(90deg) translateZ(var(--h))',
   ny: 'rotateX(-90deg) translateZ(var(--h))',
 };
-export function CubeView({ cubies, turning, focus = 'all', view = 'top', speed = 600, size = 54, n = 3 }) {
+export function CubeView({ cubies, turning, focus = 'all', view = 'top', speed = 600, size = 54, n = 3, spin = null }) {
   // A 2 × 2's pieces sit at ±1: half a piece from the middle.
   const step = n === 2 ? size / 2 : size;
   const show = FOCUS[focus] || FOCUS.all;
@@ -234,7 +234,17 @@ export function CubeView({ cubies, turning, focus = 'all', view = 'top', speed =
   }
   return (
     <div className="cc-scene" style={{ '--s': `${size}px`, '--h': `${size / 2}px`, height: n === 2 ? size * 3.6 : undefined }}>
-      <div className={`cc-cube cc-view-${view}`}>
+      <div
+        className={`cc-cube cc-view-${view}`}
+        style={
+          spin
+            ? {
+                transform: `rotateX(${view === 'bottom' ? 28 : -28}deg) rotateY(-38deg) rotateX(${spin.rx}deg) rotateY(${spin.ry}deg)`,
+                transition: spin.ease ? 'transform 0.2s ease-out' : 'none',
+              }
+            : undefined
+        }
+      >
         {cubies.map((c) => {
           const [hx, hy, hz] = c.id.match(/-?\d/g).map(Number);
           const home = { x: hx, y: hy, z: hz };
@@ -258,6 +268,173 @@ export function CubeView({ cubies, turning, focus = 'all', view = 'top', speed =
             </div>
           );
         })}
+      </div>
+    </div>
+  );
+}
+
+// Dragging the cube with a finger: left/right spins it, up/down flips it
+// (one way per drag). With snap, letting go settles it on the nearest
+// quarter turn and onSnap gets the whole-cube turns that makes; without,
+// it springs back (lessons, where the cube must stay as the lesson set it).
+export function useCubeDrag({ snap = false, onSnap } = {}) {
+  const [spin, setSpin] = useState({ rx: 0, ry: 0, ease: false });
+  const drag = useRef(null);
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const handlers = {
+    onPointerDown(e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      clearTimeout(timer.current);
+      drag.current = { x: e.clientX, y: e.clientY, axis: null, id: e.pointerId };
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    },
+    onPointerMove(e) {
+      const d = drag.current;
+      if (!d || d.id !== e.pointerId) return;
+      const dx = e.clientX - d.x;
+      const dy = e.clientY - d.y;
+      if (!d.axis) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        d.axis = Math.abs(dx) >= Math.abs(dy) ? 'y' : 'x';
+      }
+      setSpin(d.axis === 'y' ? { rx: 0, ry: dx * 0.7, ease: false } : { rx: -dy * 0.7, ry: 0, ease: false });
+    },
+    onPointerUp(e) {
+      const d = drag.current;
+      drag.current = null;
+      if (!d || !d.axis) return;
+      setSpin((sp) => {
+        if (!snap) return { rx: 0, ry: 0, ease: true };
+        const k = Math.round((d.axis === 'y' ? sp.ry : sp.rx) / 90);
+        timer.current = setTimeout(() => {
+          if (k) {
+            // rotateY(-90deg) is the cube move y; rotateX(90deg) is x.
+            const one = d.axis === 'y' ? (k < 0 ? 'y' : "y'") : k > 0 ? 'x' : "x'";
+            onSnap?.(Array(Math.abs(k) % 4).fill(one));
+          }
+          setSpin({ rx: 0, ry: 0, ease: false });
+        }, 210);
+        return d.axis === 'y' ? { rx: 0, ry: k * 90, ease: true } : { rx: k * 90, ry: 0, ease: true };
+      });
+    },
+  };
+  handlers.onPointerCancel = handlers.onPointerUp;
+  return [spin, handlers];
+}
+
+// Play with the cube: turn any side with the buttons, spin or flip the
+// whole cube by dragging it (or the Spin and Flip buttons), mix it up and
+// try to solve it.
+const FREE_TURNS = ['U', "U'", 'D', "D'", 'L', "L'", 'R', "R'", 'F', "F'"];
+const SHORT = {
+  U: 'Top left',
+  "U'": 'Top right',
+  D: 'Bottom right',
+  "D'": 'Bottom left',
+  L: 'Left down',
+  "L'": 'Left up',
+  R: 'Right up',
+  "R'": 'Right down',
+  F: 'Front ↻',
+  "F'": 'Front ↺',
+};
+function FreePlay({ n, onBack }) {
+  const [cubies, setCubies] = useState(() => solved(n));
+  const [turning, setTurning] = useState(null);
+  const [mixed, setMixed] = useState(false);
+  const [note, setNote] = useState('Drag the cube to spin it or flip it. Tap a button to turn one side.');
+  const busy = useRef(false);
+  const [spin, dragHandlers] = useCubeDrag({
+    snap: true,
+    onSnap: (list) => setCubies((c) => list.reduce(turn, c)),
+  });
+  useEffect(() => {
+    speak('Play with the cube! Drag it to spin it around or flip it over. Tap the buttons to turn one side.');
+    return () => stopSpeaking();
+  }, []);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function doTurn(m, speed = 380) {
+    if (busy.current) return;
+    busy.current = true;
+    setTurning({ m, go: false });
+    await wait(30);
+    setTurning({ m, go: true });
+    await wait(speed + 30);
+    setCubies((c) => {
+      const next = turn(c, m);
+      if (mixed && isSolved(next) && !['x', "x'", 'x2', 'y', "y'", 'y2'].includes(m)) {
+        playStickerStick();
+        setMixed(false);
+        setNote('You solved it! Amazing!');
+        speak('You solved it! Amazing!');
+      }
+      return next;
+    });
+    setTurning(null);
+    busy.current = false;
+  }
+  function mixUp() {
+    if (busy.current) return;
+    playStickerPick();
+    const faces = ['U', 'D', 'L', 'R', 'F', 'B'];
+    const list = [];
+    for (let i = 0; i < (n === 2 ? 10 : 20); i++) {
+      let f;
+      do f = faces[Math.floor(Math.random() * 6)];
+      while (list.length && list[list.length - 1][0] === f);
+      list.push(f + ["", "'", '2'][Math.floor(Math.random() * 3)]);
+    }
+    setCubies(apply(solved(n), list.join(' ')));
+    setMixed(true);
+    setNote('All mixed up! Can you put it back?');
+    speak('All mixed up! Can you put it back?');
+  }
+  function reset() {
+    if (busy.current) return;
+    playStickerPick();
+    setCubies(solved(n));
+    setMixed(false);
+    setNote('Back to the start.');
+  }
+  return (
+    <div className="game game-pz cc-free">
+      <div className="cc-free-top">
+        <button type="button" className="cc-nav cc-nav-back" onClick={onBack}>
+          Lessons
+        </button>
+        <b>Play with the cube</b>
+      </div>
+      <p className="cc-free-note">{note}</p>
+      <div className="cc-drag" {...dragHandlers} aria-label="The cube: drag to spin or flip it">
+        <CubeView cubies={cubies} turning={turning} n={n} size={n === 2 ? 80 : 58} speed={380} spin={spin} />
+      </div>
+      <div className="cc-whole">
+        <button type="button" onClick={() => doTurn("y'", 450)}>
+          ⟲ Spin
+        </button>
+        <button type="button" onClick={() => doTurn('x', 450)}>
+          ⤒ Flip
+        </button>
+        <button type="button" onClick={() => doTurn('y', 450)}>
+          Spin ⟳
+        </button>
+      </div>
+      <div className="cc-turns">
+        {FREE_TURNS.map((m) => (
+          <button key={m} type="button" className="cc-turn" onClick={() => doTurn(m)} aria-label={SAY[m]}>
+            <MoveBadge m={m} />
+            <small>{SHORT[m]}</small>
+          </button>
+        ))}
+      </div>
+      <div className="cc-free-end">
+        <button type="button" className="cc-show" onClick={mixUp}>
+          Mix it up
+        </button>
+        <button type="button" className="cc-nav" onClick={reset}>
+          Start over
+        </button>
       </div>
     </div>
   );
@@ -298,6 +475,8 @@ function Lesson({ k, set, onDone }) {
   const [slow, setSlow] = useState(false);
   const run = useRef(0);
   const list = moves(page.play || '');
+  // Drag to look around the cube; it springs back when you let go.
+  const [look, lookHandlers] = useCubeDrag();
   const speed = slow ? 1100 : 600;
 
   useEffect(() => {
@@ -389,7 +568,9 @@ function Lesson({ k, set, onDone }) {
         </span>
       </div>
       <div key={`cube-${p}`} className={slide}>
-        <CubeView cubies={cubies} turning={turning} focus={page.focus} view={page.view} speed={speed} n={set.n} size={set.n === 2 ? 80 : 54} />
+        <div className="cc-drag" {...lookHandlers}>
+          <CubeView cubies={cubies} turning={turning} focus={page.focus} view={page.view} speed={speed} n={set.n} size={set.n === 2 ? 80 : 54} spin={look} />
+        </div>
       </div>
       {list.length > 0 && (
         <div className="cc-moves" aria-label="The turns">
@@ -448,6 +629,7 @@ export default function CubeCoach({ onEnd, playerId = 'guest' }) {
   const [lesson, setLesson] = useState(null);
   const [done, setDone] = useState(() => readDone(playerId + set.done));
   const [party, setParty] = useState(false);
+  const [free, setFree] = useState(false);
   useEffect(() => setDone(readDone(playerId + set.done)), [size]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (lesson === null) {
@@ -485,6 +667,7 @@ export default function CubeCoach({ onEnd, playerId = 'guest' }) {
       </div>
     );
   }
+  if (free) return <FreePlay key={size} n={size} onBack={() => setFree(false)} />;
   if (lesson !== null) {
     return (
       <Lesson
@@ -518,6 +701,20 @@ export default function CubeCoach({ onEnd, playerId = 'guest' }) {
           </button>
         ))}
       </div>
+      <button
+        type="button"
+        className="cc-play"
+        onClick={() => {
+          playStickerPick();
+          setFree(true);
+        }}
+      >
+        <span aria-hidden="true">🧊</span>
+        <span>
+          <b>Play with the cube</b>
+          <small>Spin it, flip it, mix it up, solve it!</small>
+        </span>
+      </button>
       <div className="cc-list">
         {lessons.map(([title, color], k) => (
           <button
