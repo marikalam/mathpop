@@ -739,6 +739,7 @@ const SETTINGS_TABS = [
 function TabIcon({ id }) {
   const p = { width: 22, height: 22, viewBox: '0 0 24 24', 'aria-hidden': true };
   const c = 'currentColor';
+  if (id === 'all') return <svg {...p}><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill={c} /></svg>;
   if (id === 'popular') return <svg {...p}><path d="M12 2.8l2.8 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17l-5.7 3.1 1.2-6.3-4.6-4.4 6.3-.8z" fill={c} /></svg>;
   if (id === 'speed') return <svg {...p}><path d="M13 2L5 13h6l-1 9 8-12h-6z" fill={c} /></svg>;
   if (id === 'puzzles') return <svg {...p}><path d="M4 8h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4H4v-4a2 2 0 1 0 0-4z" fill={c} /></svg>;
@@ -919,10 +920,11 @@ export default function App() {
   // The home page's game tab (GAME_TABS), remembered on this device.
   const [homeTab, setHomeTab] = useState(() => {
     try {
-      const t = localStorage.getItem('mathpop-home-tab-v1');
-      return GAME_TABS.some((x) => x[0] === t) ? t : 'popular';
+      // v2: everyone starts on All games (v1 remembered Popular first).
+      const t = localStorage.getItem('mathpop-home-tab-v2');
+      return GAME_TABS.some((x) => x[0] === t) ? t : 'all';
     } catch {
-      return 'popular';
+      return 'all';
     }
   });
   const tabInfo = GAME_TABS.find((x) => x[0] === homeTab) || GAME_TABS[0];
@@ -933,7 +935,7 @@ export default function App() {
     playStickerPick();
     speak(t[3]);
     try {
-      localStorage.setItem('mathpop-home-tab-v1', t[0]);
+      localStorage.setItem('mathpop-home-tab-v2', t[0]);
     } catch {
       /* private mode */
     }
