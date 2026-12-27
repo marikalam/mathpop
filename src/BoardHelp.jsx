@@ -124,11 +124,11 @@ function steps(game, variant) {
   }
   if (game === 'go') {
     return [
-      { say: 'You are black and go first. Put a stone where the lines cross. Then Pip puts a white stone.' },
-      { say: 'Stones next to each other on a line are a team. The empty spots touching a team are its breathing spaces.' },
-      { say: 'Fill every breathing space around Pip’s stones and you capture them: they come off the board!' },
-      { say: 'You can’t put a stone where it would have no space at all, unless it captures.' },
-      { say: 'When you have nothing good left, tap Pass. If Pip passes too, count: your stones plus the empty space only you surround. The most points wins!' },
+      { say: 'You are black and go first. Put a stone where the lines cross. Then Pip puts a white stone.', pic: <GoPic stones={{ 12: 'b', 13: 'w' }} ring={12} /> },
+      { say: 'Stones next to each other on a line are a team. The empty spots touching a team are its breathing spaces (the green dots).', pic: <GoPic stones={{ 11: 'b', 12: 'b' }} dots={[6, 7, 10, 13, 16, 17]} /> },
+      { say: 'Fill every breathing space around Pip’s stones and you capture them: they come off the board!', pic: <GoPic stones={{ 7: 'b', 11: 'b', 13: 'b', 17: 'b', 12: 'w' }} ring={17} x={[12]} /> },
+      { say: 'You can’t put a stone where it would have no space at all, unless it captures.', pic: <GoPic stones={{ 7: 'w', 11: 'w', 13: 'w', 17: 'w' }} x={[12]} /> },
+      { say: 'When you have nothing good left, tap Pass. If Pip passes too, count: your stones plus the empty space only you surround. The most points wins!', pic: <GoPic stones={{ 2: 'b', 7: 'b', 12: 'b', 17: 'b', 22: 'b', 3: 'w', 8: 'w', 13: 'w', 18: 'w', 23: 'w' }} area={[0, 1, 5, 6, 10, 11, 15, 16, 20, 21]} /> },
       { say: 'Stuck? Tap Help me, and Pip shows you a good move and why. Oops? Tap Take back.', help: true },
     ];
   }
@@ -139,6 +139,46 @@ function steps(game, variant) {
     { say: 'When nobody can play, count the discs. The most discs wins!' },
     { say: 'Stuck? Tap Help me, and Pip shows you a good move and why. Oops? Tap Take back.', help: true },
   ];
+}
+
+// A small Go board for the how-to pictures: stones { i: 'b' | 'w' },
+// dots (breathing spaces), x (can't play / captured), area (counted for black).
+function GoPic({ n = 5, stones = {}, dots = [], x = [], area = [], ring = null }) {
+  const step = 100 / (n + 1);
+  const at = (i) => [step * ((i % n) + 1), step * (Math.floor(i / n) + 1)];
+  return (
+    <svg className="hm-go" viewBox="0 0 100 100" aria-hidden="true">
+      <rect x="0" y="0" width="100" height="100" rx="8" fill="#e3b96b" />
+      {area.map((i) => {
+        const [cx, cy] = at(i);
+        return <rect key={`a${i}`} x={cx - step / 2} y={cy - step / 2} width={step} height={step} fill="rgba(29,42,82,0.22)" />;
+      })}
+      {Array.from({ length: n }, (_, k) => (
+        <g key={k} stroke="#6b4a2b" strokeWidth="0.8">
+          <line x1={step} x2={step * n} y1={step * (k + 1)} y2={step * (k + 1)} />
+          <line y1={step} y2={step * n} x1={step * (k + 1)} x2={step * (k + 1)} />
+        </g>
+      ))}
+      {dots.map((i) => {
+        const [cx, cy] = at(i);
+        return <circle key={`d${i}`} cx={cx} cy={cy} r={step * 0.17} fill="#2fae6b" />;
+      })}
+      {Object.entries(stones).map(([i, c]) => {
+        const [cx, cy] = at(Number(i));
+        return <circle key={`s${i}`} cx={cx} cy={cy} r={step * 0.42} fill={c === 'b' ? '#1f2433' : '#fff'} stroke={c === 'b' ? '#0b0d14' : '#c9c3b5'} strokeWidth="0.8" />;
+      })}
+      {ring !== null &&
+        (() => {
+          const [cx, cy] = at(ring);
+          return <circle cx={cx} cy={cy} r={step * 0.5} fill="none" stroke="#ffd23f" strokeWidth="2.2" />;
+        })()}
+      {x.map((i) => {
+        const [cx, cy] = at(i);
+        const d = step * 0.22;
+        return <path key={`x${i}`} d={`M${cx - d} ${cy - d} L${cx + d} ${cy + d} M${cx + d} ${cy - d} L${cx - d} ${cy + d}`} stroke="#e5484d" strokeWidth="2.4" strokeLinecap="round" />;
+      })}
+    </svg>
+  );
 }
 
 export function HowTo({ game, variant, onDone }) {

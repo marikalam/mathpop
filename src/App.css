@@ -19755,3 +19755,13 @@ button:not(:disabled):active,
 .pw-isl-art i { width: 18px; height: 18px; border-radius: 4px; background: #7cc95a; box-shadow: inset 0 -3px 0 #4e9a36; }
 .pw-isl-art i:nth-child(2) { background: #c08552; box-shadow: inset 0 -3px 0 #8a5a32; }
 .pw-isl-art i:nth-child(3) { background: #f3d98b; box-shadow: inset 0 -3px 0 #d9b85c; }
+
+/* How to play popup: full-width Next/Back, a real Skip button, Go pictures. */
+.hm-card .tk-btns { width: 100%; align-self: stretch; }
+.hm-card .tk-btns button { min-height: 56px; border-radius: 999px; font-size: 19px; }
+.hm-card .tk-next { background: #eef1f7; color: #1d2a52; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.08); }
+.hm-skip { align-self: center; padding: 6px 18px; border-radius: 999px; background: transparent; color: #6b7390; text-decoration: underline; text-underline-offset: 3px; }
+.hm-go { width: min(62%, 190px); height: auto; margin: 2px auto 4px; display: block; filter: drop-shadow(0 3px 0 #a87a35); }
+/* Four buttons under a board: two neat rows of two. */
+.bg-helpbar:has(> :nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; width: min(100%, 400px); margin-left: auto; margin-right: auto; }
+.bg-helpbar:has(> :nth-child(4)) > button { width: 100%; justify-content: center; min-height: 52px; }
