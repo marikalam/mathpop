@@ -1,7 +1,9 @@
+import './viewAs.js';
 import './muteGuard.js';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
+import ViewAsBanner from './ViewAsBanner.jsx';
 import { playOpeningSound } from './openingSound.js';
 import { startHaptics } from './haptics.js';
 // Fonts ship with the app (rather than loading from Google Fonts) so the
@@ -21,6 +23,7 @@ startHaptics();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
+    <ViewAsBanner />
     <App />
   </React.StrictMode>
 );
