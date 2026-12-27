@@ -709,3 +709,14 @@ export function loadFamilyMinutes(email, app) {
 export function loadFamilyTimeline(email, app) {
   return ownerRpc('owner_family_timeline', { target_email: email, for_app: app });
 }
+
+// The most played games right now (all players, last 60 days, from the
+// anonymous round counts): game ids, most played first, or null offline.
+export async function loadPopularGames(limit = 6) {
+  try {
+    const { data, error } = await supabase.rpc('mathpop_popular_games', { p_limit: limit });
+    return error || !Array.isArray(data) ? null : data;
+  } catch {
+    return null;
+  }
+}

@@ -135,6 +135,8 @@ export const hasJa = (id) => Boolean(GAMES.find((g) => g.id === id)?.ja);
 // on Nov 15, 2026): shown first on the home page with a MOST POPULAR!
 // badge. Update this list as the numbers change.
 export const POPULAR = ['snake', 'logicLock', 'make10'];
+// Those are only the fallback now: the app asks the database for the real
+// most played games (usePopular in App.jsx) and badges its top three.
 // The home page's game tabs: [id, name, the games in it (in order; 'madminute'
 // is Mad Minute), what Pip says]. 'all' shows every game, and opens first.
 export const GAME_TABS = [

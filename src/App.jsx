@@ -1,4 +1,4 @@
-import { logActivity, setActivityWho } from './cloud.js';
+import { logActivity, setActivityWho, loadPopularGames } from './cloud.js';
 import { useSecretUnlock } from './secretUnlock.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
@@ -927,9 +927,32 @@ export default function App() {
       return 'all';
     }
   });
-  const tabInfo = GAME_TABS.find((x) => x[0] === homeTab) || GAME_TABS[0];
+  // The real most played games (all players), kept on the phone between
+  // visits; the top three get the MOST POPULAR badge, the Popular tab shows six.
+  const [popTop, setPopTop] = useState(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem('mathpop-popular-v1'));
+      return Array.isArray(v) && v.length ? v : null;
+    } catch {
+      return null;
+    }
+  });
+  useEffect(() => {
+    loadPopularGames(6).then((v) => {
+      if (!v || !v.length) return;
+      setPopTop(v);
+      try {
+        localStorage.setItem('mathpop-popular-v1', JSON.stringify(v));
+      } catch {
+        /* private mode */
+      }
+    });
+  }, []);
+  const popular = (popTop || POPULAR).slice(0, 3);
+  const baseTab = GAME_TABS.find((x) => x[0] === homeTab) || GAME_TABS[0];
+  const tabInfo = baseTab[0] === 'popular' && popTop ? [baseTab[0], baseTab[1], popTop, baseTab[3]] : baseTab;
   const inTab = (id) => !tabInfo[2] || tabInfo[2].includes(id);
-  const tabOrder = (id) => (tabInfo[2] ? tabInfo[2].indexOf(id) : POPULAR.includes(id) ? POPULAR.indexOf(id) - 10 : undefined);
+  const tabOrder = (id) => (tabInfo[2] ? tabInfo[2].indexOf(id) : popular.includes(id) ? popular.indexOf(id) - 10 : undefined);
   function pickTab(t) {
     setHomeTab(t[0]);
     playStickerPick();
@@ -2181,7 +2204,7 @@ export default function App() {
               {gradeInfo(level).id !== 'p' && inTab('madminute') && (
                 <button
                   className="home-game"
-                  style={{ '--card-from': '#ef5b5b', order: tabInfo[2] ? tabInfo[2].indexOf('madminute') : undefined }}
+                  style={{ '--card-from': '#ef5b5b', order: tabOrder('madminute') }}
                   onClick={() => {
                     statHomeTap('madminute');
                     unlockAudio();
@@ -2190,6 +2213,12 @@ export default function App() {
                   }}
                 >
                   <span className="home-game-title">Mad Minute</span>
+                  {popular.includes('madminute') && (
+                    <span className="home-game-popular">
+                      MOST
+                      <small>POPULAR!</small>
+                    </span>
+                  )}
                   <CardArt id="madminute" />
                   {madMinuteBest(currentProfile.id, gradeInfo(level).id) > 0 && (
                     <span className="home-game-best">Best {madMinuteBest(currentProfile.id, gradeInfo(level).id)}</span>
@@ -2204,7 +2233,7 @@ export default function App() {
                   onClick={() => statHomeTap(`game-${g.id}`) || openGame(g.id)}
                 >
                   <span className="home-game-title">{gameTitle(g.id, gradeInfo(level).id, langFor(currentProfile.id))}</span>
-                  {POPULAR.includes(g.id) && (
+                  {popular.includes(g.id) && (
                     <span className="home-game-popular">
                       MOST
                       <small>POPULAR!</small>
