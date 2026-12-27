@@ -19803,3 +19803,35 @@ button:not(:disabled):active,
 .cc-free .cc-nav { border: 0; border-radius: 999px; background: #eef1f7; color: #173a66; font: 700 16px 'Fredoka', ui-rounded, system-ui, sans-serif; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.08); cursor: pointer; }
 .cc-free-top .cc-nav::before { content: '← '; }
 .cc-free-end .cc-show { border-radius: 999px; }
+
+/* Viewing as another family (ViewAsBanner.jsx): a strip at the bottom. */
+.view-as-banner {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 10px 16px;
+  border-radius: 16px;
+  background: #1d1830;
+  color: #fff;
+  font: 500 14px 'IBM Plex Sans', sans-serif;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.5);
+}
+.view-as-banner span {
+  flex: 1;
+  min-width: 0;
+}
+.view-as-banner button {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 16px;
+  background: #ffc83d;
+  color: #1d1830;
+  font: 700 14px 'Fredoka', ui-rounded, system-ui, sans-serif;
+  cursor: pointer;
+}
