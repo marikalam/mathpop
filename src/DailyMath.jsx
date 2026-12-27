@@ -102,7 +102,7 @@ export function DailySheet(props) {
   return explore ? <TapLearn {...props} /> : <PracticeSheet {...props} />;
 }
 
-function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
+function PracticeSheet({ playerId, grade, answerMode, onAnswerMode, onExit, onDone }) {
   const d = useDaily(playerId, grade);
   // A sheet left in the middle (on this phone or another): pick it up
   // at the same question, with the clock where it stopped.
@@ -694,6 +694,28 @@ function PracticeSheet({ playerId, grade, answerMode, onExit, onDone }) {
         )}
         {tries > 0 && !show && phase === 'go' && <p className="dm-note">Not quite. Try again!</p>}
         {tries > 0 && !show && phase === 'fix' && <p className="dm-note">{help && !helpOpen ? 'Not quite. Tap ? to see how to do it.' : 'Not quite. Try again!'}</p>}
+        {!stack && !isDots(q?.text || '') && onAnswerMode && (
+          <div className="dm-pen-pick" role="group" aria-label="How to answer">
+            {[
+              ['write', 'Write'],
+              ['choice', 'Pick'],
+              ['type', '123 Keys'],
+            ].map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                className={answerMode === id ? 'dm-pen-on' : ''}
+                aria-pressed={answerMode === id}
+                onClick={() => {
+                  setValue('');
+                  onAnswerMode(id);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         {pickMode ? (
           <div className="mi-choices">
             {choices.map((n) => (

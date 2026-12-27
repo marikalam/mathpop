@@ -131,6 +131,7 @@ const TRIED_KEY = 'mathpop-tried-v1';
 const PREVIEW_FREE_KEY = 'mathpop-preview-free-v1';
 const ACTIVE_PLAYER_KEY = 'mathpop-active-player-v1';
 const SETTINGS_KEY = 'mathpop-settings-v1';
+const ANSWER_KEY = 'mathpop-answer-by-v1';
 const GRADE_KEY = 'mathpop-grade-v1';
 // The loading screen when the app opens (see `opening`).
 const OPENING_MIN_MS = 700;
@@ -1427,9 +1428,21 @@ export default function App() {
     setView((v) => (['question', 'feedback', 'complete', 'review'].includes(v) ? 'home' : v));
   }
 
-  // How each player answers (write, pick or type), set in Players & grades.
-  // Kept on this device, per player (older versions had one setting for all).
-  const answerFor = (id) => settings.answerBy?.[id] || settings.inputMethod || 'type';
+  // How each player answers (write, pick or type), switched right on the
+  // Daily Math sheet. Kept with the family account (familySync), per player;
+  // older versions kept it in this device's settings.
+  const [, setAnswerTick] = useState(0);
+  useEffect(() => {
+    const again = () => setAnswerTick((t) => t + 1);
+    window.addEventListener('mathpop-family-synced', again);
+    return () => window.removeEventListener('mathpop-family-synced', again);
+  }, []);
+  const answerFor = (id) => readJson(ANSWER_KEY)?.[id] || settings.answerBy?.[id] || settings.inputMethod || 'type';
+  function setAnswerFor(id, mode) {
+    writeJson(ANSWER_KEY, { ...(readJson(ANSWER_KEY) || {}), [id]: mode });
+    setAnswerTick((t) => t + 1);
+    window.dispatchEvent(new Event('mathpop-sync-soon'));
+  }
   // And the language they play in (English, or Japanese for Pre-K).
   // Japanese only when this device has a Japanese voice to say it (without
   // one, iOS reads Japanese text with its English voice, which is gibberish).
@@ -2472,6 +2485,7 @@ export default function App() {
               playerId={currentProfile.id}
               grade={profileGrade}
               answerMode={answerFor(currentProfile.id)}
+              onAnswerMode={(m) => setAnswerFor(currentProfile.id, m)}
               onDone={(right, total) => {
                 earnSticker(currentProfile.id);
                 markTried('sheet');

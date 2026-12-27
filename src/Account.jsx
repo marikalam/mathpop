@@ -65,61 +65,9 @@ export function PlayerSettingsCard({ profile, onUpdate, onRemove, canRemove, sta
           ? `${stats.total} ${stats.total === 1 ? 'problem' : 'problems'} solved · ${Math.round((stats.correct / stats.total) * 100)}% right`
           : 'Hasn’t played yet'}
       </p>
-      <p className="settings-help">How to answer</p>
-      <div className="answer-settings-grid" role="radiogroup" aria-label={`How ${profile.name} answers`}>
-        {ANSWER_WAYS.map((w) => (
-          <button
-            key={w.id}
-            type="button"
-            role="radio"
-            aria-checked={profile.answerBy === w.id}
-            className={`answer-setting${profile.answerBy === w.id ? ' answer-setting-active' : ''}`}
-            onClick={() => onUpdate({ answerBy: w.id })}
-          >
-            <span className="answer-setting-icon" aria-hidden="true">
-              <Icon name={w.icon} />
-            </span>
-            {w.label}
-          </button>
-        ))}
-      </div>
-      <p className="settings-help">Language</p>
-      <div className="answer-settings-grid" role="radiogroup" aria-label={`${profile.name} language`}>
-        {LANGUAGES.map((l) => (
-          <button
-            key={l.id}
-            type="button"
-            role="radio"
-            aria-checked={profile.lang === l.id}
-            className={`answer-setting${profile.lang === l.id ? ' answer-setting-active' : ''}`}
-            onClick={() => onUpdate({ lang: l.id })}
-          >
-            <span className="answer-setting-icon" aria-hidden="true">
-              <Icon name={l.icon} />
-            </span>
-            {l.label}
-          </button>
-        ))}
-      </div>
-      {profile.lang === 'ja' && <p className="settings-help settings-note">Toddler games are asked and explained in Japanese. More grades coming.</p>}
     </section>
   );
 }
-
-// How a player answers number questions (questions with picture or word
-// answers are always picked from choices).
-const ANSWER_WAYS = [
-  { id: 'write', icon: 'pencil', label: 'Write' },
-  { id: 'choice', icon: 'pointer', label: 'Pick' },
-  { id: 'type', icon: 'keypad', label: 'Type' },
-];
-
-// The language a player hears and reads their games in. Japanese covers
-// the Pre-K games so far; other grades stay in English.
-const LANGUAGES = [
-  { id: 'en', icon: 'flagUS', label: 'English' },
-  { id: 'ja', icon: 'flagJP', label: '日本語' },
-];
 
 export function AddPlayerForm({ onAdd }) {
   const [name, setName] = useState('');
