@@ -122,6 +122,15 @@ function steps(game, variant) {
       { say: 'Stuck? Tap Help me, and Pip shows you a good move and why. Oops? Tap Take back.', help: true },
     ];
   }
+  if (game === 'chineseCheckers') {
+    return [
+      { say: 'You are blue, at the bottom point of the star. Get all your marbles into the top point, where Pip starts. Pip races the other way!', pic: <CCPic star /> },
+      { say: 'Tap one of your marbles, then a hole with a dot. You can step into an empty hole right next to it.', pic: <CCPic row="y.p.." from={0} to={1} /> },
+      { say: 'Or jump over one marble, yours or Pip’s, into the empty hole just behind it.', pic: <CCPic row="yp..." from={0} to={2} hop={1} /> },
+      { say: 'After a jump you can keep jumping, as many times as you like in one turn. Big jumps go far!', pic: <CCPic row="yp.p." from={0} to={4} hop={2} /> },
+      { say: 'Stuck? Tap Help me, and Pip shows you a good move. Oops? Tap Take back.', help: true },
+    ];
+  }
   if (game === 'go') {
     return [
       { say: 'You are black and go first. Put a stone where the lines cross. Then Pip puts a white stone.', pic: <GoPic stones={{ 12: 'b', 13: 'w' }} ring={12} /> },
@@ -177,6 +186,53 @@ function GoPic({ n = 5, stones = {}, dots = [], x = [], area = [], ring = null }
         const d = step * 0.22;
         return <path key={`x${i}`} d={`M${cx - d} ${cy - d} L${cx + d} ${cy + d} M${cx + d} ${cy - d} L${cx - d} ${cy + d}`} stroke="#e5484d" strokeWidth="2.4" strokeLinecap="round" />;
       })}
+    </svg>
+  );
+}
+
+// Chinese Checkers how-to pictures: a short line of holes (marbles 'y'
+// blue, 'p' red, '.' empty), with an arrow for a step or a jump.
+function CCPic({ row, from, to, hop, star }) {
+  if (star) {
+    return (
+      <svg className="hm-go" viewBox="0 0 100 100" aria-hidden="true">
+        <rect width="100" height="100" rx="10" fill="#f3e3c3" />
+        <polygon points="50,8 88,74 12,74" fill="#e9d2a6" />
+        <polygon points="50,92 12,26 88,26" fill="#e9d2a6" />
+        <polygon points="50,8 62,29 38,29" fill="#f7b3b3" />
+        <polygon points="50,92 38,71 62,71" fill="#a9c8ff" />
+        {[[50, 18], [45, 26], [55, 26]].map(([x, y]) => <circle key={`p${x}${y}`} cx={x} cy={y} r="3.6" fill="#e5484d" />)}
+        {[[50, 82], [45, 74], [55, 74]].map(([x, y]) => <circle key={`y${x}${y}`} cx={x} cy={y} r="3.6" fill="#3b6fef" />)}
+        <path d="M30 70 Q22 50 34 32" stroke="#3b6fef" strokeWidth="3" fill="none" strokeLinecap="round" markerEnd="url(#cc-arr)" />
+        <defs>
+          <marker id="cc-arr" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto">
+            <path d="M0 0L10 5L0 10z" fill="#3b6fef" />
+          </marker>
+        </defs>
+      </svg>
+    );
+  }
+  const x = (k) => 14 + k * 18;
+  return (
+    <svg className="hm-go" viewBox="0 0 100 54" aria-hidden="true">
+      <rect width="100" height="54" rx="10" fill="#f3e3c3" />
+      <defs>
+        <marker id="cc-arr2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto">
+          <path d="M0 0L10 5L0 10z" fill="#2fae6b" />
+        </marker>
+      </defs>
+      {row.split('').map((c, k) => (
+        <g key={k}>
+          <circle cx={x(k)} cy="36" r="6.5" fill="#d8bf8f" />
+          {c !== '.' && <circle cx={x(k)} cy="36" r="7" fill={c === 'y' ? '#3b6fef' : '#e5484d'} />}
+          {k === to && c === '.' && <circle cx={x(k)} cy="36" r="3" fill="#2fae6b" />}
+        </g>
+      ))}
+      {hop ? (
+        <path d={`M${x(from)} 27 Q${(x(from) + x(to)) / 2} ${hop === 2 ? 2 : 8} ${x(to)} 27`} stroke="#2fae6b" strokeWidth="2.6" fill="none" strokeLinecap="round" markerEnd="url(#cc-arr2)" />
+      ) : (
+        <path d={`M${x(from) + 8} 22 L${x(to) - 4} 22`} stroke="#2fae6b" strokeWidth="2.6" fill="none" strokeLinecap="round" markerEnd="url(#cc-arr2)" />
+      )}
     </svg>
   );
 }
@@ -306,6 +362,7 @@ const MODE_INFO = {
   ladder: ['Two-Rook Checkmate', 'Checkmate pattern', 'A pattern to win: the two rooks take turns pushing the king to the edge.'],
   checkers: ['Checkers', 'Real checkers game', 'Jump Pip’s pieces. Reach the end to make a king.'],
   reversi: ['Reversi', 'Real Reversi game', 'Trap Pip’s discs in a line to flip them. Most discs wins.'],
+  chineseCheckers: ['Chinese Checkers', 'Real Chinese Checkers game', 'Hop and jump all your marbles across the star before Pip does.'],
   go: ['Go', 'Real Go game', 'Surround Pip’s stones to capture them, and surround empty space. Most points wins.'],
 };
 const SIDES = {
@@ -313,6 +370,7 @@ const SIDES = {
   checkers: ['Red', 'You play Red. You move first.'],
   reversi: ['Dark', 'You play the dark discs. You go first.'],
   go: ['Black', 'You play the black stones. You go first.'],
+  chineseCheckers: ['Blue', 'You play the blue marbles. You go first.'],
 };
 export function ModeHeader({ mode, game = 'chess' }) {
   const [name, kind, about] = MODE_INFO[mode] || [mode, '', ''];
