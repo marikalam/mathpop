@@ -19781,3 +19781,25 @@ button:not(:disabled):active,
 .bg-side-chineseCheckers .bg-side-icon i { background: radial-gradient(circle at 35% 30%, #8fb0ff, #3b6fef 70%); }
 .cc-hole-p { fill: #f2b2b2; }
 .cc-hole-y { fill: #b3c8f7; }
+
+/* ---- Cube Coach: drag to spin or flip, and Play with the cube ---- */
+.cc-drag { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.cc-drag:active { cursor: grabbing; }
+.cc-play { display: flex; align-items: center; gap: 12px; width: 100%; margin: 12px 0 2px; padding: 12px 16px; border: 0; border-radius: 20px; background: linear-gradient(90deg, #3b6fef, #6d4fe0); color: #fff; text-align: left; cursor: pointer; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15); }
+.cc-play > span:first-child { font-size: 34px; }
+.cc-play b { display: block; font: 800 19px 'Fredoka', ui-rounded, system-ui, sans-serif; }
+.cc-play small { font: 600 13px 'IBM Plex Sans', sans-serif; opacity: 0.9; }
+.cc-free-top { display: flex; align-items: center; gap: 10px; color: #173a66; font: 800 20px 'Fredoka', ui-rounded, system-ui, sans-serif; }
+.cc-free-top .cc-nav { flex: none; min-height: 40px; padding: 0 14px; }
+.cc-free-note { margin: 6px 0 0; text-align: center; color: #173a66; font: 600 15px/1.4 'IBM Plex Sans', sans-serif; min-height: 42px; }
+.cc-whole { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 8px; }
+.cc-whole button { min-height: 46px; border: 0; border-radius: 999px; background: #173a66; color: #fff; font: 700 15px 'Fredoka', ui-rounded, system-ui, sans-serif; cursor: pointer; }
+.cc-turns { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.cc-turn { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px; border: 2px solid #dbe4f0; border-radius: 14px; background: #fff; color: #173a66; cursor: pointer; }
+.cc-turn small { font: 600 11px/1.15 'IBM Plex Sans', sans-serif; text-align: center; }
+.cc-turn .cc-badge { display: flex; }
+.cc-free-end { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.cc-free-end button { min-height: 50px; }
+.cc-free .cc-nav { border: 0; border-radius: 999px; background: #eef1f7; color: #173a66; font: 700 16px 'Fredoka', ui-rounded, system-ui, sans-serif; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.08); cursor: pointer; }
+.cc-free-top .cc-nav::before { content: '← '; }
+.cc-free-end .cc-show { border-radius: 999px; }
