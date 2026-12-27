@@ -5,7 +5,7 @@ import { totalStars, useStars } from './levels.js';
 // castle; each drawing grows as pieces are added. Pieces not built yet
 // show as a faint outline, so a child can see what's coming.
 export const STARS_PER_PIECE = 3;
-const PIECES = 10;
+export const PIECES = 10;
 
 const TREEHOUSE = [
   // trunk
