@@ -136,15 +136,15 @@ export const hasJa = (id) => Boolean(GAMES.find((g) => g.id === id)?.ja);
 // badge. Update this list as the numbers change.
 export const POPULAR = ['snake', 'logicLock', 'make10'];
 // The home page's game tabs: [id, name, the games in it (in order; 'madminute'
-// is Mad Minute), what Pip says]. 'all' shows every game.
+// is Mad Minute), what Pip says]. 'all' shows every game, and opens first.
 export const GAME_TABS = [
+  ['all', 'All games', null, 'All the games!'],
   ['popular', 'Popular', ['snake', 'logicLock', 'make10', 'madminute', 'chess', 'lavaRun'], 'The most popular games!'],
   ['speed', 'Speed Math', ['madminute', 'bubbles', 'make10', 'snake', 'fruitSlice', 'digDown', 'numberRun', 'gardenGuard', 'snipDrop', 'pipHop', 'numberKeys', 'sweetTens', 'bondPop', 'makeTen', 'sumGridRush', 'timesTiles', 'shapes'], 'Speed math! Quick math facts.'],
   ['puzzles', 'Puzzles', ['logicLock', 'roboCode', 'takeTen', 'areaBoxes', 'tapMatch', 'shapeFit', 'carPark', 'patternStreak', 'equalDiff', 'goFish'], 'Puzzles! Games to think about.'],
   ['board', 'Board Games', ['chess', 'checkers', 'chineseCheckers', 'go', 'reversi', 'fourInRow', 'domino', 'shipHunt', 'lavaRun'], 'Board games! Play against Pip.'],
   ['life', 'Real Life', ['bakery', 'toyShop', 'clock', 'pizza', 'barModel', 'mathIsland'], 'Real life math! Shops, money, time and stories.'],
   ['create', 'Learn & Create', ['roboCode', 'cubeCoach', 'piMemory', 'artStudio'], 'Learn and create! Coding, cubes, pi and drawing.'],
-  ['all', 'All', null, 'All the games!'],
 ];
 
 // The games a grade plays.
