@@ -316,7 +316,7 @@ function MeloPlace({ id, square = false }) {
 
 // Friends: a little buddy beside Pip, bottom left.
 function Friend({ id }) {
-  const at = 'translate(-2 96)';
+  const at = 'translate(3 92)';
   switch (id) {
     case 'birdie':
       return (
@@ -371,7 +371,7 @@ function Friend({ id }) {
       );
     case 'dragon':
       return (
-        <g transform="translate(-6 88)">
+        <g transform="translate(3 84)">
           <g className="melo-friend">
           {/* A dark outline keeps the dragon clear on green places too. */}
           <path d="M30 30q14 4 10 16" stroke="#1E6B4C" strokeWidth="8" fill="none" strokeLinecap="round" />
