@@ -1,3 +1,4 @@
+import HeardCard from './HeardCard.jsx';
 import { logActivity, setActivityWho, loadPopularGames } from './cloud.js';
 import { useSecretUnlock } from './secretUnlock.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -2175,6 +2176,8 @@ export default function App() {
               )}
               </div>
             </section>
+            {/* How they heard about MathPop, asked once if never answered. */}
+            <HeardCard user={cloudUser} />
 
             {/* Daily Math (DailyMath.jsx): 3 short sheets a day on a mastery ladder. */}
             {/* Time's up (after "Go to the main page"): games wait for a sheet. */}
