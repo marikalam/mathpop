@@ -68,6 +68,7 @@ import Island from './Island.jsx';
 import PipWorld from './PipWorld.jsx';
 import StatsScreen from './StatsScreen.jsx';
 import PlayerStats from './PlayerStats.jsx';
+import { viewedPlus } from './viewAs.js';
 import SoundOffButton from './SoundOffButton.jsx';
 import PitchPopStats from './other/PitchPopStats.jsx';
 import OwnerPanel from './OwnerPanel.jsx';
@@ -997,7 +998,8 @@ export default function App() {
   // changes; it's just how this device shows MathPop.
   const [previewFree, setPreviewFree] = useState(() => readJson(PREVIEW_FREE_KEY) === true);
   const viewingFree = statsViewer && previewFree;
-  const plusStatus = viewingFree ? { plus: false, why: null, trialOver: true } : realPlusStatus;
+  // Viewing as a family (Families → View as): their plan, not this phone's.
+  const plusStatus = viewingFree ? { plus: false, why: null, trialOver: true } : viewedPlus() || realPlusStatus;
   const changePreviewFree = (on) => {
     setPreviewFree(on);
     writeJson(PREVIEW_FREE_KEY, on);
@@ -2154,6 +2156,14 @@ export default function App() {
                 </button>
               )}
               <h2 className="home-hello">Hi {currentProfile.name}!</h2>
+              {/* A small History button for grown-ups: what this player has
+                  done, how long they played, and their progress. */}
+              <button type="button" className="home-history" onClick={() => statHomeTap('history') || setView('history')} aria-label={`${currentProfile.name}'s history`}>
+                <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                  <path d="M3 12a9 9 0 1 0 3-6.7M3 4v4h4M12 7v5l3 2" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                History
+              </button>
               {/* Grade and streak in one quiet line (the grade is set by a
                   grown-up in Players & grades). The free trial, small. */}
               <p className="home-hero-line">
@@ -2757,6 +2767,14 @@ export default function App() {
             <AppHeader level={level} players={headerPlayers} showBack onBack={() => setView(plusBack)} />
             <h2 className="screen-title">MathPop Plus</h2>
             <PlusScreen status={plusStatus} user={cloudUser} onStatus={setPlusStatus} onSignIn={openAccount} openOutside={openOutsideGated} gated={withGate} />
+          </>
+        )}
+
+        {view === 'history' && (
+          <>
+            <AppHeader level={level} players={headerPlayers} showBack onBack={goHome} />
+            <h2 className="screen-title">History</h2>
+            <PlayerStats key={currentProfile.id} players={profiles} current={currentProfile.id} topicName={statTopicName} />
           </>
         )}
 

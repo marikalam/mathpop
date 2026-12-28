@@ -87,7 +87,51 @@ export function addMinutes(id, minutes) {
   all.days = { ...(all.days || {}), [id]: { ...d, extra: d.extra + minutes } };
   write(all);
 }
+// How long each player had MathPop open, day by day (for the History
+// page): { [playerId]: { 'YYYY-MM-DD': seconds } }, the last 60 days, kept
+// with the family account (familySync). Saved every 15 seconds.
+const HIST_KEY = 'mathpop-play-history-v1';
+const isoDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const pending = {};
+function readHist() {
+  try {
+    const v = JSON.parse(localStorage.getItem(HIST_KEY));
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  } catch {
+    return {};
+  }
+}
+function logPlay(id, sec) {
+  pending[id] = (pending[id] || 0) + sec;
+  if (pending[id] < 15) return;
+  const all = readHist();
+  const mine = { ...(all[id] || {}) };
+  const d = isoDay();
+  mine[d] = (mine[d] || 0) + pending[id];
+  pending[id] = 0;
+  const cut = new Date();
+  cut.setDate(cut.getDate() - 60);
+  for (const k of Object.keys(mine)) if (k < isoDay(cut)) delete mine[k];
+  all[id] = mine;
+  try {
+    localStorage.setItem(HIST_KEY, JSON.stringify(all));
+  } catch {
+    /* private mode */
+  }
+}
+// Seconds played on each of the last n days, oldest first: [{ day: Date, sec }].
+export function playHistory(id, n = 14) {
+  const mine = readHist()[id] || {};
+  const out = [];
+  for (let k = n - 1; k >= 0; k--) {
+    const d = new Date();
+    d.setDate(d.getDate() - k);
+    out.push({ day: d, sec: (mine[isoDay(d)] || 0) + (k === 0 ? pending[id] || 0 : 0) });
+  }
+  return out;
+}
 function tick(id, sec) {
+  if (id) logPlay(id, sec);
   const all = read();
   const s = all.session;
   const timing = s && s.on && s.used < s.total;
