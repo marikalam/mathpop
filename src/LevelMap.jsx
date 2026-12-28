@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { ProjectStrip } from './Project.jsx';
 import { LADDER, WORLDS, goals, levelStars, openUpTo, startLevel } from './levels.js';
 
 // The levels of one game (levels.js), world by world: stars won on each,
@@ -31,7 +30,6 @@ export default function LevelMap({ game, playerId, grade, how, best, onStart }) 
   return (
     <div className="lvl">
       <p className="mm-how">{how}</p>
-      <ProjectStrip playerId={playerId} />
       <div className="lvl-worlds">
         {groups.map((g) => (
           <section key={g.world.name} className="lvl-world" style={{ '--w-from': g.world.from, '--w-to': g.world.to }}>

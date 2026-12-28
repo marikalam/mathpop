@@ -2,20 +2,21 @@ import { useState } from 'react';
 import Pip from './Pip.jsx';
 import { dailyFor } from './dailyMath.js';
 import { totalStars, useStars } from './levels.js';
-import { playIncorrectBuzz, playStickerPick, speak } from './sound.js';
+import { gameFact, nearMisses } from './ops.js';
+import { playCorrectChime, playIncorrectBuzz, playStickerPick, speak } from './sound.js';
 
-// Pip's Island: the reward for doing math anywhere in MathPop. Blocks are
-// earned (3 for every star in the game levels, 10 for every Daily Math
-// sheet, and 10 to start) and spent placing things on the island. Taking
-// a thing off gives its blocks back. No math here: just building.
-// Saved on this device, per player:
-//   { [playerId]: { tiles: { [index]: item }, sheets: { ids: [...], n } } }
+// Pip's Island (one of the games): answer math questions right here to earn
+// blocks, then build. Blocks also come from stars in the game levels and
+// Daily Math sheets, and 10 to start. Taking a thing off gives its blocks
+// back. Saved per player (and synced with the family account):
+//   { [playerId]: { tiles: { [index]: item }, sheets: { ids: [...], n }, quiz: n } }
 const KEY = 'mathpop-pip-island-v1';
 // The first days it shared a spot with Math Island's shells: move it out.
 const OLD_KEY = 'mathpop-island-v1';
 const START = 10;
 const PER_STAR = 3;
 const PER_SHEET = 10;
+const PER_ANSWER = 2;
 const MAP = ['~~~sss~~~', '~ssgggss~', '~sgggggs~', 'sgggggggs', 'sgggggggs', 'sgggggggs', '~sgggggs~', '~ssgggss~', '~~~sss~~~'].join('');
 const SIZE = 9;
 const PIP_AT = 4 * SIZE + 4;
@@ -84,8 +85,9 @@ function load(playerId, grade) {
 const spentOn = (tiles) => Object.values(tiles).reduce((n, it) => n + (COST[it] || 0), 0);
 export function islandBlocks(playerId, grade) {
   const me = load(playerId, grade);
-  const earned = START + totalStars(playerId) * PER_STAR + me.sheets.n * PER_SHEET;
-  return { earned, left: earned - spentOn(me.tiles), sheets: me.sheets.n, stars: totalStars(playerId), me };
+  const quiz = me.quiz || 0;
+  const earned = START + totalStars(playerId) * PER_STAR + me.sheets.n * PER_SHEET + quiz * PER_ANSWER;
+  return { earned, left: earned - spentOn(me.tiles), sheets: me.sheets.n, stars: totalStars(playerId), quiz, me };
 }
 
 function ItemArt({ id }) {
@@ -116,12 +118,33 @@ function ItemArt({ id }) {
   return <i className={`isl-block isl-${id}`} />;
 }
 
-export default function Island({ playerId, grade }) {
+export default function Island({ playerId, grade = '2' }) {
   useStars();
   const [, redraw] = useState(0);
   const [pick, setPick] = useState('wood');
   const b = islandBlocks(playerId, grade);
   const tiles = b.me.tiles;
+  // The math question: answer it right for more blocks.
+  const newQ = () => {
+    const f = gameFact(grade);
+    const picks = [f.answer, ...nearMisses(f.answer, 3)].sort(() => Math.random() - 0.5);
+    return { ...f, picks, wrong: [] };
+  };
+  const [q, setQ] = useState(newQ);
+  const [got, setGot] = useState(0);
+  function answer(n) {
+    if (n !== q.answer) {
+      playIncorrectBuzz();
+      setQ({ ...q, wrong: [...q.wrong, n] });
+      return;
+    }
+    playCorrectChime();
+    const all = readAll();
+    all[playerId] = { ...b.me, quiz: (b.me.quiz || 0) + 1 };
+    writeAll(all);
+    setGot((g) => g + 1);
+    setQ(newQ());
+  }
 
   function place(i) {
     const all = readAll();
@@ -135,7 +158,7 @@ export default function Island({ playerId, grade }) {
       const need = COST[pick] - (had ? COST[had] : 0);
       if (need > b.left) {
         playIncorrectBuzz();
-        speak('You need more blocks! Win stars in the game levels, or do a Daily Math sheet.');
+        speak('You need more blocks! Answer a math question to earn more.');
         return;
       }
       me.tiles[i] = pick;
@@ -151,6 +174,20 @@ export default function Island({ playerId, grade }) {
       <div className="isl-head">
         <span className="isl-count">
           <i className="isl-block isl-wood" aria-hidden="true" /> {b.left} {b.left === 1 ? 'block' : 'blocks'} to build with
+        </span>
+      </div>
+      <div className="isl-quiz">
+        <span className="isl-quiz-head">
+          <b>Answer for +{PER_ANSWER} blocks</b>
+          {got > 0 && <small>+{got * PER_ANSWER} so far</small>}
+        </span>
+        <span className="isl-quiz-q">{q.text} = ?</span>
+        <span className="isl-quiz-picks">
+          {q.picks.map((n) => (
+            <button key={n} type="button" disabled={q.wrong.includes(n)} onClick={() => answer(n)}>
+              {n}
+            </button>
+          ))}
         </span>
       </div>
       <div className="isl-map" style={{ '--n': SIZE }}>
@@ -194,6 +231,10 @@ export default function Island({ playerId, grade }) {
       <div className="isl-earn">
         <b>Earn more blocks</b>
         <span>
+          <span>Each right answer above</span>
+          <b>+{PER_ANSWER}</b>
+        </span>
+        <span>
           <span>Each star in a game level</span>
           <b>+{PER_STAR}</b>
         </span>
@@ -202,7 +243,7 @@ export default function Island({ playerId, grade }) {
           <b>+{PER_SHEET}</b>
         </span>
         <small>
-          So far: {b.stars} {b.stars === 1 ? 'star' : 'stars'} and {b.sheets} {b.sheets === 1 ? 'sheet' : 'sheets'}, plus {START} to start. Taking a thing off gives its blocks back.
+          So far: {b.quiz} right {b.quiz === 1 ? 'answer' : 'answers'}, {b.stars} {b.stars === 1 ? 'star' : 'stars'} and {b.sheets} {b.sheets === 1 ? 'sheet' : 'sheets'}, plus {START} to start. Taking a thing off gives its blocks back.
         </small>
       </div>
     </div>

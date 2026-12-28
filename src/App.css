@@ -19965,3 +19965,19 @@ button:not(:disabled):active,
 .ck-hgroup { display: grid; grid-template-columns: repeat(var(--cols, 1), auto); gap: 18px 5px; align-items: end; }
 .ck-tgroup { display: flex; align-items: flex-end; gap: 5px; }
 .ck-mat .ck-row { row-gap: 22px; }
+
+/* Pip's Island: the math question that earns blocks. */
+.isl-quiz { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px; border-radius: 18px; background: #fff; box-shadow: 0 2px 0 #e2e8f0; }
+.isl-quiz-head { display: flex; gap: 10px; align-items: baseline; color: #1d2a52; font-size: 14px; }
+.isl-quiz-head small { color: #16a34a; font-weight: 700; }
+.isl-quiz-q { font: 700 28px 'Fredoka', ui-rounded, system-ui, sans-serif; color: #1d2a52; }
+.isl-quiz-picks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; }
+.isl-quiz-picks button { padding: 10px 0; border: 0; border-radius: 14px; background: #3b82f6; color: #fff; font: 700 22px 'Fredoka', ui-rounded, system-ui, sans-serif; box-shadow: 0 3px 0 #1d4ed8; cursor: pointer; }
+.isl-quiz-picks button:disabled { background: #e2e8f0; color: #94a3b8; box-shadow: none; }
+
+/* Pip's treehouse on the Daily Math card: each sheet adds a piece. */
+.dm-home { position: relative; }
+.dm-home-tree { position: absolute; right: 14px; bottom: 12px; display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; }
+.dm-home-tree svg { border-radius: 10px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15); }
+.dm-home-tree small { color: rgba(255, 255, 255, 0.9); font-weight: 700; font-size: 11px; }
+.dm-home-go { max-width: calc(100% - 84px); }
