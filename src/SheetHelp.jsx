@@ -118,15 +118,30 @@ function Stick({ n = 10, color, onTap, label, dim, slots = 10, tag }) {
     </button>
   );
 }
-function Flat({ onTap, label, dim, tag }) {
+// A hundred: ten tens side by side (in the tens' own colors, so ten tens
+// visibly become one hundred), as big as the tens when there's room. `u`:
+// one cube's width in px (its height follows).
+function Flat({ onTap, label, dim, tag, u = 18 }) {
   return (
-    <button type="button" className={`ck-flat${dim ? ' ck-dim' : ''}`} onClick={onTap} aria-label={label} disabled={!onTap}>
+    <button type="button" className={`ck-flat${dim ? ' ck-dim' : ''}`} onClick={onTap} aria-label={label} disabled={!onTap} style={{ '--u': `${u}px` }}>
       {tag !== undefined && <b className="ck-tag">{tag}</b>}
       {CUBE_COLORS.map((c) => (
-        <i key={c} style={{ '--c': c }} />
+        <span key={c} className="ck-flat-col">
+          {Array.from({ length: 10 }, (_, k) => (
+            <i key={k} style={{ '--c': c }} />
+          ))}
+        </span>
       ))}
     </button>
   );
+}
+// How wide a hundred's cubes can be on a mat with h hundreds and t tens
+// (about 300px across): full size for a lone hundred, smaller when there
+// are more pieces to fit.
+function flatUnit(h, t, sticks = t + 1) {
+  if (!h) return 18;
+  const room = 300 - sticks * 23;
+  return Math.max(5, Math.min(26, Math.floor(room / (h * 11)) - 1));
 }
 
 function CubeMat({ kind, a, b }) {
@@ -271,6 +286,9 @@ function CubeMat({ kind, a, b }) {
   // The mat: hundreds, the tens (each its own color), and the stick being
   // built from the loose ones (the next color, with empty spots to 10).
   const nextColor = colorOf(mat.h * 10 + mat.t);
+  // The ones' stick (with empty spots to 10), while there are ones or
+  // more are still to come.
+  const onesStick = mat.o > 0 || (kind === 'add' && !done);
   return (
     <div className="ck">
       {kind === 'add' && !done && (
@@ -278,7 +296,7 @@ function CubeMat({ kind, a, b }) {
           <b>{b}</b>
           <div className="ck-row">
             {Array.from({ length: wait.h }, (_, k) => (
-              <Flat key={`h${k}`} dim label="A hundred" />
+              <Flat key={`h${k}`} dim label="A hundred" u={flatUnit(wait.h, wait.t)} />
             ))}
             {Array.from({ length: wait.t }, (_, k) => (
               <Stick key={`t${k}`} color="#cbd5e1" dim label="A ten" />
@@ -295,12 +313,12 @@ function CubeMat({ kind, a, b }) {
       <div className={`ck-mat${kind === 'sub' && !done ? ' ck-tapzone' : ''}`} onClick={kind === 'sub' ? takeNext : undefined} role={kind === 'sub' ? 'button' : undefined}>
         <div className="ck-row">
           {Array.from({ length: mat.h }, (_, k) => (
-            <Flat key={`h${k}`} onTap={tap} label="A hundred" tag={(k + 1) * 100} />
+            <Flat key={`h${k}`} onTap={tap} label="A hundred" tag={(k + 1) * 100} u={flatUnit(mat.h, mat.t, mat.t + (onesStick ? 1 : 0))} />
           ))}
           {Array.from({ length: mat.t }, (_, k) => (
             <Stick key={`t${k}`} color={colorOf(mat.h * 10 + k)} onTap={tap} label="A ten" tag={mat.h * 100 + (k + 1) * 10} />
           ))}
-          {(mat.o > 0 || kind === 'add') && (
+          {onesStick && (
             <Stick
               n={mat.o}
               color={nextColor}
