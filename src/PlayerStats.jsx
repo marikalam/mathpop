@@ -3,6 +3,7 @@ import { SHEETS_A_DAY, STEPS, clock, dailyFor, gradeLike, levelOf, stepName } fr
 import { gameBests } from './Games.jsx';
 import { streakDays, weekSummary } from './todayPlan.js';
 import { gradeInfo } from './grades.js';
+import { playHistory } from './playTime.js';
 
 // Player stats, for grown-ups: how each child is doing. Daily Math (their
 // level and step, sheets each day for two weeks, scores and times, steps
@@ -66,9 +67,18 @@ function PlayerCard({ player, topicName }) {
   const ws = weekSummary(player.id);
   const bests = gameBests(player.id, grade).slice(0, 6);
   const lv = levelOf(d.step);
+  // Time in MathPop each day (playTime.js), in minutes.
+  const played = playHistory(player.id, 14).map((x) => ({ ...x, min: Math.round(x.sec / 60) }));
+  const weekMin = played.slice(-7).reduce((n, x) => n + x.min, 0);
+  const topMin = Math.max(10, ...played.map((x) => x.min));
+  const minText = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`);
   return (
     <div className="ps-player">
       <div className="ps-tiles">
+        <div className="ps-tile">
+          <b>{minText(weekMin)}</b>
+          <span>playing this week</span>
+        </div>
         <div className="ps-tile">
           <b>Level {lv.n}</b>
           <span>
@@ -98,6 +108,22 @@ function PlayerCard({ player, topicName }) {
           <span>days in a row with sheets{streakDays(player.id) ? ` · ${streakDays(player.id)} playing` : ''}</span>
         </div>
       </div>
+
+      <section className="ps-card">
+        <h3>Time playing, last 2 weeks</h3>
+        <div className="ps-chart ps-time" role="img" aria-label="Minutes played each day for the last two weeks">
+          {played.map((x) => (
+            <div key={x.day.toDateString()} className="ps-day" title={`${x.day.toLocaleDateString()}: ${minText(x.min)}`}>
+              <div className="ps-time-col">
+                {x.min > 0 && <em>{x.min}</em>}
+                <i style={{ height: `${Math.round((x.min / topMin) * 100)}%` }} />
+              </div>
+              <small>{shortDay(x.day)}</small>
+            </div>
+          ))}
+        </div>
+        <p className="ps-key">Minutes with MathPop open, each day (counted from now on, on every phone and tablet).</p>
+      </section>
 
       <section className="ps-card">
         <h3>Daily Math sheets, last 2 weeks</h3>

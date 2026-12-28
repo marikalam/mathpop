@@ -19940,3 +19940,10 @@ button:not(:disabled):active,
   color: #2b8a3e;
   font-weight: 700;
 }
+
+/* ---- Home: a small History button; History page's time chart ---- */
+.home-history { display: inline-flex; align-items: center; gap: 4px; margin: -2px 0 2px; padding: 3px 9px; border: 1px solid rgba(23, 58, 102, 0.15); border-radius: 999px; background: rgba(255, 255, 255, 0.7); color: #4d5b72; font: 600 12px 'IBM Plex Sans', sans-serif; cursor: pointer; }
+.home-hero-dark .home-history { background: rgba(255, 255, 255, 0.85); }
+.ps-time .ps-time-col { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 80px; }
+.ps-time .ps-time-col i { display: block; width: 70%; min-height: 2px; border-radius: 4px 4px 0 0; background: #6d8cf0; }
+.ps-time .ps-time-col em { font: 700 10px 'IBM Plex Sans', sans-serif; font-style: normal; color: #4d5b72; }

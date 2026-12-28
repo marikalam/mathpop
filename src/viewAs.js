@@ -45,9 +45,12 @@ if (viewAs) {
   }
 }
 
-export function startViewAs(family) {
+// plan: the family's MathPop plan (Families' mathpop_plan_status), so the
+// app is free or Plus the way it is for them, not the way it is for the
+// owner's own phone.
+export function startViewAs(family, plan = null) {
   try {
-    sessionStorage.setItem(KEY, JSON.stringify({ id: family.id, name: family.name || family.email, email: family.email }));
+    sessionStorage.setItem(KEY, JSON.stringify({ id: family.id, name: family.name || family.email, email: family.email, plan: plan ? { status: plan.status, ends: plan.ends || null } : null }));
   } catch {
     return;
   }
@@ -106,4 +109,14 @@ export function viewFetch(input, init = {}) {
   }
   if (url.includes('/rest/v1/') && method !== 'GET' && method !== 'HEAD') return Promise.resolve(new Response(null, { status: 204 }));
   return realFetch(input, init);
+}
+
+// The Plus status the viewed family has (as refreshPlus would give them),
+// or null when not viewing or their plan isn't known.
+export function viewedPlus() {
+  const p = viewAs && viewAs.plan;
+  if (!p) return null;
+  if (p.status === 'trial') return { plus: true, why: 'trial', trialEnds: p.ends };
+  if (['paid', 'gift', 'founder'].includes(p.status)) return { plus: true, why: p.status };
+  return { plus: false, why: null, trialOver: true };
 }

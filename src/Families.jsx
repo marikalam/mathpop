@@ -257,7 +257,7 @@ export default function Families({ app, stepName }) {
               {isOpen && (
                 <div className="fam-details">
                   {/* See the app the way this family does (nothing saved). */}
-                  <button type="button" className="fam-view-as" onClick={() => startViewAs(r.a)}>
+                  <button type="button" className="fam-view-as" onClick={() => startViewAs(r.a, app === 'mathpop' ? r.plan : data.plans.mathpop[String(r.a.email || '').toLowerCase()] || null)}>
                     View the app as this family
                   </button>
                   {/* Give it free, or take a gift back; not for families who
