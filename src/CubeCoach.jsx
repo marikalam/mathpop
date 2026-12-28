@@ -17,6 +17,7 @@ const FOCUS = {
   whiteEdges: (h) => h.y === 1 && Math.abs(h.x) + Math.abs(h.z) === 1,
   whiteLayer: (h) => h.y === 1,
   twoLayers: (h) => h.y >= 0,
+  yellowCross: (h) => h.y >= 0 || (h.y === -1 && Math.abs(h.x) + Math.abs(h.z) === 1),
 };
 const DAISY = 'x2 F2 R2 B2 L2';
 const MAGIC = "R U R' U'";
@@ -188,6 +189,19 @@ export const LESSONS_2 = [
       { say: 'Turn the top until the sides match. You solved the two by two! Hooray!', start: 'x2', play: 'y y y y' },
     ],
   ],
+];
+// The 3 × 3 solve in 8 steps, layer by layer (the same 8 steps, in the
+// same order, as cubearea.fun's kids' method): lesson index, the step's
+// name, and what the cube looks like when the step is done.
+const STEPS = [
+  [2, 'Daisy', () => apply(solved(3), DAISY), 'whiteEdges'],
+  [3, 'White cross', () => solved(3), 'whiteEdges'],
+  [4, 'White corners', () => solved(3), 'whiteLayer'],
+  [5, 'Middle edges', () => apply(solved(3), 'x2'), 'twoLayers'],
+  [6, 'Yellow cross', () => apply(solved(3), `x2 ${YELLOW_EDGES}`), 'yellowCross'],
+  [7, 'Yellow edges', () => apply(solved(3), 'x2'), 'yellowCross'],
+  [8, 'Yellow corners in place', () => apply(solved(3), `x2 ${TWIST}`), 'all'],
+  [9, 'Twist the corners', () => apply(solved(3), 'x2'), 'all'],
 ];
 const SETS = {
   3: { n: 3, lessons: LESSONS, name: '3 × 3 cube', done: '' },
@@ -715,6 +729,55 @@ export default function CubeCoach({ onEnd, playerId = 'guest' }) {
           <small>Spin it, flip it, mix it up, solve it!</small>
         </span>
       </button>
+      {size === 3 ? (
+        <>
+          <p className="ops-ask cs-head">
+            Before you start
+          </p>
+          <div className="cc-list">
+            {lessons.slice(0, 2).map(([title, color], k) => (
+              <button
+                key={title}
+                type="button"
+                className={`cc-item${done.includes(k) ? ' cc-done' : ''}`}
+                style={{ '--lc': color }}
+                onClick={() => {
+                  playStickerPick();
+                  setLesson(k);
+                }}
+              >
+                <span className="cc-num">{done.includes(k) ? '✓' : k + 1}</span>
+                <b>{title}</b>
+              </button>
+            ))}
+          </div>
+          <p className="ops-ask cs-head">
+            Layer by layer <small>8 steps to solve it</small>
+          </p>
+          <ol className="cc-steps">
+            {STEPS.map(([k, name, look, focus], i) => (
+              <li key={k}>
+                <button
+                  type="button"
+                  className={`cc-step${done.includes(k) ? ' cc-done' : ''}`}
+                  style={{ '--lc': lessons[k][1] }}
+                  onClick={() => {
+                    playStickerPick();
+                    setLesson(k);
+                  }}
+                >
+                  <span className="cc-step-num">{done.includes(k) ? '✓' : i + 1}</span>
+                  <CubeView cubies={look()} focus={focus} size={15} />
+                  <b>
+                    <small>Step {i + 1}</small>
+                    {name}
+                  </b>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </>
+      ) : (
       <div className="cc-list">
         {lessons.map(([title, color], k) => (
           <button
@@ -732,6 +795,7 @@ export default function CubeCoach({ onEnd, playerId = 'guest' }) {
           </button>
         ))}
       </div>
+      )}
     </div>
   );
 }
