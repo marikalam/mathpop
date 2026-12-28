@@ -19956,3 +19956,12 @@ button:not(:disabled):active,
 .ps-time .ps-time-col { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 80px; }
 .ps-time .ps-time-col i { display: block; width: 70%; min-height: 2px; border-radius: 4px 4px 0 0; background: #6d8cf0; }
 .ps-time .ps-time-col em { font: 700 10px 'IBM Plex Sans', sans-serif; font-style: normal; color: #4d5b72; }
+
+/* A thousand on the help mat: a big cube of ten colored layers. */
+.ck-block { position: relative; display: block; flex: none; }
+.ck-block svg { display: block; }
+/* Taps on the blocks reach the mat (a disabled button would swallow them). */
+.ck-mat button:disabled, .ck-wait button:disabled { pointer-events: none; }
+.ck-hgroup { display: grid; grid-template-columns: repeat(var(--cols, 1), auto); gap: 18px 5px; align-items: end; }
+.ck-tgroup { display: flex; align-items: flex-end; gap: 5px; }
+.ck-mat .ck-row { row-gap: 22px; }

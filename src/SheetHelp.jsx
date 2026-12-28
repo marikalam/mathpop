@@ -106,7 +106,7 @@ function BuildFrames({ kind, a, b, c }) {
 // squares of 10 tens. Then the child counts: the answer is never shown.
 const CUBE_COLORS = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899', '#a16207', '#64748b'];
 const colorOf = (k) => CUBE_COLORS[k % CUBE_COLORS.length];
-const split = (n) => ({ h: Math.floor(n / 100), t: Math.floor((n % 100) / 10), o: n % 10 });
+const split = (n) => ({ th: Math.floor(n / 1000), h: Math.floor((n % 1000) / 100), t: Math.floor((n % 100) / 10), o: n % 10 });
 
 function Stick({ n = 10, color, onTap, label, dim, slots = 10, tag }) {
   return (
@@ -135,168 +135,166 @@ function Flat({ onTap, label, dim, tag, u = 18 }) {
     </button>
   );
 }
-// How wide a hundred's cubes can be on a mat with h hundreds and t tens
-// (about 300px across): full size for a lone hundred, smaller when there
-// are more pieces to fit.
-function flatUnit(h, t, sticks = t + 1) {
-  if (!h) return 18;
-  const room = 300 - sticks * 23;
-  return Math.max(5, Math.min(26, Math.floor(room / (h * 11)) - 1));
+// How big the thousands and hundreds can be on a mat (about 300px across)
+// holding th thousands, h hundreds, t tens and the ones' stick: full size
+// when there's room (a lone hundred or thousand fills the box), smaller
+// when more pieces share it. th: a thousand's width; h: a hundred's cube
+// width (px).
+function flatUnit(th, h, t, ones = 1) {
+  const hcols = h > 3 ? Math.ceil(h / 2) : h;
+  const size = (room) => {
+    // A thousand is drawn 2.4 hundreds wide; a hundred is 10 cubes + 15px.
+    const per = (room - (th + hcols) * 8) / (th * 2.4 + hcols);
+    return { u: Math.floor((per - 15) / 10), per };
+  };
+  // Side by side with the tens if the hundreds can stay a good size; else
+  // the thousands and hundreds get a row to themselves (the tens go under).
+  let { u, per } = size(290 - (t + ones) * 23);
+  if (u < 7 && t + ones > 0) ({ u, per } = size(290));
+  return { th: Math.max(40, Math.min(260, Math.floor(per * 2.4))), h: Math.max(3, Math.min(26, u)) };
 }
+// A thousand: a big cube of ten layers, each a hundred in one of the ten
+// colors (ten hundreds stacked make a thousand), with the little cubes'
+// lines. `u`: its width in px.
+function Block({ label, dim, tag, u = 200 }) {
+  const F = 100; // the front face, in drawing units
+  const D = 38; // how far back the cube goes
+  const lines = [];
+  for (let k = 1; k < 10; k++) {
+    const x = (F * k) / 10;
+    const back = (D * k) / 10;
+    lines.push(`M${x} ${D}V${D + F}`); // front, up and down
+    lines.push(`M${x} ${D}l${D} ${-D}`); // top, going back
+    lines.push(`M${back} ${D - back}h${F}`); // top, across
+    lines.push(`M${F + back} ${D - back}v${F}`); // side, up and down
+  }
+  return (
+    <span className={`ck-block${dim ? ' ck-dim' : ''}`} aria-label={label} role="img" style={{ width: u }}>
+      {tag !== undefined && <b className="ck-tag">{tag}</b>}
+      <svg viewBox={`-1 -1 ${F + D + 2} ${F + D + 2}`} width="100%" aria-hidden="true">
+        <path d={`M0 ${D}L${D} 0H${F + D}L${F} ${D}Z`} fill={CUBE_COLORS[9]} />
+        <path d={`M0 ${D}L${D} 0H${F + D}L${F} ${D}Z`} fill="rgba(255,255,255,0.35)" />
+        {CUBE_COLORS.map((c, k) => {
+          const y = D + F - ((k + 1) * F) / 10;
+          return (
+            <g key={c}>
+              <rect x="0" y={y} width={F} height={F / 10} fill={c} />
+              <path d={`M${F} ${y + F / 10}V${y}l${D} ${-D}v${F / 10}Z`} fill={c} />
+              <path d={`M${F} ${y + F / 10}V${y}l${D} ${-D}v${F / 10}Z`} fill="rgba(0,0,0,0.22)" />
+            </g>
+          );
+        })}
+        <path d={lines.join('')} stroke="rgba(255,255,255,0.5)" strokeWidth="0.5" fill="none" />
+        {CUBE_COLORS.map((c, k) => (
+          <path key={k} d={`M0 ${D + (F * k) / 10}h${F}l${D} ${-D}`} stroke="rgba(0,0,0,0.25)" strokeWidth="0.6" fill="none" />
+        ))}
+        <path d={`M0 ${D}L${D} 0H${F + D}V${F}L${F} ${F + D}H0Z M0 ${D}H${F}V${F + D} M${F} ${D}L${F + D} 0`} stroke="#334155" strokeWidth="1" fill="none" strokeLinejoin="round" />
+      </svg>
+    </span>
+  );
+}
+
+// The place values, biggest first: th(ousands), h(undreds), t(ens), o(nes).
+const PV = ['th', 'h', 't', 'o'];
+const PV_ONE = { th: 'thousand', h: 'hundred', t: 'ten', o: 'one' };
+const plural = (n, k) => `${n} ${PV_ONE[k]}${n === 1 ? '' : 's'}`;
+const zero = () => ({ th: 0, h: 0, t: 0, o: 0 });
 
 function CubeMat({ kind, a, b }) {
   const A = split(a);
   const B = split(b);
-  // Here: hundreds, tens and loose ones on the mat. Adding: B's are waiting
-  // to be brought over. Taking away: how many of each are taken.
-  const [mat, setMat] = useState({ h: A.h, t: A.t, o: A.o });
-  const [wait, setWait] = useState(kind === 'add' ? { h: B.h, t: B.t, o: B.o } : { h: 0, t: 0, o: 0 });
-  const [took, setTook] = useState({ h: 0, t: 0, o: 0 });
-  const need = kind === 'sub' ? { h: B.h - took.h, t: B.t - took.t, o: B.o - took.o } : null;
-  const done = kind === 'add' ? !wait.h && !wait.t && !wait.o : !need.h && !need.t && !need.o;
-  const ding = () => {
-    playCorrectChime();
-  };
+  // Here: thousands, hundreds, tens and loose ones on the mat. Adding: B's
+  // are waiting to be brought over. Taking away: how many of each are taken.
+  const [mat, setMat] = useState({ ...A });
+  const [wait, setWait] = useState(kind === 'add' ? { ...B } : zero());
+  const [took, setTook] = useState(zero());
+  const need = kind === 'sub' ? Object.fromEntries(PV.map((k) => [k, B[k] - took[k]])) : null;
+  const done = kind === 'add' ? PV.every((k) => !wait[k]) : PV.every((k) => !need[k]);
 
-  // Adding, one tap anywhere on the grey cubes: the next hundred, the next
-  // ten, or the loose ones (as many as fill the stick to 10 first: make a
-  // ten; the rest on the next tap).
+  // Adding, one tap anywhere on the grey cubes: the next thousand, hundred
+  // or ten, or the loose ones (as many as fill the stick to 10 first: make a
+  // ten; the rest on the next tap). Ten of anything join into the next one up.
   function bringNext() {
     if (done) return;
-    if (wait.h) return bring('h', 1);
-    if (wait.t) return bring('t', 1);
-    const fill = mat.o > 0 ? Math.min(wait.o, 10 - mat.o) : wait.o;
-    return bring('o', fill);
-  }
-  function bring(type, count) {
+    const type = PV.find((k) => k !== 'o' && wait[k]) || 'o';
+    const count = type === 'o' ? (mat.o > 0 ? Math.min(wait.o, 10 - mat.o) : wait.o) : 1;
     playStickerPick();
     const m = { ...mat };
     const w = { ...wait, [type]: wait[type] - count };
     const before = m.o;
     m[type] += count;
-    let said = '';
-    if (type === 'o' && m.o === 10) said = `${before} and ${count} more make ten! `;
+    let said = type === 'o' ? `${count} ${count === 1 ? 'one' : 'ones'}.` : '';
     if (m.o === 10) {
+      said = `${before} and ${count} more make ten! A new ten!`;
       m.o = 0;
       m.t += 1;
-      ding();
-      said += 'A new ten!';
-    } else if (type === 'o') said = `${count} ${count === 1 ? 'one' : 'ones'}.`;
+      playCorrectChime();
+    }
     if (m.t === 10) {
       m.t = 0;
       m.h += 1;
-      ding();
+      playCorrectChime();
       said = 'Ten tens make a hundred!';
-    } else if (type === 't' && !said) said = `${m.h * 100 + m.t * 10}`;
-    if (type === 'h') said = `${m.h} ${m.h === 1 ? 'hundred' : 'hundreds'}`;
+    }
+    if (m.h === 10) {
+      m.h = 0;
+      m.th += 1;
+      playCorrectChime();
+      said = 'Ten hundreds make a thousand!';
+    }
+    if (!said) said = type === 'th' || type === 'h' ? plural(m[type], type) : String(m.th * 1000 + m.h * 100 + m.t * 10);
     setMat(m);
     setWait(w);
-    if (!w.h && !w.t && !w.o) said += ' All together! Now count the tens and the ones.';
+    if (PV.every((k) => !w[k])) said += ' All together! Now count them.';
     speak(said);
   }
-  // Taking away: tap a cube, a ten or a hundred.
-  function take(type) {
-    const m = { ...mat };
-    if (type === 'o') {
-      if (need.o <= 0) return speak('You took away all the ones you need.');
-      m.o -= 1;
-      setTook({ ...took, o: took.o + 1 });
-      playStickerPick();
-      setMat(m);
-      return speak(need.o - 1 ? String(took.o + 1) : need.t || need.h ? 'Ones done! Now the tens.' : "All taken away! Now count what's left.");
-    }
-    if (type === 't') {
-      // Not enough loose ones: the ten breaks into 10 ones.
-      if (need.o > m.o) {
-        m.t -= 1;
-        m.o += 10;
-        playStickerPick();
-        setMat(m);
-        return speak('Snap! The ten breaks into 10 ones.');
-      }
-      if (need.t <= 0) return speak(need.o ? 'Take away the ones first.' : 'You took away all the tens you need.');
-      m.t -= 1;
-      setTook({ ...took, t: took.t + 1 });
-      playStickerPick();
-      setMat(m);
-      return speak(need.t - 1 ? `${took.t + 1} ${took.t + 1 === 1 ? 'ten' : 'tens'}` : need.h || need.o ? 'Tens done!' : "All taken away! Now count what's left.");
-    }
-    if (need.t > m.t || (need.o > m.o && !m.t)) {
-      m.h -= 1;
-      m.t += 10;
-      playStickerPick();
-      setMat(m);
-      return speak('The hundred breaks into 10 tens!');
-    }
-    if (need.h <= 0) return speak('You took away all the hundreds you need.');
-    m.h -= 1;
-    setTook({ ...took, h: took.h + 1 });
-    playStickerPick();
-    setMat(m);
-    speak(need.h - 1 ? `${took.h + 1} ${took.h + 1 === 1 ? 'hundred' : 'hundreds'}` : 'Hundreds done!');
-  }
-  // Taking away, one tap anywhere on the cubes: break a ten when there
-  // aren't enough ones, else take away all the ones, then the tens, then
-  // the hundreds.
+  // Taking away, one tap anywhere on the cubes: ones first, then tens,
+  // hundreds and thousands. Not enough of one? The next one up breaks into 10.
   function takeNext() {
     if (done) return;
     const m = { ...mat };
     const t = { ...took };
     playStickerPick();
-    if (need.o > 0) {
-      if (m.o < need.o) {
-        if (m.t > 0) {
-          m.t -= 1;
-          m.o += 10;
-          setMat(m);
-          return speak('Not enough ones! The ten breaks into 10 ones.');
-        }
-        m.h -= 1;
-        m.t += 10;
-        setMat(m);
-        return speak('The hundred breaks into 10 tens!');
-      }
-      m.o -= need.o;
-      t.o += need.o;
+    const i = [...PV].reverse().findIndex((k) => need[k] > 0);
+    const type = [...PV].reverse()[i];
+    if (m[type] < need[type]) {
+      // Break the nearest bigger piece there is.
+      const up = PV.indexOf(type);
+      let j = up - 1;
+      while (j >= 0 && !m[PV[j]]) j -= 1;
+      if (j < 0) return;
+      m[PV[j]] -= 1;
+      m[PV[j + 1]] += 10;
       setMat(m);
-      setTook(t);
-      return speak(`Take away ${need.o} ${need.o === 1 ? 'one' : 'ones'}.${need.t || need.h ? ' Tap again for the tens.' : " Now count what's left."}`);
+      return speak(`Not enough ${PV_ONE[type]}s! The ${PV_ONE[PV[j]]} breaks into 10 ${PV_ONE[PV[j + 1]]}s.`);
     }
-    if (need.t > 0) {
-      if (m.t < need.t) {
-        m.h -= 1;
-        m.t += 10;
-        setMat(m);
-        return speak('The hundred breaks into 10 tens!');
-      }
-      m.t -= need.t;
-      t.t += need.t;
-      setMat(m);
-      setTook(t);
-      return speak(`Take away ${need.t} ${need.t === 1 ? 'ten' : 'tens'}.${need.h ? ' Tap again for the hundreds.' : " Now count what's left."}`);
-    }
-    m.h -= need.h;
-    t.h += need.h;
+    m[type] -= need[type];
+    t[type] += need[type];
     setMat(m);
     setTook(t);
-    speak(`Take away ${need.h} ${need.h === 1 ? 'hundred' : 'hundreds'}. Now count what's left.`);
+    const more = PV.slice(0, PV.indexOf(type)).some((k) => need[k] > 0);
+    speak(`Take away ${plural(need[type], type)}.${more ? ' Tap again for the next ones.' : " Now count what's left."}`);
   }
-  void take;
-  const tap = null;
-  // The mat: hundreds, the tens (each its own color), and the stick being
-  // built from the loose ones (the next color, with empty spots to 10).
+  // The mat: thousands, hundreds, the tens (each its own color), and the
+  // stick being built from the loose ones (the next color, with empty spots
+  // to 10).
   const nextColor = colorOf(mat.h * 10 + mat.t);
   // The ones' stick (with empty spots to 10), while there are ones or
   // more are still to come.
   const onesStick = mat.o > 0 || (kind === 'add' && !done);
+  const fit = flatUnit(mat.th, mat.h, mat.t, onesStick ? 1 : 0);
+  const waitFit = flatUnit(wait.th, wait.h, wait.t, 1);
   return (
     <div className="ck">
       {kind === 'add' && !done && (
         <div className="ck-wait ck-tapzone" role="button" tabIndex={0} onClick={bringNext} aria-label={`Bring ${b}'s cubes over`}>
           <b>{b}</b>
           <div className="ck-row">
+            {Array.from({ length: wait.th }, (_, k) => (
+              <Block key={`th${k}`} dim label="A thousand" u={waitFit.th} />
+            ))}
             {Array.from({ length: wait.h }, (_, k) => (
-              <Flat key={`h${k}`} dim label="A hundred" u={flatUnit(wait.h, wait.t)} />
+              <Flat key={`h${k}`} dim label="A hundred" u={waitFit.h} />
             ))}
             {Array.from({ length: wait.t }, (_, k) => (
               <Stick key={`t${k}`} color="#cbd5e1" dim label="A ten" />
@@ -312,38 +310,38 @@ function CubeMat({ kind, a, b }) {
       )}
       <div className={`ck-mat${kind === 'sub' && !done ? ' ck-tapzone' : ''}`} onClick={kind === 'sub' ? takeNext : undefined} role={kind === 'sub' ? 'button' : undefined}>
         <div className="ck-row">
-          {Array.from({ length: mat.h }, (_, k) => (
-            <Flat key={`h${k}`} onTap={tap} label="A hundred" tag={(k + 1) * 100} u={flatUnit(mat.h, mat.t, mat.t + (onesStick ? 1 : 0))} />
+          {Array.from({ length: mat.th }, (_, k) => (
+            <Block key={`th${k}`} label="A thousand" tag={(k + 1) * 1000} u={fit.th} />
           ))}
-          {Array.from({ length: mat.t }, (_, k) => (
-            <Stick key={`t${k}`} color={colorOf(mat.h * 10 + k)} onTap={tap} label="A ten" tag={mat.h * 100 + (k + 1) * 10} />
-          ))}
-          {onesStick && (
-            <Stick
-              n={mat.o}
-              color={nextColor}
-              onTap={null}
-              label={kind === 'sub' ? 'Take away a one' : 'The ones'}
-            />
+          {mat.h > 0 && (
+            <span className="ck-hgroup" style={{ '--cols': mat.h > 3 ? Math.ceil(mat.h / 2) : mat.h }}>
+              {Array.from({ length: mat.h }, (_, k) => (
+                <Flat key={`h${k}`} label="A hundred" tag={mat.h <= 3 || k === mat.h - 1 ? mat.th * 1000 + (k + 1) * 100 : undefined} u={fit.h} />
+              ))}
+            </span>
           )}
-        </div>
-        <div className="ck-counts">
-          {(a >= 100 || b >= 100) && <span>Hundreds</span>}
-          <span>Tens</span>
-          <span>Ones</span>
+          {(mat.t > 0 || onesStick) && (
+            <span className="ck-tgroup">
+              {Array.from({ length: mat.t }, (_, k) => {
+                const v = mat.th * 1000 + mat.h * 100 + (k + 1) * 10;
+                return <Stick key={`t${k}`} color={colorOf(mat.h * 10 + k)} label="A ten" tag={v < 100 || k === mat.t - 1 ? v : undefined} />;
+              })}
+              {onesStick && <Stick n={mat.o} color={nextColor} label={kind === 'sub' ? 'Take away a one' : 'The ones'} />}
+            </span>
+          )}
         </div>
       </div>
       {kind === 'sub' && (
         <div className={`ck-took${done ? ' ck-took-done' : ''}`}>
           {done
             ? 'All taken away!'
-            : `Tap to take away ${[need.h && `${need.h} hundred${need.h > 1 ? 's' : ''}`, need.t && `${need.t} ten${need.t > 1 ? 's' : ''}`, need.o && `${need.o} one${need.o > 1 ? 's' : ''}`].filter(Boolean).join(', ')}`}
+            : `Tap to take away ${PV.filter((k) => need[k]).map((k) => plural(need[k], k)).join(', ')}`}
         </div>
       )}
       <small className="sh-build-how">
         {kind === 'add'
           ? done
-            ? 'All together! Count the tens and the ones.'
+            ? 'All together! Count what you have.'
             : 'Tap the grey cubes to bring them over. 10 cubes make a ten!'
           : done
             ? "Now count what's left!"
@@ -588,12 +586,12 @@ export function helpFor(text) {
   if (kind === 'before') return { say: `Count back: what comes just before ${a}?`, pic: <Strip cells={['?', a, a + 1]} /> };
   if (kind === 'missing' && c <= 20)
     return { say: `${a} is in the frame. Tap the empty boxes to fill it up to ${c}. How many did you add?`, pic: <BuildFrames kind="missing" a={a} c={c} /> };
-  if (kind === 'add' && a + b > 10 && a + b <= 999)
+  if (kind === 'add' && a + b > 10 && a + b <= 1999)
     return {
       say: `${a} is on the mat. Tap ${b}'s cubes to snap them on. Ten cubes make a ten! Then count the tens and the ones.`,
       pic: withTip('add', a, b, <CubeMat key={text} kind="add" a={a} b={b} />),
     };
-  if (kind === 'sub' && a > 10 && a <= 999)
+  if (kind === 'sub' && a > 10 && a <= 1999)
     return {
       say: `${a} is on the mat. Tap cubes to take ${b} away. Not enough ones? Tap a ten to break it into 10 ones!`,
       pic: withTip('sub', a, b, <CubeMat key={text} kind="sub" a={a} b={b} />),
