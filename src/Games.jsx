@@ -1,6 +1,6 @@
 import { setPlayGrade, sgSettings } from './sgMode.js';
 import { LEVELS, OPS, gameFact, hasLevelChoice, hasOpsChoice, nearMisses, playLevel, setGameLevel, setGameOps, useGameLevel, useGameOps } from './ops.js';
-import { LADDER, LEVEL_GAMES, saveStars, starsFor, totalStars } from './levels.js';
+import { LADDER, LEVEL_GAMES, openUpTo, saveStars, starsFor, totalStars } from './levels.js';
 import LevelMap from './LevelMap.jsx';
 import { ProjectDrawing, projectState } from './Project.jsx';
 import { AreaBoxes, CrossSums, DoubleUp, PetSudoku, TakeTen, ValueSort } from './PuzzleGames.jsx';
@@ -579,7 +579,7 @@ function Bakery({ grade, onEnd, lang, playerId }) {
           </span>
           <span className="bake-bubble">
             <strong>{ja ? `カップケーキ ${order.want}こ ちょうだい！` : `I want ${order.want} cupcakes!`}</strong>
-            {order.size > 1 && <small>{ja ? `ひとはこに ${order.size}こ` : `A box holds ${order.size}.`}</small>}
+            {order.size > 1 && <small>{ja ? `ひとはこに ${order.size}こ` : `Each box has ${order.size}.`}</small>}
           </span>
         </button>
         <div className={`bake-counter${dragNew && drag.over === 'counter' ? ' bake-counter-over' : ''}${dragNew ? ' bake-counter-ready' : ''}`} data-drop="counter">
@@ -588,7 +588,7 @@ function Bakery({ grade, onEnd, lang, playerId }) {
               <span className="bake-empty-hand" aria-hidden="true">
                 <Icon name="pointer" size="28px" />
               </span>
-              {ja ? 'ここに はこを おいてね' : 'Drag a box here!'}
+              {ja ? 'ここに はこを おいてね' : 'Put boxes here'}
             </span>
           )}
           {Array.from({ length: slots }, (_, i) =>
@@ -611,9 +611,71 @@ function Bakery({ grade, onEnd, lang, playerId }) {
           )}
         </div>
       </div>
-      <p className="bakery-count">
-        {boxes ? seqTo(boxes) : '0'} {ja ? 'こ' : 'cupcakes'}
-      </p>
+      {/* The stack of boxes: drag one to the counter, or drag one back here. */}
+      <div className={`bake-stack-row${dragOff ? ' bake-stack-takeback' : ''}`} data-drop="stack">
+        <button
+          type="button"
+          className="bake-stack"
+          onPointerDown={start('new')}
+          onKeyDown={(e) => e.key === 'Enter' && add()}
+          disabled={demo || happy || boxes >= 12}
+          aria-label={ja ? 'はこを たす' : 'Add a box'}
+        >
+          {[2, 1, 0].map((k) => (
+            <span key={k} className="bake-stack-box" style={{ '--k': k }}>
+              <span className="bake-stack-lid" />
+              <Thing id="cupcake" size={22} />
+              <b>×{order.size}</b>
+            </span>
+          ))}
+        </button>
+        <span className="bake-stack-text">
+          {dragOff ? (
+            <strong>{ja ? 'ここで はなすと もどせるよ' : 'Let go to put it back'}</strong>
+          ) : (
+            <>
+              <strong>{ja ? 'はこを タップ' : `Tap a box of ${order.size}`}</strong>
+              <small>{ja ? 'ドラッグでも OK。もどすときは カウンターから ドラッグ' : 'to put it on the counter. Too many? Drag one back here.'}</small>
+            </>
+          )}
+        </span>
+      </div>
+      {/* How far along: the cupcakes so far out of the order (the counting
+          by boxes underneath). */}
+      <div className="bake-meter" aria-live="polite">
+        <span className="bake-meter-text">
+          {ja ? (
+            `${boxes * order.size}こ / ${order.want}こ`
+          ) : (
+            <>
+              <b>{boxes * order.size}</b> of {order.want} cupcakes
+            </>
+          )}
+        </span>
+        <span className="bake-meter-bar">
+          <i style={{ width: `${Math.min(100, ((boxes * order.size) / order.want) * 100)}%` }} className={boxes * order.size > order.want ? 'bake-meter-over' : ''} />
+        </span>
+        {boxes > 0 && <small>{seqTo(boxes)}</small>}
+      </div>
+      {note && (
+        <p className={`bakery-note${happy ? ' bakery-note-good' : ''}${tries >= 2 && !happy ? ' bakery-note-pip' : ''}`}>
+          {tries >= 2 && !happy && <Pip size={34} mood="wave" />}
+          <span>{note}</span>
+        </p>
+      )}
+      {drag && (
+        <div className={`bake-ghost${drag.item !== 'new' && drag.over !== 'counter' ? ' bake-ghost-away' : ''}`} style={{ left: drag.x, top: drag.y }} aria-hidden="true">
+          <span className="bake-box">{boxFace(null)}</span>
+        </div>
+      )}
+      <button
+        type="button"
+        className={`bake-serve${tries >= 3 && !demo && !happy && boxes === order.boxes ? ' bake-serve-pulse' : ''}`}
+        disabled={!boxes || happy || demo}
+        onClick={serve}
+      >
+        {ja ? 'どうぞ！' : 'Serve it!'}
+      </button>
       {showModel && !happy && (
         <div className="bk-model">
           {model === 0 ? (
@@ -625,7 +687,7 @@ function Bakery({ grade, onEnd, lang, playerId }) {
                 talk(`The whole bar is ${order.want} cupcakes. Each part is one box of ${order.size}. How many parts?`);
               }}
             >
-              Show me the bar model
+              Need help? Show me a picture
             </button>
           ) : (
             <>
@@ -659,54 +721,6 @@ function Bakery({ grade, onEnd, lang, playerId }) {
           )}
         </div>
       )}
-      {note && (
-        <p className={`bakery-note${happy ? ' bakery-note-good' : ''}${tries >= 2 && !happy ? ' bakery-note-pip' : ''}`}>
-          {tries >= 2 && !happy && <Pip size={34} mood="wave" />}
-          <span>{note}</span>
-        </p>
-      )}
-      {/* The stack of boxes: drag one to the counter, or drag one back here. */}
-      <div className={`bake-stack-row${dragOff ? ' bake-stack-takeback' : ''}`} data-drop="stack">
-        <button
-          type="button"
-          className="bake-stack"
-          onPointerDown={start('new')}
-          onKeyDown={(e) => e.key === 'Enter' && add()}
-          disabled={demo || happy || boxes >= 12}
-          aria-label={ja ? 'はこを たす' : 'Add a box'}
-        >
-          {[2, 1, 0].map((k) => (
-            <span key={k} className="bake-stack-box" style={{ '--k': k }}>
-              <span className="bake-stack-lid" />
-              <Thing id="cupcake" size={22} />
-              <b>×{order.size}</b>
-            </span>
-          ))}
-        </button>
-        <span className="bake-stack-text">
-          {dragOff ? (
-            <strong>{ja ? 'ここで はなすと もどせるよ' : 'Let go to put it back'}</strong>
-          ) : (
-            <>
-              <strong>{ja ? 'はこを ドラッグ' : 'Drag a box to the counter'}</strong>
-              <small>{ja ? 'タップでも OK。もどすときは カウンターから ドラッグ' : 'or tap the boxes. Drag one off the counter to take it back.'}</small>
-            </>
-          )}
-        </span>
-      </div>
-      {drag && (
-        <div className={`bake-ghost${drag.item !== 'new' && drag.over !== 'counter' ? ' bake-ghost-away' : ''}`} style={{ left: drag.x, top: drag.y }} aria-hidden="true">
-          <span className="bake-box">{boxFace(null)}</span>
-        </div>
-      )}
-      <button
-        type="button"
-        className={`bake-serve${tries >= 3 && !demo && !happy && boxes === order.boxes ? ' bake-serve-pulse' : ''}`}
-        disabled={!boxes || happy || demo}
-        onClick={serve}
-      >
-        {ja ? 'どうぞ！' : 'Serve it!'}
-      </button>
       {party && (
         <Finale
           title={ja ? 'パーティー ケーキ かんせい！' : 'You built the party cake!'}
@@ -999,7 +1013,10 @@ const SCORE_WORD = {
   chineseCheckers: 'points',
 };
 // The games that end with Time's up (the others end their own way).
-const NO_COUNTDOWN = ['chess', 'checkers', 'reversi', 'go', 'chineseCheckers', 'carPark', 'shapeFit', 'mathIsland', 'lavaRun', 'shipHunt', 'cubeCoach', 'piMemory', 'artStudio', 'roboCode'];
+// Only games with a clock or things already moving get "3, 2, 1, go!";
+// every other game (shops, puzzles, board games) starts straight away.
+const COUNTDOWN = ['bubbles', 'make10', 'shapes', 'bondPop', 'makeTen', 'sumGridRush', 'timesTiles', 'snake', 'fruitSlice', 'numberRun', 'gardenGuard', 'pipHop', 'hoopHop', 'popDefense', 'pipLaunch', 'shapeDash', 'numberKeys', 'sweetTens'];
+const noCountdown = (id) => !COUNTDOWN.includes(id);
 // The games whose questions follow the + − / × ÷ choice (ops.js).
 const OPS_GAMES = ['bubbles', 'snake', 'fruitSlice', 'numberRun', 'gardenGuard', 'hoopHop'];
 const TIMED = ['bubbles', 'make10', 'shapes', 'bondPop', 'makeTen', 'sumGridRush', 'timesTiles'];
@@ -1045,7 +1062,9 @@ export function Game({ game, playerId, grade: homeGrade, step, onDone, stickerSl
   // The question games are played level by level (levels.js, LevelMap.jsx):
   // the level picks the math; null while on the map.
   const levelGame = LEVEL_GAMES.includes(game) && !ja;
-  const [levelAt, setLevelAt] = useState(null);
+  // Level games open straight into play at the player's next level; the
+  // small Level button above the game opens the map of all levels.
+  const [levelAt, setLevelAt] = useState(() => (levelGame ? openUpTo(playerId, game, homeGrade) : null));
   const grade = levelGame && levelAt !== null ? LADDER[levelAt].grade : homeGrade;
   playLevel(levelGame && levelAt !== null ? LADDER[levelAt] : null);
   useEffect(() => () => playLevel(null), []);
@@ -1055,13 +1074,13 @@ export function Game({ game, playerId, grade: homeGrade, step, onDone, stickerSl
   const scoreWord = ja ? 'コイン' : SCORE_WORD[game];
   // Board games and puzzles start straight away (no 3, 2, 1, go!): they
   // have no clock, and Chess opens on its own menu.
-  const [phase, setPhase] = useState(() => (NO_COUNTDOWN.includes(game) ? 'play' : 'ready'));
+  const [phase, setPhase] = useState(() => (noCountdown(game) ? 'play' : 'ready'));
   // Games with + − / × ÷ questions: pick which on the get-ready screen
   // (2nd to 4th), then Start; the choice is remembered.
   const opsGame = (OPS_GAMES.includes(game) && hasLevelChoice(grade) && !ja) || levelGame;
   const ops = useGameOps(grade);
   const lvl = useGameLevel(grade);
-  const [started, setStarted] = useState(!opsGame);
+  const [started, setStarted] = useState(!opsGame || levelGame);
   const [count, setCount] = useState(3);
   const [result, setResult] = useState(null);
   const [run, setRun] = useState(0);
@@ -1105,6 +1124,25 @@ export function Game({ game, playerId, grade: homeGrade, step, onDone, stickerSl
     else talk(isBest && best ? `New best! ${score}!` : `Great game! ${score} ${SCORE_WORD[game]}!`);
     onDone?.(game, score);
   }
+
+  const levelChip =
+    levelGame && levelAt !== null ? (
+      <button
+        type="button"
+        className="lvl-chip"
+        onClick={() => {
+          stopSpeaking();
+          setLevelAt(null);
+          setStarted(false);
+          setRun((r) => r + 1);
+          setPhase('ready');
+        }}
+      >
+        <b>Level {levelAt + 1}</b>
+        <span>{LADDER[levelAt].name}</span>
+        <em>All levels ▾</em>
+      </button>
+    ) : null;
 
   if (phase === 'ready' && !started && levelGame) {
     return (
@@ -1159,6 +1197,7 @@ export function Game({ game, playerId, grade: homeGrade, step, onDone, stickerSl
   if (phase === 'ready') {
     return (
       <div className="mm mm-ready">
+        {levelChip}
         <p className="mm-how">{ja ? info.ja.how : info.how}</p>
         <div className="mm-count" key={count}>
           {count || (ja ? 'スタート！' : 'Go!')}
@@ -1213,7 +1252,7 @@ export function Game({ game, playerId, grade: homeGrade, step, onDone, stickerSl
             setResult(null);
             setRun((r) => r + 1);
             setStarted(levelGame || !opsGame);
-            if (NO_COUNTDOWN.includes(game)) {
+            if (noCountdown(game)) {
               setPhase('play');
               return;
             }
@@ -1244,7 +1283,15 @@ export function Game({ game, playerId, grade: homeGrade, step, onDone, stickerSl
     );
   }
   const Play = PLAY[game];
-  return <Play key={run} grade={grade} step={step} onEnd={end} lang={ja ? 'ja' : 'en'} playerId={playerId} />;
+  const play = <Play key={run} grade={grade} step={step} onEnd={end} lang={ja ? 'ja' : 'en'} playerId={playerId} />;
+  return levelGame && levelAt !== null ? (
+    <>
+      {levelChip}
+      {play}
+    </>
+  ) : (
+    play
+  );
 }
 
 // Each game's little picture (the games list and the home page).

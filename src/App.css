@@ -19853,3 +19853,20 @@ button:not(:disabled):active,
 .bg-play-how { margin: 0; padding: 8px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.96); box-shadow: 0 2px 10px rgba(23, 58, 102, 0.12); color: #173a66; font: 600 13px/1.35 'IBM Plex Sans', sans-serif; text-align: center; }
 .bg-playbar .bg-play { align-self: center; }
 .bg-pick .bg-var-pieces { max-width: calc(100% - 52px); }
+
+/* ---- Level games: a small Level button above the game opens the map ---- */
+.lvl-chip { display: flex; align-items: center; gap: 8px; max-width: 100%; margin: 0 auto 8px; padding: 6px 8px 6px 12px; border: 0; border-radius: 999px; background: #fff; color: #173a66; box-shadow: 0 2px 8px rgba(23, 58, 102, 0.1); cursor: pointer; font: 600 13px 'IBM Plex Sans', sans-serif; }
+.lvl-chip b { flex: none; font: 800 15px 'Fredoka', ui-rounded, system-ui, sans-serif; }
+.lvl-chip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #4d5b72; }
+.lvl-chip em { flex: none; padding: 4px 10px; border-radius: 999px; background: #e7effd; color: #2f6fde; font: 700 13px 'Fredoka', ui-rounded, system-ui, sans-serif; font-style: normal; }
+
+/* ---- Pip's Bakery, clearer: boxes right under the counter, a progress bar ---- */
+.game-bakery .bake-stack-row { margin-top: 12px; }
+.bake-meter { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 12px 0 4px; color: #173a66; }
+.bake-meter-text { font: 600 18px 'Fredoka', ui-rounded, system-ui, sans-serif; }
+.bake-meter-text b { font-size: 26px; }
+.bake-meter-bar { position: relative; width: 100%; height: 14px; border-radius: 999px; background: #f1e4d4; overflow: hidden; }
+.bake-meter-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: linear-gradient(90deg, #ff8fb1, #f36d9a); transition: width 0.3s; }
+.bake-meter-bar i.bake-meter-over { background: #ef5b5b; }
+.bake-meter small { color: #8a6a4a; font: 600 13px 'IBM Plex Sans', sans-serif; }
+.game-bakery .bk-model { margin-top: 12px; }
