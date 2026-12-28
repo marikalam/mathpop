@@ -19870,3 +19870,13 @@ button:not(:disabled):active,
 .bake-meter-bar i.bake-meter-over { background: #ef5b5b; }
 .bake-meter small { color: #8a6a4a; font: 600 13px 'IBM Plex Sans', sans-serif; }
 .game-bakery .bk-model { margin-top: 12px; }
+
+/* ---- Cube Coach: the 8 steps, layer by layer, as a picture map ---- */
+.cc-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; counter-reset: none; }
+.cc-step { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; padding: 6px 6px 10px; border: 3px solid transparent; border-radius: 18px; background: #fff; color: #173a66; box-shadow: 0 2px 8px rgba(23, 58, 102, 0.08); cursor: pointer; }
+.cc-step .cc-scene { height: 86px; }
+.cc-step b { font: 700 15px/1.15 'Fredoka', ui-rounded, system-ui, sans-serif; text-align: center; }
+.cc-step b small { display: block; color: var(--lc, #3b82f6); font: 800 12px 'Fredoka', ui-rounded, system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.04em; }
+.cc-step-num { position: absolute; top: 6px; left: 6px; width: 24px; height: 24px; border-radius: 50%; background: var(--lc, #3b82f6); color: #fff; font: 800 13px/24px 'Fredoka', ui-rounded, system-ui, sans-serif; text-align: center; }
+.cc-step.cc-done { border-color: #2fae6b; }
+.cc-step.cc-done .cc-step-num { background: #2fae6b; }
