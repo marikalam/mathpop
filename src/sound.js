@@ -639,3 +639,7 @@ export async function speakSteps(steps, onStep, lang) {
   }
   return run === speechRun;
 }
+
+// Leaving the app (muteGuard.js): anything still being said, or waiting
+// to be said, stops too.
+if (typeof window !== 'undefined') window.addEventListener('app-left', () => stopSpeaking());
