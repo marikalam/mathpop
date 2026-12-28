@@ -300,7 +300,9 @@ function MeloPlace({ id, square = false }) {
         <g>
           <rect {...frame} fill="#1F7FB8" />
           <path d="M-18 128q30-8 60 0t86 0v20H-18z" fill="#F2D49B" />
-          <path d="M-6 128q-8-20 2-38t-2-30M118 128q8-24-2-40t4-24" stroke="#3FBF8A" strokeWidth="5" fill="none" strokeLinecap="round" />
+          {/* Coral (pink, so the green little dragon friend stands out). */}
+          <path d="M-6 128q-8-20 2-38t-2-30M118 128q8-24-2-40t4-24" stroke="#FF7FA8" strokeWidth="5" fill="none" strokeLinecap="round" />
+          <path d="M-2 104q8-6 10-14M116 96q-8-6-8-14" stroke="#FF7FA8" strokeWidth="3.5" fill="none" strokeLinecap="round" />
           {[[10, 20, 4], [118, 40, 3], [4, -20, 3], [110, -26, 5]].map(([x, y, rr], i) => (
             <circle key={i} cx={x} cy={y} r={rr} fill="none" stroke="#CDEFFF" strokeWidth="1.6" />
           ))}
@@ -371,9 +373,11 @@ function Friend({ id }) {
       return (
         <g transform="translate(-6 88)">
           <g className="melo-friend">
-          <path d="M6 18 0 4l12 8M18 12l4-12 6 12" fill="#3FBF8A" />
+          {/* A dark outline keeps the dragon clear on green places too. */}
+          <path d="M30 30q14 4 10 16" stroke="#1E6B4C" strokeWidth="8" fill="none" strokeLinecap="round" />
+          <path d="M6 18 0 4l12 8M18 12l4-12 6 12" fill="#3FBF8A" stroke="#1E6B4C" strokeWidth="1.6" strokeLinejoin="round" />
           <path d="M30 30q14 4 10 16" stroke="#3FBF8A" strokeWidth="5" fill="none" strokeLinecap="round" />
-          <ellipse cx="18" cy="30" rx="16" ry="14" fill="#3FBF8A" />
+          <ellipse cx="18" cy="30" rx="16" ry="14" fill="#3FBF8A" stroke="#1E6B4C" strokeWidth="1.8" />
           <path d="M30 18q12-10 14 4-6-2-10 4" fill="#9CE6C2" />
           <circle cx="12" cy="26" r="2.4" fill={INK} />
           <circle cx="22" cy="26" r="2.4" fill={INK} />

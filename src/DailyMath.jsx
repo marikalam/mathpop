@@ -1,4 +1,5 @@
 import { SecretLock } from './SecretLock.jsx';
+import { ProjectBadge } from './Project.jsx';
 import { useEffect, useRef, useState } from 'react';
 import Pip from './Pip.jsx';
 import { Confetti } from './Celebrate.jsx';
@@ -85,6 +86,8 @@ export function DailyHomeCard({ playerId, grade, onStart }) {
             ? 'Done today! Tap for an extra sheet'
             : 'Today’s sheet · Start'}
       </span>
+      {/* Pip's treehouse: each sheet builds a piece. */}
+      <ProjectBadge playerId={playerId} grade={grade} />
     </button>
   );
 }
