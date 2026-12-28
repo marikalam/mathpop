@@ -3,7 +3,7 @@ import Pip from './Pip.jsx';
 import { playCorrectChime, playIncorrectBuzz, playStickerPick, playStickerStick, speak, stopSpeaking } from './sound.js';
 import { PuzzleTop, useSkill } from './puzzleKit.jsx';
 import { setBackHandler } from './backButton.js';
-import { HowTo, ModeHeader, modeKind, checkersWhy, chessDanger, chessWhy, howtoSeen, reversiWhy } from './BoardHelp.jsx';
+import { HowTo, ModeHeader, checkersWhy, chessDanger, chessWhy, howtoSeen, reversiWhy } from './BoardHelp.jsx';
 import ChessSchool, { SCHOOL } from './ChessSchool.jsx';
 import MathMove, { useMathMoves } from './MathMove.jsx';
 
@@ -61,6 +61,27 @@ const VARIANTS = [
   ['minor', 'Knights & bishops too', 'Get a pawn across, or take all of Pip’s pieces!'],
   ['full', 'Full chess', 'Checkmate Pip’s king!'],
 ];
+// The chess page, tidied: short lines on the cards (the full rule is said
+// out loud and shown above Play), and Chess School in three small groups.
+const VAR_SHORT = { pawns: 'Pawns only', rooks: 'Rooks join in', minor: 'Knights & bishops join', full: 'The real game' };
+const SCHOOL_GROUPS = [
+  ['Learn the pieces', 'One piece at a time', ['rookHunt', 'bishopHunt', 'knights', 'walk', 'magic']],
+  ['Puzzles', 'Find the best move', ['tactics', 'check', 'mate', 'skewer']],
+  ['Endgames', 'Finish the game', ['ladder', 'queenPawns']],
+];
+const SCHOOL_SHORT = {
+  rookHunt: 'Rooks only',
+  bishopHunt: 'Bishops only',
+  knights: 'Knights only',
+  walk: 'Move the king safely',
+  magic: 'Taking in passing',
+  tactics: 'From real games',
+  check: 'Put the king in check',
+  mate: 'Checkmate in one',
+  skewer: 'Check, then take',
+  ladder: 'Two rooks checkmate',
+  queenPawns: 'Catch all 8 pawns',
+};
 export const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 function chessSetup(v) {
   const b = Array(64).fill(null);
@@ -409,37 +430,49 @@ export function Chess({ onEnd, playerId, step }) {
   if (phase === 'pick' || !b) {
     return (
       <div className="game game-pz">
-        <p className="ops-ask">Play Pip</p>
+        <p className="ops-ask cs-head">
+          Play Pip <small>Easy to hard</small>
+        </p>
         <div className="bg-pick">
-          {VARIANTS.map(([id, name, how]) => (
+          {VARIANTS.map(([id, name], k) => (
             <button key={id} type="button" className={`bg-var${picked === id ? ' ops-on' : ''}`} onClick={() => hear(id)} aria-pressed={picked === id}>
+              <span className="bg-var-step">{k + 1}</span>
               <span className="bg-var-pieces">
-                {(id === 'pawns' ? ['p'] : id === 'rooks' ? ['r', 'p'] : id === 'minor' ? ['n', 'b', 'r', 'p'] : ['k', 'q', 'r', 'b', 'n', 'p']).map((t, k, all) => (
-                  <ChessPiece key={t} p={{ c: 'w', t }} size={all.length > 4 ? '21px' : '28px'} />
+                {(id === 'pawns' ? ['p'] : id === 'rooks' ? ['r', 'p'] : id === 'minor' ? ['n', 'b', 'r', 'p'] : ['k', 'q', 'r', 'b', 'n', 'p']).map((t, k2, all) => (
+                  <ChessPiece key={t} p={{ c: 'w', t }} size={all.length > 4 ? '19px' : '24px'} />
                 ))}
               </span>
               <b>{name}</b>
-              <small>{how}</small>
+              <small>{VAR_SHORT[id]}</small>
             </button>
           ))}
         </div>
-        <p className="ops-ask">Chess School</p>
-        <div className="cs-list">
-          {SCHOOL.map(([id, name, how, t]) => (
-            <button key={id} type="button" className={`cs-item${picked === id ? ' cs-picked' : ''}`} onClick={() => hear(id)} aria-pressed={picked === id}>
-              <span className="cs-icon">
-                <ChessPiece p={{ c: 'w', t }} size="30px" />
-              </span>
-              <span>
-                <b>{name}</b>
-                <em className="cs-kind">{modeKind(id)}</em>
-                <small>{how}</small>
-              </span>
-            </button>
-          ))}
-        </div>
+        {SCHOOL_GROUPS.map(([title, sub, ids]) => (
+          <div key={title} className="cs-group">
+            <p className="ops-ask cs-head">
+              {title} <small>{sub}</small>
+            </p>
+            <div className="cs-grid">
+              {ids.map((id) => {
+                const [, name, , t] = SCHOOL.find((x) => x[0] === id);
+                return (
+                  <button key={id} type="button" className={`cs-tile${picked === id ? ' cs-picked' : ''}`} onClick={() => hear(id)} aria-pressed={picked === id}>
+                    <span className="cs-icon">
+                      <ChessPiece p={{ c: 'w', t }} size="26px" />
+                    </span>
+                    <span>
+                      <b>{name}</b>
+                      <small>{SCHOOL_SHORT[id]}</small>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
         {picked && (
           <div className="bg-playbar">
+            <p className="bg-play-how">{(VARIANTS.find((x) => x[0] === picked) || SCHOOL.find((x) => x[0] === picked))[2]}</p>
             <button type="button" className="bg-play" onClick={play}>
               <svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true">
                 <path d="M6 3l11 7-11 7z" fill="currentColor" />
