@@ -1,9 +1,12 @@
-import { islandBlocks } from './Island.jsx';
+import { levelStars, useStars } from './levels.js';
 
-// Pip's projects: every Daily Math sheet adds a piece (no games needed). A treehouse, then a rocket, then a
+// Pip's projects, one set for each level game: the stars won in that
+// game's levels build its own treehouse, then rocket, then castle, a piece
+// every STARS_PER_PIECE stars. A treehouse, then a rocket, then a
 // castle; each drawing grows as pieces are added. Pieces not built yet
 // show as a faint outline, so a child can see what's coming.
 export const PIECES = 10;
+export const STARS_PER_PIECE = 2;
 
 const TREEHOUSE = [
   // trunk
@@ -135,13 +138,15 @@ export const PROJECTS = [
 ];
 
 // Where a player is: the project being built, pieces built, stars to the next.
-// How far along: one piece for every Daily Math sheet (sheets: all done).
-export function projectState(sheets) {
-  const done = sheets >= PROJECTS.length * PIECES;
-  const index = Math.min(PROJECTS.length - 1, Math.floor(sheets / PIECES));
-  const built = done ? PIECES : sheets - index * PIECES;
-  return { project: PROJECTS[index], index, built, done };
+// How far along, from the stars won in one game's levels.
+export function projectState(stars) {
+  const pieces = Math.floor(stars / STARS_PER_PIECE);
+  const done = pieces >= PROJECTS.length * PIECES;
+  const index = Math.min(PROJECTS.length - 1, Math.floor(pieces / PIECES));
+  const built = done ? PIECES : pieces - index * PIECES;
+  return { project: PROJECTS[index], index, built, done, stars, toNext: done ? 0 : STARS_PER_PIECE - (stars % STARS_PER_PIECE) };
 }
+const gameStars = (playerId, game) => Object.values(levelStars(playerId, game)).reduce((n, x) => n + (Number(x) || 0), 0);
 
 export function ProjectDrawing({ project, built, size = 120 }) {
   return (
@@ -156,15 +161,21 @@ export function ProjectDrawing({ project, built, size = 120 }) {
   );
 }
 
-// The little picture on the Daily Math card: each sheet adds a piece.
-export function ProjectBadge({ playerId, grade }) {
-  const s = projectState(islandBlocks(playerId, grade).sheets);
+// On a game's level map: what this game's stars are building.
+export function ProjectStrip({ playerId, game }) {
+  useStars();
+  const s = projectState(gameStars(playerId, game));
   return (
-    <span className="dm-home-tree" aria-label={`${s.project.name}: ${s.built} of ${PIECES} pieces`}>
-      <ProjectDrawing project={s.project} built={s.done ? PIECES : s.built} size={70} />
-      <small>
-        {s.built}/{PIECES}
-      </small>
-    </span>
+    <div className="proj-strip">
+      <ProjectDrawing project={s.project} built={s.built} size={64} />
+      <div className="proj-text">
+        <b>{s.done ? 'You built them all!' : `Win stars to build ${s.project.name}`}</b>
+        <small>
+          {s.done
+            ? 'Treehouse, rocket and castle: all done in this game.'
+            : `${s.built} of ${PIECES} pieces · ${s.toNext} more ★ for the next piece`}
+        </small>
+      </div>
+    </div>
   );
 }
