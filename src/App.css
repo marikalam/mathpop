@@ -19736,10 +19736,13 @@ button:not(:disabled):active,
   text-shadow: 0 2px 0 rgba(255, 255, 255, 0.85), 0 0 12px rgba(255, 255, 255, 0.9);
 }
 .home-hero-place .home-hero-line {
-  background: rgba(255, 255, 255, 0.78);
-  border-radius: 10px;
-  padding: 2px 8px;
+  position: relative;
+  z-index: 2;
+  background: #fff;
+  border-radius: 999px;
+  padding: 3px 12px;
   width: fit-content;
+  box-shadow: 0 2px 6px rgba(23, 58, 102, 0.18);
 }
 .home-hero-dark .home-hello {
   color: #fff;

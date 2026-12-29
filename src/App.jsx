@@ -2153,19 +2153,11 @@ export default function App() {
                 </button>
               )}
               <h2 className="home-hello">Hi {currentProfile.name}!</h2>
-              {/* A small History button for grown-ups: what this player has
-                  done, how long they played, and their progress. */}
-              <button type="button" className="home-history" onClick={() => statHomeTap('history') || setView('history')} aria-label={`${currentProfile.name}'s history`}>
-                <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-                  <path d="M3 12a9 9 0 1 0 3-6.7M3 4v4h4M12 7v5l3 2" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                History
-              </button>
               {/* Grade and streak in one quiet line (the grade is set by a
                   grown-up in Players & grades). The free trial, small. */}
               <p className="home-hero-line">
-                {`Level ${levelOf(dailyFor(currentProfile.id, profileGrade).step).n}: ${levelOf(dailyFor(currentProfile.id, profileGrade).step).name} (${gradeLike(dailyFor(currentProfile.id, profileGrade).step)})`}
-                {streakDays(currentProfile.id) >= 2 && ` · ${streakDays(currentProfile.id)} days in a row`}
+                {`Level ${levelOf(dailyFor(currentProfile.id, profileGrade).step).n} (${gradeLike(dailyFor(currentProfile.id, profileGrade).step).replace(/^like /, '')})`}
+                {streakDays(currentProfile.id) >= 2 && ` · 🔥 ${streakDays(currentProfile.id)} days`}
                 {Number.isFinite(dailyLeft(currentProfile.id)) && dailyLeft(currentProfile.id) > 0 && ` · ${minutesText(dailyLeft(currentProfile.id))} left today`}
               </p>
               {(plusStatus.why === 'trial' || !plusStatus.plus) && (
@@ -2730,7 +2722,7 @@ export default function App() {
 
         {view === 'history' && (
           <>
-            <AppHeader level={level} players={headerPlayers} showBack onBack={goHome} />
+            <AppHeader level={level} players={headerPlayers} showBack onBack={() => setView('players')} />
             <h2 className="screen-title">History</h2>
             <PlayerStats key={currentProfile.id} players={profiles} current={currentProfile.id} topicName={statTopicName} />
           </>
@@ -2859,7 +2851,18 @@ export default function App() {
             )}
             {activeSettingsTab === 'family' && (
               <>
-            {/* For grown-ups: how each player is doing, their week, and rating MathPop. */}
+            {/* For grown-ups: what each player has done (History), how each
+                is doing, their week, and rating MathPop. */}
+            <button className="rate-row ps-open" onClick={() => statHomeTap('history') || setView('history')}>
+              <span className="rate-row-stars" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22">
+                  <path d="M3 12a9 9 0 1 0 3-6.7M3 4v4h4M12 7v5l3 2" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+              <span>
+                <strong>History</strong>What {currentProfile.name} has done: each day, how long they played and their progress.
+              </span>
+            </button>
             <button className="rate-row ps-open" onClick={() => setView('playerStats')}>
               <span className="rate-row-stars" aria-hidden="true">
                 <Icon name="growth" />

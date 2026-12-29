@@ -435,7 +435,10 @@ function PracticeSheet({ playerId, grade, answerMode, onAnswerMode, onExit, onDo
     const mulOf = qs.filter((x) => x.mul).length;
     const mulRight = mulOf - missedRef.current.filter((x) => x.mul).length;
     const history = firstTry.current.filter(Boolean);
-    const r = finishSheet(playerId, grade, { right, of: qs.length, secs: took, mulRight, mulOf, qs: history.length ? history : null });
+    // Right on the first try (what moves the step up); a sheet picked up
+    // from an older version without the first tries counts as before.
+    const first = history.length === qs.length ? history.filter((x) => x[3] === 1).length : right;
+    const r = finishSheet(playerId, grade, { right, first, of: qs.length, secs: took, mulRight, mulOf, qs: history.length ? history : null });
     saveSheetProgress(playerId, grade, null);
     setResult({ ...r, right, of: qs.length, secs: took, from: step, helps: helped.current.size });
     setPhase('result');
