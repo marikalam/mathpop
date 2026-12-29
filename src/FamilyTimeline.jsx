@@ -31,7 +31,12 @@ function pretty(what = '') {
 }
 function line(i) {
   if (i.kind === 'practice') return `Piano practice timer · ${i.minutes || 0} min`;
-  if (i.kind === 'sheet') return `Worksheet · ${i.correct ?? 0} of ${i.total ?? 0} right${i.secs ? ` · ${Math.round(i.secs)} sec` : ''}`;
+  if (i.kind === 'sheet') {
+    const secs = i.secs ? ` · ${Math.round(i.secs)} sec` : '';
+    // First try, and with second tries when that's more.
+    if (i.first != null && i.first < (i.correct ?? 0)) return `Worksheet · ${i.first} of ${i.total ?? 0} right first try · ${i.correct} with second tries${secs}`;
+    return `Worksheet · ${i.first ?? i.correct ?? 0} of ${i.total ?? 0} right${i.first != null ? ' first try' : ''}${secs}`;
+  }
   if (i.kind === 'screen') return `Opened ${pretty(i.what)}`;
   const score = i.total ? ` · ${i.correct ?? 0} of ${i.total} right` : '';
   return `${pretty(i.what)}${score}`;

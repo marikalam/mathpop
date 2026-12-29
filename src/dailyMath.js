@@ -345,12 +345,13 @@ export const goalSeconds = (step) => (isTraceStep(step) ? STEPS[step][2] * TRACE
 // newLevel when a step up starts a new level): 'up' (mastered: next step), 'great' (one more great sheet to move up),
 // 'slow' (right, but over the goal time), 'again' (practice this step
 // again) or 'down' (back one step).
-export function finishSheet(id, grade, { right, of, secs, mulRight = 0, mulOf = 0, qs = null }) {
+export function finishSheet(id, grade, { right, first = right, of, secs, mulRight = 0, mulOf = 0, qs = null }) {
   const all = readAll();
   const d = dailyFor(id, grade);
   const goal = goalSeconds(d.step);
-  // Great: 90% right the first time (18 of 20), inside the goal time.
-  const accurate = right >= Math.ceil(of * 0.9);
+  // Great: 90% right on the first try (18 of 20), inside the goal time.
+  // (A second try that's right still counts as right, but not for this.)
+  const accurate = first >= Math.ceil(of * 0.9);
   const fast = secs <= goal;
   let { step, passes, rough } = d;
   let result;
@@ -397,6 +398,7 @@ export function finishSheet(id, grade, { right, of, secs, mulRight = 0, mulOf = 
     day: today(),
     step: d.step,
     right,
+    first,
     of,
     secs: Math.round(secs * 10) / 10,
     goal,

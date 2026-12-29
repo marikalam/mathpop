@@ -20,7 +20,10 @@ function lastDays(n) {
   }
   return out;
 }
-const great = (s) => s.right >= Math.ceil(s.of * 0.9) && s.secs <= s.goal;
+// Right on the first try (older sheets: from their saved questions, or
+// as recorded).
+const firstOf = (s) => s.first ?? (Array.isArray(s.qs) && s.qs.length === s.of ? s.qs.filter((x) => x[3] === 1).length : s.right);
+const great = (s) => firstOf(s) >= Math.ceil(s.of * 0.9) && s.secs <= s.goal;
 
 // One sheet's questions: what was asked, the first answer, right or wrong.
 function SheetHistory({ qs }) {
@@ -47,10 +50,10 @@ function PlayerCard({ player, topicName }) {
   const byDay = days.map((dt) => {
     const k = dayKey(dt);
     const sheets = log.filter((s) => s.day === k);
-    return { dt, k, sheets, pct: sheets.length ? Math.round((sheets.reduce((a, s) => a + s.right / s.of, 0) / sheets.length) * 100) : null };
+    return { dt, k, sheets, pct: sheets.length ? Math.round((sheets.reduce((a, s) => a + firstOf(s) / s.of, 0) / sheets.length) * 100) : null };
   });
   const week = byDay.slice(-7).flatMap((x) => x.sheets);
-  const weekPct = week.length ? Math.round((week.reduce((a, s) => a + s.right / s.of, 0) / week.length) * 100) : null;
+  const weekPct = week.length ? Math.round((week.reduce((a, s) => a + firstOf(s) / s.of, 0) / week.length) * 100) : null;
   const daysAllDone = byDay.slice(-7).filter((x) => x.sheets.length >= SHEETS_A_DAY).length;
   // Steps moved up: the highest step reached in the log, past the first one.
   const firstStep = log.length ? log[0].step : d.step;
@@ -181,7 +184,7 @@ function PlayerCard({ player, topicName }) {
                     </td>
                     <td>{stepName(s.step)}</td>
                     <td>
-                      {s.right}/{s.of}
+                      {firstOf(s)}/{s.of}
                     </td>
                     <td className={s.secs > s.goal ? 'ps-slow' : ''}>
                       {clock(s.secs)} <small>/ {clock(s.goal)}</small>
