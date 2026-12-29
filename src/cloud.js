@@ -716,6 +716,12 @@ export function loadFamilyMinutes(email, app) {
   return ownerRpc('owner_family_minutes', { target_email: email, for_app: app });
 }
 
+// For the owner: one family's time in each game or screen, each stretch
+// (to group the timeline into sessions).
+export function loadFamilyTimeLog(email, app) {
+  return ownerRpc('owner_family_time_log', { target_email: email, for_app: app });
+}
+
 // For the owner: one family's timeline in one app, newest first.
 export function loadFamilyTimeline(email, app) {
   return ownerRpc('owner_family_timeline', { target_email: email, for_app: app });
