@@ -7,7 +7,8 @@ export default function ViewAsBanner() {
   return (
     <div className="view-as-banner" role="status">
       <span>
-        Viewing as <b>{viewAs.name}</b> · nothing is saved
+        Viewing as <b>{viewAs.name}</b>
+        {import.meta.env.VITE_STORE_LABEL ? ` · ${import.meta.env.VITE_STORE_LABEL}` : ''} · nothing is saved
       </span>
       <button type="button" onClick={stopViewAs}>
         Exit

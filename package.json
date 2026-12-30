@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist -r https://github.com/marikalam/apps.git -b gh-pages -e mathpop --add",
+    "deploy:store": "vite build --base=/apps/mathpop/store/ && gh-pages -d dist -r https://github.com/marikalam/apps.git -b gh-pages -e mathpop/store --add -m \"MathPop App Store copy\"",
     "deploy:redirect": "gh-pages -d redirect -m \"Redirect to apps/mathpop\"",
     "build:ios": "vite build --mode ios && node scripts/copy-ios-assets.mjs && cap sync ios",
     "open:ios": "cap open ios"

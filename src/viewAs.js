@@ -8,6 +8,21 @@
 const KEY = 'mathpop-view-as-v1';
 const TABLE = 'mathpop_profiles';
 
+// Opened from the owner's "App Store version" button: the family comes in
+// the address (?viewas=...). Keep it for this tab and tidy the address.
+try {
+  const q = new URLSearchParams(window.location.search).get('viewas');
+  if (q) {
+    const json = decodeURIComponent(escape(atob(q.replace(/-/g, '+').replace(/_/g, '/'))));
+    if (JSON.parse(json)?.id) sessionStorage.setItem(KEY, json);
+    const u = new URL(window.location.href);
+    u.searchParams.delete('viewas');
+    window.history.replaceState(null, '', u.pathname + u.search + u.hash);
+  }
+} catch {
+  /* a bad link: open normally */
+}
+
 let who = null;
 try {
   who = JSON.parse(sessionStorage.getItem(KEY));
@@ -55,6 +70,17 @@ export function startViewAs(family, plan = null) {
     return;
   }
   window.location.reload();
+}
+
+// The copy of the App Store version on the website (npm run deploy:store
+// puts it there each time a version goes to Apple): view a family the way
+// they see the app today. It opens in the browser (Safari on the iPhone);
+// sign in there once.
+export const STORE_COPY_URL = 'https://marikalam.github.io/apps/mathpop/store/';
+export function viewAsStoreUrl(family, plan = null) {
+  const json = JSON.stringify({ id: family.id, name: family.name || family.email, email: family.email, plan: plan ? { status: plan.status, ends: plan.ends || null } : null, store: true });
+  const b64 = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return `${STORE_COPY_URL}?viewas=${b64}`;
 }
 
 export function stopViewAs() {

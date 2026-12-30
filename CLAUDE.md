@@ -38,5 +38,11 @@ open, purchase status) stay on the device.
 
 - Every change goes to TestFlight first (a push to main builds it).
 - Submit to the App Store only when the owner says so.
+- **When a version goes to Apple, update the App Store copy** on the website
+  (the owner's "View as this family · App Store version" opens it): check
+  out the commit that build was made from and run
+  `VITE_STORE_LABEL="App Store <version>" npm run deploy:store`. If that
+  commit is older than this note, copy `src/viewAs.js` and
+  `src/ViewAsBanner.jsx` from main first.
 - Never put private things (emails, keys, tokens) in this repository, which
   is public.
