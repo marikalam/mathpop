@@ -2160,18 +2160,18 @@ export default function App() {
               <h2 className="home-hello">Hi {currentProfile.name}!</h2>
               {/* Grade and streak in one quiet line (the grade is set by a
                   grown-up in Players & grades). The free trial, small. */}
-              <p className="home-hero-line">
-                {`Level ${levelOf(dailyFor(currentProfile.id, profileGrade).step).n} (${gradeLike(dailyFor(currentProfile.id, profileGrade).step).replace(/^like /, '')})`}
-                {streakDays(currentProfile.id) >= 2 && ` · 🔥 ${streakDays(currentProfile.id)} days`}
-                {Number.isFinite(dailyLeft(currentProfile.id)) && dailyLeft(currentProfile.id) > 0 && ` · ${minutesText(dailyLeft(currentProfile.id))} left today`}
-              </p>
-              {(plusStatus.why === 'trial' || !plusStatus.plus) && (
-                <button className="home-hero-plus" onClick={() => openPlus('home')}>
-                  {plusStatus.why === 'trial'
-                    ? `Free trial: ${trialDaysLeft(plusStatus)} ${trialDaysLeft(plusStatus) === 1 ? 'day' : 'days'} left`
-                    : 'Try Plus free for 7 days'}
-                </button>
-              )}
+              <div className="home-chips">
+                <span className="home-chip">{`Level ${levelOf(dailyFor(currentProfile.id, profileGrade).step).n} · ${gradeLike(dailyFor(currentProfile.id, profileGrade).step).replace(/^like /, '')}`}</span>
+                {streakDays(currentProfile.id) >= 2 && <span className="home-chip">{`🔥 ${streakDays(currentProfile.id)} days`}</span>}
+                {Number.isFinite(dailyLeft(currentProfile.id)) && dailyLeft(currentProfile.id) > 0 && <span className="home-chip">{`${minutesText(dailyLeft(currentProfile.id))} left today`}</span>}
+                {(plusStatus.why === 'trial' || !plusStatus.plus) && (
+                  <button type="button" className="home-chip home-chip-plus" onClick={() => openPlus('home')}>
+                    {plusStatus.why === 'trial'
+                      ? `Free trial · ${trialDaysLeft(plusStatus)} ${trialDaysLeft(plusStatus) === 1 ? 'day' : 'days'} left`
+                      : 'Try Plus free · 7 days'}
+                  </button>
+                )}
+              </div>
               </div>
               {/* Layout B: Pip on Pip's Island floating on the sea, with
                   Dress and Build in the bottom corners. Tap Pip to dress
@@ -2179,19 +2179,10 @@ export default function App() {
               {cloudUser && <StickerBubbles key={`sb-${currentProfile.id}`} playerId={currentProfile.id} />}
               {/* The sky and sea behind the island: a soft wavy horizon and a
                   couple of drifting clouds (not over a place from the closet). */}
-              {!closetFor(currentProfile.id).wear.place && (
-                <svg className="home-sea" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true">
-                  <path d="M0 64q50-14 100 0t100 0t100 0t100 0V200H0z" fill="#a9e1fb" />
-                  <path d="M0 74q50-12 100 0t100 0t100 0t100 0" fill="none" stroke="#fff" strokeWidth="3" opacity=".5" className="home-sea-wave" />
-                  <path d="M0 120q50-10 100 0t100 0t100 0t100 0" fill="none" stroke="#fff" strokeWidth="2" opacity=".3" className="home-sea-wave home-sea-wave2" />
-                </svg>
-              )}
-              {!closetFor(currentProfile.id).wear.place && (
-                <span className="home-clouds" aria-hidden="true">
-                  <i />
-                  <i />
-                </span>
-              )}
+              {/* Golden hour: a warm sky with the sun low behind the island,
+                  and light on the sea. */}
+              <span className="home-sun" aria-hidden="true" />
+              <span className="home-shine" aria-hidden="true" />
               <HomeIsland
                 playerId={currentProfile.id}
                 wear={closetFor(currentProfile.id).wear}
@@ -2206,6 +2197,7 @@ export default function App() {
                   openIsland();
                 }}
               />
+              <div className="home-bar">
               <button
                 type="button"
                 className="home-corner home-corner-dress"
@@ -2228,6 +2220,7 @@ export default function App() {
               >
                 <span aria-hidden="true">🏝️</span> Build
               </button>
+              </div>
             </section>
 
             {/* Daily Math (DailyMath.jsx): 3 short sheets a day on a mastery ladder. */}

@@ -60,14 +60,15 @@ const SHOP_ITEMS = [
   ['golden', 'magic', 'Golden Pip', 120, 'きんいろ ピップ'],
   ['rainbowpip', 'magic', 'Rainbow Pip', 150, 'にじいろ ピップ'],
 ].map(([id, kind, name, price, ja]) => ({ id, kind, name, price, ja }));
-export const CLOSET_ITEMS = [...FREE_ITEMS, ...SHOP_ITEMS];
+// Places are gone from the closet: Pip's home is the island now (a place
+// covered it). Stars never spent on one come back by themselves.
+export const CLOSET_ITEMS = [...FREE_ITEMS, ...SHOP_ITEMS].filter((i) => i.kind !== 'place');
 
 // [kind, English tab, Japanese tab]
 export const CLOSET_KINDS = [
   ['hat', 'Hats', 'ぼうし'],
   ['glasses', 'Glasses', 'メガネ'],
   ['cape', 'Capes', 'マント'],
-  ['place', 'Places', 'ばしょ'],
   ['friend', 'Friends', 'ともだち'],
   ['magic', 'Magic', 'まほう'],
 ];
@@ -130,9 +131,15 @@ function fromOldCloset(playerId) {
 
 const FREE = FREE_ITEMS.filter((i) => i.need === 0).map((i) => i.id);
 
+const noPlace = (wear = {}) => {
+  if (!wear.place) return wear;
+  const { place, ...rest } = wear;
+  return rest;
+};
+
 export function closetFor(playerId) {
   const saved = readAll()[playerId];
-  if (saved) return { unlocked: [], ...saved };
+  if (saved) return { unlocked: [], ...saved, wear: noPlace(saved.wear) };
   const old = fromOldCloset(playerId);
   if (old) {
     writeOne(playerId, old);
