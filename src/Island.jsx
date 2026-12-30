@@ -242,10 +242,10 @@ export function IslandMap({ tiles = {}, wear, onTile, onPip, bare = false, pipSi
           if (i === PIP_AT)
             return (
           <g key={i} className="isl-col isl-pip3" onClick={onPip} role={onPip ? 'button' : undefined} aria-label="Pip">
-            <ellipse cx={pip.x} cy={pip.y + 1} rx={pipSize * 0.32} ry={pipSize * 0.09} fill="rgba(0,0,0,0.2)" />
+            <ellipse cx={pip.x} cy={pip.y + 2} rx={pipSize * 0.3} ry={pipSize * 0.07} fill="rgba(0,0,0,0.16)" />
             {/* Pip's own drawing, placed straight in the picture (iPhones
                 draw a foreignObject too big and in the wrong place). */}
-            <g transform={`translate(${pip.x - pipSize / 2} ${pip.y - pipTall})`}>
+            <g transform={`translate(${pip.x - pipSize / 2} ${pip.y - pipTall + (pipSize * 16) / 120})`}>
               <Pip size={pipSize} mood="wave" wear={{ ...(wear || {}), place: undefined }} />
             </g>
           </g>
@@ -297,7 +297,6 @@ export function HomeIsland({ playerId, wear, onOpen, onPip }) {
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onOpen?.()}
     >
       <IslandMap tiles={tiles} wear={wear} bare pipSize={100} />
-      <span className="home-island-tag">🏝️ Build</span>
     </div>
   );
 }

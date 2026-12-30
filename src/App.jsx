@@ -2122,7 +2122,7 @@ export default function App() {
             {/* Tapping the greeting makes Pip bounce and plays the logo's
                 animation (but not when it's a button that's tapped). */}
             <section
-              className={`home-hero${heroPlaying ? ' home-hero-play' : ''}${closetFor(currentProfile.id).wear.place ? ` home-hero-place${DARK_PLACES.includes(closetFor(currentProfile.id).wear.place) ? ' home-hero-dark' : ''}` : ''}`}
+              className={`home-hero home-hero-b${heroPlaying ? ' home-hero-play' : ''}${closetFor(currentProfile.id).wear.place ? ` home-hero-place${DARK_PLACES.includes(closetFor(currentProfile.id).wear.place) ? ' home-hero-dark' : ''}` : ''}`}
               key={`hero-${heroPlaying}`}
               onClick={(e) => {
                 if (!e.target.closest('button, a')) setHeroPlaying((n) => n + 1);
@@ -2139,22 +2139,6 @@ export default function App() {
                 <i />
                 <i />
               </span>
-              {/* Pip on Pip's Island: tap Pip to dress them, the island to build. */}
-              {cloudUser && <StickerBubbles key={`sb-${currentProfile.id}`} playerId={currentProfile.id} />}
-              <HomeIsland
-                playerId={currentProfile.id}
-                wear={closetFor(currentProfile.id).wear}
-                onPip={() => {
-                  playStickerPick();
-                  statHomeTap('closet');
-                  setView('closet');
-                }}
-                onOpen={() => {
-                  playStickerPick();
-                  statHomeTap('island');
-                  setView('island');
-                }}
-              />
               <div className="home-hero-main">
               {viewingFree && (
                 <button type="button" className="preview-free-pill" onClick={() => changePreviewFree(false)}>
@@ -2177,6 +2161,46 @@ export default function App() {
                 </button>
               )}
               </div>
+              {/* Layout B: Pip on Pip's Island floating on the sea, with
+                  Dress and Build in the bottom corners. Tap Pip to dress
+                  them, the island to build. */}
+              {cloudUser && <StickerBubbles key={`sb-${currentProfile.id}`} playerId={currentProfile.id} />}
+              <HomeIsland
+                playerId={currentProfile.id}
+                wear={closetFor(currentProfile.id).wear}
+                onPip={() => {
+                  playStickerPick();
+                  statHomeTap('closet');
+                  setView('closet');
+                }}
+                onOpen={() => {
+                  playStickerPick();
+                  statHomeTap('island');
+                  setView('island');
+                }}
+              />
+              <button
+                type="button"
+                className="home-corner home-corner-dress"
+                onClick={() => {
+                  playStickerPick();
+                  statHomeTap('closet');
+                  setView('closet');
+                }}
+              >
+                <span aria-hidden="true">👗</span> Dress
+              </button>
+              <button
+                type="button"
+                className="home-corner home-corner-build"
+                onClick={() => {
+                  playStickerPick();
+                  statHomeTap('island');
+                  setView('island');
+                }}
+              >
+                <span aria-hidden="true">🏝️</span> Build
+              </button>
             </section>
 
             {/* Daily Math (DailyMath.jsx): 3 short sheets a day on a mastery ladder. */}
