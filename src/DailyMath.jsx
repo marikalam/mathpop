@@ -8,6 +8,7 @@ import { nearMisses } from './ops.js';
 import { playCorrectChime, playIncorrectBuzz, playStickerPick, playStickerStick, speak } from './sound.js';
 import { LEVELS, MUL_COUNT, SHEETS_A_DAY, STEPS, clock, dailyFor, gradeLike, exploreOn, setExploreOn, finishSheet, goalSeconds, levelOf, makeSheet, helpOn, mulMixing, saveSheetProgress, savedSheet, mulStepOf, setMulOn, setStep, stepName } from './dailyMath.js';
 import { helpFor } from './SheetHelp.jsx';
+import { hintSteps } from './ThinkCard.jsx';
 import TracePad from './TracePad.jsx';
 import TapLearn from './TapLearn.jsx';
 import { loadDigitModel } from './digitModel.js';
@@ -358,7 +359,7 @@ function PracticeSheet({ playerId, grade, answerMode, onAnswerMode, onExit, onDo
     const t = setTimeout(() => {
       if (helpOpenRef.current) return;
       setStuck(true);
-      speak('Stuck? Tap the question mark for help!');
+      speak('Stuck? Tap Help!');
     }, STUCK_SECS * 1000);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -450,7 +451,7 @@ function PracticeSheet({ playerId, grade, answerMode, onAnswerMode, onExit, onDo
         setPhase('fix');
         setFixAt(0);
         const usedHelp = m.some((x) => helped.current.has(qs.indexOf(x)));
-        speak(`${lead()}${usedHelp ? `Now try the ${m.length === 1 ? 'one' : m.length} you missed or did with help. Tap the question mark if you need to see how.` : `Now let's fix the ${m.length === 1 ? 'one' : m.length} you missed.`}`);
+        speak(`${lead()}${usedHelp ? `Now try the ${m.length === 1 ? 'one' : m.length} you missed or did with help. Tap Help if you need to see how.` : `Now let's fix the ${m.length === 1 ? 'one' : m.length} you missed.`}`);
       } else end(took);
     }
   }
@@ -509,7 +510,7 @@ function PracticeSheet({ playerId, grade, answerMode, onAnswerMode, onExit, onDo
         speak(`${n}. Not quite. Let's look at the steps together.`);
         pausedAt.current = Date.now();
         setHelpOpen(true);
-      } else speak(`${n}. Not quite.${help && !helpOpen ? ' Tap the question mark to see how to do it.' : ' Try again!'}`);
+      } else speak(`${n}. Not quite.${help && !helpOpen ? ' Tap Help to see how to do it.' : ' Try again!'}`);
       return;
     }
     if (tries === 0) {
@@ -649,7 +650,7 @@ function PracticeSheet({ playerId, grade, answerMode, onAnswerMode, onExit, onDo
         )}
         {helpShown && helpTip && !helpOpen && (
           <div className="dm-help-tip" role="note">
-            <b>Stuck?</b> Tap <span className="dm-help-tip-q">?</span> to see how.
+            <b>Stuck?</b> Tap <span className="dm-help-tip-q">💡 Help</span> to see how.
             <button type="button" onClick={seeHelpTip}>
               Got it
             </button>
@@ -674,7 +675,13 @@ function PracticeSheet({ playerId, grade, answerMode, onAnswerMode, onExit, onDo
               setHelpOpen(!helpOpen);
             }}
           >
-            {helpOpen ? '×' : '?'}
+            {helpOpen ? (
+              'Hide help'
+            ) : (
+              <>
+                <span aria-hidden="true">💡</span> Help
+              </>
+            )}
           </button>
         )}
         </div>
@@ -711,6 +718,10 @@ function PracticeSheet({ playerId, grade, answerMode, onAnswerMode, onExit, onDo
               requestAnimationFrame(() => top.scrollIntoView({ block: 'start', behavior: 'smooth' }));
             }}
           >
+            {!stack && hintSteps(q.text).length > 0 ? (
+              <SheetHints key={`${phase}-${i}`} text={q.text} />
+            ) : (
+              <>
             {help.pic}
             <button type="button" className="dm-help-say" onClick={() => speak(help.say)}>
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -718,10 +729,12 @@ function PracticeSheet({ playerId, grade, answerMode, onAnswerMode, onExit, onDo
               </svg>
               {help.say}
             </button>
+              </>
+            )}
           </div>
         )}
         {tries > 0 && !show && phase === 'go' && <p className="dm-note">Not quite. Try again!</p>}
-        {tries > 0 && !show && phase === 'fix' && <p className="dm-note">{help && !helpOpen ? 'Not quite. Tap ? to see how to do it.' : 'Not quite. Try again!'}</p>}
+        {tries > 0 && !show && phase === 'fix' && <p className="dm-note">{help && !helpOpen ? 'Not quite. Tap Help to see how to do it.' : 'Not quite. Try again!'}</p>}
         {pickMode ? (
           <div className="mi-choices">
             {choices.map((n) => (
@@ -1290,6 +1303,63 @@ function ColumnHelp({ steps, shown, onNext, hide = false }) {
         </button>
       ) : (
         <p className="dm-colhelp-done">Now type the answer, ones first!</p>
+      )}
+    </div>
+  );
+}
+
+// The sheet's Help for a question in a line (not stacked): the same hints
+// as the games' think card, one at a time (counters, a number bond, then
+// the numbers), never the answer.
+function SheetHints({ text }) {
+  const steps = hintSteps(text);
+  const [shown, setShown] = useState(1);
+  useEffect(() => {
+    if (steps[0]) speak(steps[0].line);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const cur = steps[shown - 1];
+  return (
+    <div className="dm-hints">
+      <div className="tk-hint">
+        <span className="tk-tag">
+          Hint {shown} of {steps.length} · {cur.tag}
+        </span>
+        {cur.pic && <div className="tk-pic">{cur.pic}</div>}
+        <button type="button" className="tk-line dm-hints-say" onClick={() => speak(cur.line)}>
+          {cur.line}
+        </button>
+      </div>
+      {steps.length > 1 && (
+        <div className="dm-hints-row">
+          <div className="tk-chips">
+            {steps.map((x, k) => (
+              <button
+                key={x.tag}
+                type="button"
+                className={k < shown ? 'tk-on' : ''}
+                onClick={() => {
+                  setShown(k + 1);
+                  speak(x.line);
+                }}
+              >
+                {k + 1} {x.tag}
+              </button>
+            ))}
+          </div>
+          {shown < steps.length && (
+            <button
+              type="button"
+              className="tk-next"
+              onClick={() => {
+                setShown(shown + 1);
+                speak(steps[shown].line);
+              }}
+            >
+              Next hint
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

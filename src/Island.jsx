@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import Pip from './Pip.jsx';
 import { PipPals } from './Friends.jsx';
+import { lockFor } from './gameLock.js';
 import { dailyFor } from './dailyMath.js';
 import { totalStars, useStars } from './levels.js';
 import { gameFact, nearMisses } from './ops.js';
@@ -402,6 +403,7 @@ export function HomeIsland({ playerId, wear, onOpen, onPip }) {
 
 export default function Island({ playerId, grade = '2' }) {
   useStars();
+  const sheetsFirst = lockFor(playerId) === 'sheets';
   const [, redraw] = useState(0);
   const [pick, setPick] = useState('wood');
   const b = islandBlocks(playerId, grade);
@@ -476,6 +478,9 @@ export default function Island({ playerId, grade = '2' }) {
         </span>
         <IslandMap tiles={tiles} onTile={place} onPip={() => speak(Object.keys(tiles).length ? 'I love my island!' : "Let's build something!")} />
       </div>
+      {/* Sheets first: the sheets already earn the play time, so no
+          extra questions here. */}
+      {!sheetsFirst && (
       <div className="isl-quiz">
         <span className="isl-quiz-head">
           <b>Answer for +{PER_ANSWER} blocks</b>
@@ -490,6 +495,7 @@ export default function Island({ playerId, grade = '2' }) {
           ))}
         </span>
       </div>
+      )}
       <div className="isl-palette" role="radiogroup" aria-label="What to place">
         {ITEMS.map((x) => (
           <button key={x.id} type="button" role="radio" aria-checked={pick === x.id} className={`isl-pick${pick === x.id ? ' isl-pick-on' : ''}`} onClick={() => setPick(x.id)}>
@@ -515,9 +521,11 @@ export default function Island({ playerId, grade = '2' }) {
       <div className="isl-earn">
         <b>Earn more blocks</b>
         <span className="isl-earn-chips">
-          <span>
-            ✅ Right answer <b>+{PER_ANSWER}</b>
-          </span>
+          {!sheetsFirst && (
+            <span>
+              ✅ Right answer <b>+{PER_ANSWER}</b>
+            </span>
+          )}
           <span>
             ⭐ Game star <b>+{PER_STAR}</b>
           </span>
