@@ -12,7 +12,7 @@ import {
   removeFriend,
   sendFriendInvite,
 } from './cloud.js';
-import { playCorrectChime, playStickerPick, speak } from './sound.js';
+import { playBubblePop, playCorrectChime, playStickerPick, speak } from './sound.js';
 
 // Friends: a grown-up invites another family by email (Settings > Family),
 // the other grown-up accepts, and the kids they each chose can visit each
@@ -191,23 +191,61 @@ function Visit({ me, pal, onLeft, onClose }) {
 
 // ---- Home: "Leo left you a sticker!" ----------------------------------
 
-export function StickerNote({ playerId, onOpen }) {
+// Stickers from friends and family float on the home page in bubbles,
+// over Pip's island. Tap one to pop it: it bursts and the sticker shows
+// who sent it, then drops into the sticker chest. When the last one is
+// popped they're all marked seen.
+export function StickerBubbles({ playerId }) {
   const [fresh, setFresh] = useState([]);
+  const [popped, setPopped] = useState({});
   useEffect(() => {
     let live = true;
-    loadMyStickers(playerId).then((r) => live && setFresh((r || []).filter((s) => !s.seen)));
+    setPopped({});
+    loadMyStickers(playerId).then((r) => live && setFresh((r || []).filter((x) => !x.seen)));
     return () => {
       live = false;
     };
   }, [playerId]);
-  if (!fresh.length) return null;
-  const s = fresh[0];
+  const shown = fresh.slice(0, 3);
+  if (!shown.length) return null;
+  function pop(x) {
+    if (popped[x.id]) return;
+    playBubblePop();
+    const next = { ...popped, [x.id]: Date.now() };
+    setPopped(next);
+    speak(`${x.from} sent you a sticker!`);
+    // Gone after the burst; all popped: mark them seen.
+    setTimeout(() => setFresh((f) => f.filter((y) => y.id !== x.id)), 1600);
+    if (fresh.every((y) => next[y.id])) loadMyStickers(playerId, true);
+  }
   return (
-    <button type="button" className="pals-note" onClick={onOpen}>
-      <span aria-hidden="true">{s.emoji}</span>
-      {fresh.length === 1 ? `${s.from} left you a sticker!` : `${fresh.length} new stickers for you!`}
-      <b>See</b>
-    </button>
+    <div className="sb-float" aria-label="Stickers for you">
+      {shown.map((x, k) => (
+        <button
+          key={x.id}
+          type="button"
+          className={`sb-bubble sb-at${k}${popped[x.id] ? ' sb-popped' : ''}`}
+          aria-label={popped[x.id] ? `${x.emoji} from ${x.from}` : `A sticker from ${x.from}: tap to pop`}
+          onClick={(e) => {
+            e.stopPropagation();
+            pop(x);
+          }}
+        >
+          <span className="sb-emoji">{x.emoji}</span>
+          {popped[x.id] && (
+            <>
+              <span className="sb-burst" aria-hidden="true">
+                {Array.from({ length: 8 }, (_, i) => (
+                  <i key={i} style={{ transform: `rotate(${i * 45}deg) translateY(-28px)` }} />
+                ))}
+              </span>
+              <span className="sb-from">{x.from}</span>
+            </>
+          )}
+        </button>
+      ))}
+      {fresh.length > 3 && <span className="sb-more">+{fresh.length - 3}</span>}
+    </div>
   );
 }
 

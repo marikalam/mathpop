@@ -87,7 +87,7 @@ export const GAMES = [
   { id: 'chess', title: 'Chess', sub: 'Pawns only, then more pieces', how: 'Pick your pieces, then beat Pip! Tap a piece to see where it can go.', seconds: 0, color: ['#eedbb8', '#d9bf91'] },
   { id: 'checkers', title: 'Checkers', sub: 'Jump to take Pip’s pieces', how: 'Move forward on the dark squares, and jump over Pip’s pieces to take them!', seconds: 0, color: ['#c0392b', '#962d22'] },
   { id: 'roboCode', title: 'Robo Code', sub: 'Code the robot to the star', how: 'Line up the arrow blocks, then press Run. The robot follows your code!', seconds: 0, color: ['#0ea5e9', '#0369a1'] },
-  { id: 'island', title: "Pip's Island", sub: 'Answer math, build an island', how: 'Answer math questions to earn blocks, then tap the island to build!', seconds: 0, color: ['#38bdf8', '#0284c7'] },
+  { id: 'island', hidden: true, title: "Pip's Island", sub: 'Answer math, build an island', how: 'Answer math questions to earn blocks, then tap the island to build!', seconds: 0, color: ['#38bdf8', '#0284c7'] },
   { id: 'artStudio', title: 'Art Studio', sub: 'Draw, paint and stamp', how: 'Draw with your finger! Try the mirror for symmetry.', seconds: 0, color: ['#fb7185', '#e11d48'] },
   { id: 'piMemory', title: 'Pi Memory', sub: 'How much pi can you remember?', how: 'Learn what pi is, then remember its digits!', seconds: 0, color: ['#7c3aed', '#5b21b6'] },
   { id: 'cubeCoach', title: 'Cube Coach', sub: 'Learn to solve a color cube', how: 'Learn to solve your cube, one little step at a time!', seconds: 0, color: ['#111827', '#1f2937'] },
@@ -148,7 +148,7 @@ export const GAME_TABS = [
   ['puzzles', 'Puzzles', ['logicLock', 'roboCode', 'takeTen', 'areaBoxes', 'tapMatch', 'shapeFit', 'carPark', 'patternStreak', 'equalDiff', 'goFish'], 'Puzzles! Games to think about.'],
   ['board', 'Board Games', ['chess', 'checkers', 'chineseCheckers', 'go', 'reversi', 'fourInRow', 'domino', 'shipHunt', 'lavaRun'], 'Board games! Play against Pip.'],
   ['life', 'Real Life', ['bakery', 'toyShop', 'clock', 'pizza', 'barModel', 'mathIsland'], 'Real life math! Shops, money, time and stories.'],
-  ['create', 'Learn & Create', ['island', 'roboCode', 'cubeCoach', 'piMemory', 'artStudio'], 'Learn and create! Build, code, cubes, pi and drawing.'],
+  ['create', 'Learn & Create', ['roboCode', 'cubeCoach', 'piMemory', 'artStudio'], 'Learn and create! Build, code, cubes, pi and drawing.'],
 ];
 
 // The games a grade plays.

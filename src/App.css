@@ -20201,3 +20201,51 @@ button.isl-tile:active { background: rgba(255, 255, 255, 0.35); }
 .dm-dir { display: flex; justify-content: center; gap: 6px; margin: 2px auto 8px; }
 .dm-dir button { border: 2px solid #d6dbea; background: #fff; color: #4b5578; border-radius: 999px; padding: 5px 12px; font: 700 14px 'Fredoka', ui-rounded, system-ui, sans-serif; }
 .dm-dir button.dm-dir-on { border-color: #3b6ff5; background: #e8efff; color: #2a54c4; }
+
+/* Pip's Island on the home card, where Pip used to stand alone (Island.jsx
+   HomeIsland): Pip on their island floating in the card. */
+.home-island { position: relative; z-index: 1; flex: none; width: clamp(128px, 38vw, 170px); cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; }
+.home-island .isl-map.isl-bare { padding: 0; background: none; box-shadow: none; clip-path: none; overflow: visible; }
+.home-island svg { filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.18)); }
+.home-island .isl-col { cursor: pointer; }
+.home-island-tag { position: absolute; right: -2px; bottom: 4px; padding: 2px 8px; border-radius: 999px; background: #fff; color: #1d5f9a; font: 700 12px 'Fredoka', ui-rounded, system-ui, sans-serif; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15); }
+.home-hero-play .home-island .pip { animation: pip-hop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+@media (max-height: 700px) { .home-island { width: 118px; } }
+/* The sea twinkles in a slow wave. */
+.isl-wave { animation: isl-wave 2.1s ease-in-out infinite; }
+@keyframes isl-wave { 50% { fill: #8fdcfb; } }
+@media (prefers-reduced-motion: reduce) { .isl-wave { animation: none; } }
+
+/* The round island (Island.jsx IslandMap). */
+.isl-map.isl-round { display: block; padding: 6px 0 0; border-radius: 28px; background: linear-gradient(#bfe9ff, #8fd8f8); box-shadow: inset 0 -6px 0 rgba(43, 143, 214, 0.25); overflow: hidden; clip-path: none; }
+.isl-round svg { display: block; width: 100%; height: auto; overflow: visible; }
+.isl-round .isl-col:active, .isl-round .isl-col:focus-visible { filter: brightness(1.12); }
+.isl-foam { animation: isl-foam 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes isl-foam { 50% { transform: scale(1.03); opacity: 0.3; } }
+.isl-sea { animation: isl-wave 3s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .isl-foam, .isl-sea { animation: none; } }
+.home-island { width: clamp(140px, 42vw, 180px); }
+
+/* Sticker bubbles floating on the home card (Friends.jsx StickerBubbles). */
+.home-hero { position: relative; }
+.sb-float { position: absolute; left: 6px; top: 4px; z-index: 3; display: flex; gap: 4px; pointer-events: none; }
+.sb-bubble { pointer-events: auto; position: relative; width: 46px; height: 46px; padding: 0; border: 2px solid rgba(127, 200, 255, 0.9); border-radius: 50%; cursor: pointer;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.95), rgba(191, 230, 255, 0.35) 55%, rgba(127, 200, 255, 0.6)); box-shadow: 0 4px 10px rgba(29, 95, 154, 0.2);
+  animation: sb-float 3.2s ease-in-out infinite; -webkit-tap-highlight-color: transparent; }
+.sb-bubble::after { content: ''; position: absolute; left: 8px; top: 6px; width: 12px; height: 7px; border-radius: 50%; background: #fff; opacity: 0.9; transform: rotate(-25deg); }
+.sb-at1 { animation-delay: -1s; margin-top: 14px; }
+.sb-at2 { animation-delay: -2s; margin-top: 4px; }
+.sb-emoji { font-size: 24px; line-height: 42px; }
+@keyframes sb-float { 50% { transform: translateY(-6px); } }
+.sb-popped { border-color: transparent; background: none; box-shadow: none; animation: sb-done 1.6s ease-out forwards; }
+.sb-popped::after { display: none; }
+.sb-popped .sb-emoji { display: inline-block; animation: sb-pop 0.5s cubic-bezier(0.3, 1.8, 0.5, 1) both; }
+@keyframes sb-pop { 0% { transform: scale(0.6); } 100% { transform: scale(1.35); } }
+@keyframes sb-done { 0%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(30px) scale(0.6); } }
+.sb-burst { position: absolute; inset: 0; pointer-events: none; }
+.sb-burst i { position: absolute; left: 50%; top: 50%; width: 4px; height: 10px; margin: -5px 0 0 -2px; border-radius: 2px; background: #7fc8ff; }
+.sb-burst i { animation: sb-ray 0.45s ease-out forwards; }
+@keyframes sb-ray { 0% { opacity: 1; height: 4px; } 40% { height: 12px; } 100% { opacity: 0; height: 6px; } }
+.sb-from { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); white-space: nowrap; padding: 1px 7px; border-radius: 999px; background: #fff; color: #e67700; font: 700 11px 'Fredoka', ui-rounded, system-ui, sans-serif; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.1); }
+.sb-more { align-self: center; padding: 1px 6px; border-radius: 999px; background: #fff; color: #1d5f9a; font: 700 12px 'Fredoka', ui-rounded, system-ui, sans-serif; }
+@media (prefers-reduced-motion: reduce) { .sb-bubble { animation: none; } }
