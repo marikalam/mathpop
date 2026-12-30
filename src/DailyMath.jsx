@@ -64,7 +64,7 @@ export function DailyHomeCard({ playerId, grade, onStart }) {
             </svg>
             {clockText(gameLeft)} of games
           </span>
-        ) : (
+        ) : sheetsFirst ? null : (
           /* Today's task, like a to-do: an empty box to tick, ticked when done. */
           <span className={`dm-task${finished && !sheetsFirst ? ' dm-task-done' : ''}`} aria-label={finished && !sheetsFirst ? 'Done today' : 'To do'}>
             <i aria-hidden="true">{finished && !sheetsFirst ? '✓' : ''}</i>
@@ -155,7 +155,7 @@ function PracticeSheet({ playerId, grade, answerMode, onAnswerMode, onExit, onDo
   const goal = goalSeconds(step);
   const little = grade === 'p' || grade === 'k';
   const q = phase === 'fix' ? missed[fixAt] : qs[i];
-  const pickMode = answerMode === 'choice' || isDots(q?.text || '');
+  const pickMode = isDots(q?.text || '');
   const [choices, setChoices] = useState([]);
   // Picture help (the Help button): the question drawn to count.
   const [helpOpen, setHelpOpen] = useState(false);
@@ -170,20 +170,42 @@ function PracticeSheet({ playerId, grade, answerMode, onAnswerMode, onExit, onDo
   const [colShown, setColShown] = useState(0);
   // Stacked answers: the box being typed in (0 = ones). It starts at the
   // ones, moves left with each digit, and any box can be tapped to pick it.
+  // Which way the digits go: 'left' (ones first, the paper way, carrying)
+  // or 'right' (left to right, like reading, when they already know the
+  // answer: the digits slide in from the right, like a calculator, so
+  // 7 then 2 makes 72 and 1, 3, 2 makes 132).
   const [cur, setCur] = useState(0);
+  const [dir, setDir] = useState('left');
   useEffect(() => {
     if (value === '') setCur(0);
   }, [value]);
+  function pickDir(d) {
+    setDir(d);
+    setValue('');
+    setCur(0);
+  }
   function stackKey(next) {
     const cells = value.padEnd(stack.width, ' ').split('');
+    if (dir === 'right') {
+      let n = [...cells].reverse().join('').replace(/ /g, '');
+      if (next.length > value.length) {
+        if (n.length < stack.width) n += next[next.length - 1];
+      } else n = n.slice(0, -1);
+      setCur(0);
+      setValue([...n].reverse().join(''));
+      return;
+    }
     if (next.length > value.length) {
       cells[cur] = next[next.length - 1];
-      // Then the next empty box to the left; none: the first empty one.
-      const left = cells.findIndex((c, k) => k > cur && c === ' ');
+      // Then the next empty box that way; none: the first empty one.
+      const goLeft = cells.findIndex((c, k) => k > cur && c === ' ');
+      const goRight = cells.map((c, k) => (k < cur && c === ' ' ? k : -1)).reduce((m, k) => Math.max(m, k), -1);
+      const nextBox = dir === 'left' ? goLeft : goRight;
       const any = cells.indexOf(' ');
-      setCur(left >= 0 ? left : any >= 0 ? any : cur);
+      setCur(nextBox >= 0 ? nextBox : any >= 0 ? any : cur);
     } else {
-      const c = cells[cur] !== ' ' ? cur : Math.max(0, cur - 1);
+      const back = dir === 'left' ? Math.max(0, cur - 1) : Math.min(stack.width - 1, cur + 1);
+      const c = cells[cur] !== ' ' ? cur : back;
       cells[c] = ' ';
       setCur(c);
     }
@@ -200,7 +222,10 @@ function PracticeSheet({ playerId, grade, answerMode, onAnswerMode, onExit, onDo
     setOt({ opened: false, took: 0, tens: 0 });
   }, [i, fixAt, phase]);
   // Write the answer in the boxes (like Kumon's iPad sheets) or type it.
-  const [penOn, setPenOn] = useState(() => {
+  // Sheets are always answered with the number keys (the owner's choice).
+  const penOn = false;
+  // eslint-disable-next-line no-unused-vars
+  const [penOnOld, setPenOn] = useState(() => {
     try {
       const v = localStorage.getItem('mathpop-stack-pen-v1');
       return v ? v === '1' : answerMode === 'write';
@@ -615,7 +640,7 @@ function PracticeSheet({ playerId, grade, answerMode, onAnswerMode, onExit, onDo
                 <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
               </svg>
             </button>
-            <Stack key={`${phase}-${i}-${fixAt}-${tries}`} s={stack} typed={[...value]} cur={cur} onPick={(k) => { playStickerPick(); setCur(k); }} mark={mark} scratch={scratch} onScratch={(x) => { playStickerPick(); setScratch(x); }} write={penOn} boxes={boxes} onInk={() => setInked((n) => n + 1)} />
+            <Stack key={`${phase}-${i}-${fixAt}-${tries}`} s={stack} typed={[...value]} cur={cur} onPick={dir === 'left' ? (k) => { playStickerPick(); setCur(k); } : undefined} mark={mark} scratch={scratch} onScratch={(x) => { playStickerPick(); setScratch(x); }} write={penOn} boxes={boxes} onInk={() => setInked((n) => n + 1)} />
           </div>
         ) : (
           <button type="button" className={`dm-q${isDots(q.text) ? ' dm-q-dots' : ''}`} onClick={() => speak(sayQ(q))}>
@@ -697,28 +722,6 @@ function PracticeSheet({ playerId, grade, answerMode, onAnswerMode, onExit, onDo
         )}
         {tries > 0 && !show && phase === 'go' && <p className="dm-note">Not quite. Try again!</p>}
         {tries > 0 && !show && phase === 'fix' && <p className="dm-note">{help && !helpOpen ? 'Not quite. Tap ? to see how to do it.' : 'Not quite. Try again!'}</p>}
-        {!stack && !isDots(q?.text || '') && onAnswerMode && (
-          <div className="dm-pen-pick" role="group" aria-label="How to answer">
-            {[
-              ['write', 'Write'],
-              ['choice', 'Pick'],
-              ['type', '123 Keys'],
-            ].map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                className={answerMode === id ? 'dm-pen-on' : ''}
-                aria-pressed={answerMode === id}
-                onClick={() => {
-                  setValue('');
-                  onAnswerMode(id);
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
         {pickMode ? (
           <div className="mi-choices">
             {choices.map((n) => (
@@ -729,32 +732,20 @@ function PracticeSheet({ playerId, grade, answerMode, onAnswerMode, onExit, onDo
           </div>
         ) : stack ? (
           <>
-          <div className="dm-pen-pick" role="group" aria-label="How to answer">
-            <button type="button" className={penOn ? 'dm-pen-on' : ''} aria-pressed={penOn} onClick={() => usePen(true)}>
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                <path d="M4 20l1-5L15 5l4 4L9 19zM14 6l4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-              </svg>
-              Write
-            </button>
-            <button type="button" className={!penOn ? 'dm-pen-on' : ''} aria-pressed={!penOn} onClick={() => usePen(false)}>
-              123 Keys
-            </button>
-          </div>
-          {penOn ? (
-            <div className="dm-pen-bar">
-              <button type="button" className="bakery-btn" onClick={clearBoxes} disabled={!inked || Boolean(show)}>
-                Clear
+          {(
+            <>
+            <div className="dm-dir" role="group" aria-label="Which way the numbers go">
+              <button type="button" className={dir === 'left' ? 'dm-dir-on' : ''} aria-pressed={dir === 'left'} disabled={Boolean(show)} onClick={() => { playStickerPick(); pickDir('left'); }}>
+                ← Ones first
               </button>
-              <button type="button" className="mm-key mm-key-go dm-pen-ok" onClick={submitInk} disabled={!inked || Boolean(show)}>
-                OK
+              <button type="button" className={dir === 'right' ? 'dm-dir-on' : ''} aria-pressed={dir === 'right'} disabled={Boolean(show)} onClick={() => { playStickerPick(); pickDir('right'); }}>
+                Left to right →
               </button>
             </div>
-          ) : (
             <NumPad value={value} onChange={stackKey} onSubmit={() => answer(String(Number([...value.padEnd(stack.width, ' ')].reverse().join('').replace(/ /g, ''))))} max={99} disabled={Boolean(show)} sayKeys okBelow raw hideShow />
+            </>
           )}
           </>
-        ) : answerMode === 'write' ? (
-          <WritePad key={`${phase}-${i}-${fixAt}-${tries}`} onSubmit={(n) => answer(n)} />
         ) : (
           <NumPad value={value} onChange={setValue} onSubmit={() => answer(value)} max={5} disabled={Boolean(show)} sayKeys okBelow />
         )}
