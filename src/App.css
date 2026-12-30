@@ -20273,3 +20273,22 @@ button.isl-tile:active { background: rgba(255, 255, 255, 0.35); }
 .home-hero.home-hero-b > .home-corner { position: absolute; z-index: 2; }
 .home-hero.home-hero-b > .sb-float { position: absolute; z-index: 3; }
 .home-hero-b .home-island { width: min(78%, 300px); margin-bottom: 40px; }
+
+/* Layout B flows: sky into a wavy sea, clouds drifting, ripples round the
+   island, and the island sitting in the water (no drop shadow). */
+.home-hero-b:not(.home-hero-place) { background: linear-gradient(#d9f0ff, #eef8ff 46%, #c6ecfd 62%, #9fdcf9); }
+.home-hero.home-hero-b > .home-sea { position: absolute; z-index: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 56%; pointer-events: none; }
+.home-sea-wave { animation: home-wave 6s ease-in-out infinite; }
+.home-sea-wave2 { animation-duration: 8s; animation-direction: reverse; }
+@keyframes home-wave { 50% { transform: translateX(-24px); } }
+.home-hero.home-hero-b > .home-clouds { position: absolute; z-index: 0; inset: 0; pointer-events: none; overflow: hidden; }
+.home-clouds i { position: absolute; width: 70px; height: 22px; border-radius: 999px; background: #fff; opacity: 0.85; animation: home-cloud 40s linear infinite; }
+.home-clouds i::before { content: ''; position: absolute; left: 14px; top: -12px; width: 34px; height: 30px; border-radius: 50%; background: #fff; }
+.home-clouds i:nth-child(1) { top: 26%; left: -20%; }
+.home-clouds i:nth-child(2) { top: 40%; left: 60%; transform: scale(0.7); animation-duration: 55s; animation-delay: -20s; }
+@keyframes home-cloud { from { translate: 0 0; } to { translate: 140vw 0; } }
+.home-island .isl-map > svg { filter: none; }
+.isl-ripple { animation: isl-ripple 3.3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes isl-ripple { 50% { transform: scale(1.025); opacity: 0.15; } }
+@media (prefers-reduced-motion: reduce) { .home-sea-wave, .home-clouds i, .isl-ripple { animation: none; } }
+.isl-map.isl-round:not(.isl-bare) { background: linear-gradient(#d9f0ff, #c6ecfd 30%, #9fdcf9); }

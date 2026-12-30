@@ -220,6 +220,25 @@ function Thing({ x, y, it, j }) {
     );
   return <Puff x={x} y={y} k={it} j={j} />;
 }
+// A wavy oval (a natural shoreline): points round an oval nudged in and
+// out, joined with smooth curves. The same seed draws the same shape.
+function shore(cx, cy, rx, ry, wob, seed) {
+  const n = 14;
+  const pts = Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2;
+    const k = 1 + wob * (Math.sin(a * 2 + seed) * 0.7 + 0.5 * Math.sin(a * 3 + seed * 1.7) + 0.3 * Math.sin(a * 5 + seed * 2.3));
+    return [cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k];
+  });
+  const p = (i) => pts[(i + n) % n];
+  let d = `M${p(0)[0].toFixed(1)} ${p(0)[1].toFixed(1)}`;
+  for (let i = 0; i < n; i++) {
+    const [p0, p1, p2, p3] = [p(i - 1), p(i), p(i + 1), p(i + 2)];
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += `C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  return `${d}Z`;
+}
 export function IslandMap({ tiles = {}, wear, onTile, onPip, bare = false, pipSize = 54 }) {
   const order = [];
   for (let sum = 0; sum <= (SIZE - 1) * 2; sum++)
@@ -236,14 +255,18 @@ export function IslandMap({ tiles = {}, wear, onTile, onPip, bare = false, pipSi
   return (
     <div className={`isl-map isl-round${onTile ? '' : ' isl-map-view'}${bare ? ' isl-bare' : ''}`}>
       <svg viewBox={`0 ${top} ${VW} ${bottom - top}`} role="group" aria-label="Pip's island">
-        {/* Sea, foam, beach and the green hill. */}
-        <ellipse cx={CX} cy={CY + 14} rx="166" ry="86" fill="#7fd3f7" className={bare ? '' : 'isl-sea'} />
-        <ellipse cx={CX} cy={CY + 12} rx="156" ry="78" fill="none" stroke="#fff" strokeWidth="3" opacity=".55" className="isl-foam" />
-        <ellipse cx={CX} cy={CY + 12} rx="150" ry="73" fill="#c9a14f" />
-        <ellipse cx={CX} cy={CY + 4} rx="150" ry="73" fill="#f5dc95" />
-        <ellipse cx={CX} cy={CY + 4} rx="118" ry="56" fill="#5fae3f" />
-        <ellipse cx={CX} cy={CY - 2} rx="118" ry="56" fill="#7ccd52" />
-        <ellipse cx={CX - 34} cy={CY - 18} rx="48" ry="16" fill="#8fdc62" />
+        {/* Ripples in the sea, a wavy beach and a soft green hill. */}
+        {[0, 1, 2].map((k) => (
+          <path key={k} d={shore(CX, CY + 12, 152 + k * 10, 74 + k * 5, 0.025, 2 + k)} fill="none" stroke="#fff" strokeWidth={2.4 - k * 0.6} opacity={0.5 - k * 0.13} className="isl-ripple" style={{ animationDelay: `${k * -1.1}s` }} />
+        ))}
+        <ellipse cx={CX} cy={CY + 30} rx="140" ry="40" fill="#2b8fd6" opacity=".18" />
+        <path d={shore(CX, CY + 12, 150, 73, 0.045, 1)} fill="#d9b25e" />
+        <path d={shore(CX, CY + 5, 150, 73, 0.045, 1)} fill="#f5dc95" />
+        <path d={shore(CX, CY + 6, 136, 66, 0.04, 1)} fill="none" stroke="#fff3c4" strokeWidth="2" opacity=".7" />
+        <path d={shore(CX, CY + 3, 118, 56, 0.06, 7)} fill="#5fae3f" />
+        <path d={shore(CX, CY - 2, 118, 56, 0.06, 7)} fill="#7ccd52" />
+        <path d={shore(CX - 30, CY - 16, 54, 20, 0.08, 4)} fill="#8fdc62" />
+        <path d={shore(CX + 46, CY + 10, 34, 12, 0.08, 9)} fill="#8fdc62" opacity=".7" />
         {order.map(([r, c]) => {
           const i = r * SIZE + c;
           const { x, y } = spotAt(r, c);
@@ -279,7 +302,6 @@ export function IslandMap({ tiles = {}, wear, onTile, onPip, bare = false, pipSi
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onTile(i)}
             >
               <path d={`M${x} ${y - DY}l${DX} ${DY}l${-DX} ${DY}l${-DX} ${-DY}z`} fill="transparent" />
-              {!stack.length && <ellipse cx={x} cy={y} rx="5" ry="2.5" fill="#000" opacity=".08" />}
               {things}
               {/* Tall things can be tapped on their body too (not the ground ones). */}
               {stack.length > 0 && !GROUND_ONLY.has(stack[0]) && <rect x={x - 12} y={y - stack.length * LAYER - 4} width="24" height={stack.length * LAYER + 4} fill="transparent" />}
