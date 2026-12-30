@@ -1,4 +1,5 @@
 import PlayTimes from './PlayTimes.jsx';
+import { FriendsSettings, StickerNote } from './Friends.jsx';
 import { logActivity, setActivityWho, loadPopularGames } from './cloud.js';
 import { useSecretUnlock } from './secretUnlock.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -2162,6 +2163,7 @@ export default function App() {
                 {streakDays(currentProfile.id) >= 2 && ` · 🔥 ${streakDays(currentProfile.id)} days`}
                 {Number.isFinite(dailyLeft(currentProfile.id)) && dailyLeft(currentProfile.id) > 0 && ` · ${minutesText(dailyLeft(currentProfile.id))} left today`}
               </p>
+              {cloudUser && <StickerNote key={currentProfile.id} playerId={currentProfile.id} onOpen={() => openGame('island')} />}
               {(plusStatus.why === 'trial' || !plusStatus.plus) && (
                 <button className="home-hero-plus" onClick={() => openPlus('home')}>
                   {plusStatus.why === 'trial'
@@ -2854,6 +2856,8 @@ export default function App() {
             {activeSettingsTab === 'times' && <PlayTimes signedIn={Boolean(cloudUser)} onSignIn={openAccount} />}
             {activeSettingsTab === 'family' && (
               <>
+            <h3 className="section-label"><Icon name="sparkle" /> Friends</h3>
+            <FriendsSettings players={profiles} signedIn={Boolean(cloudUser)} onSignIn={openAccount} />
             {/* For grown-ups: what each player has done (History), how each
                 is doing, their week, and rating MathPop. */}
             <button className="rate-row ps-open" onClick={() => statHomeTap('history') || setView('history')}>

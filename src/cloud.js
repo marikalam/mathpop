@@ -601,6 +601,20 @@ export function loadMyPlayTimes(days = 21) {
   return ownerRpc('my_play_times', { days });
 }
 
+// Friends (Friends.jsx): only when signed in.
+async function friendsRpc(name, args) {
+  if (!(await sessionUser())) return null;
+  return ownerRpc(name, args);
+}
+export const friendsState = () => friendsRpc('pip_friends_state');
+export const sendFriendInvite = (email, keys) => friendsRpc('pip_send_invite', { p_email: email, p_keys: keys });
+export const answerFriendInvite = (id, accept, keys = []) => friendsRpc('pip_answer_invite', { p_id: id, p_accept: accept, p_keys: keys });
+export const cancelFriendInvite = (email) => friendsRpc('pip_cancel_invite', { p_email: email });
+export const removeFriend = (id) => friendsRpc('pip_remove_friend', { p_id: id });
+export const loadPals = (key) => friendsRpc('pip_pals', { p_key: key });
+export const leaveSticker = (fromKey, fam, toKey, emoji) => friendsRpc('pip_leave_sticker', { p_from_key: fromKey, p_fam: fam, p_to_key: toKey, p_emoji: emoji });
+export const loadMyStickers = (key, mark = false) => friendsRpc('pip_my_stickers', { p_key: key, p_mark: mark });
+
 export async function ownerRpc(name, args) {
   try {
     const { data, error } = await supabase.rpc(name, args);
