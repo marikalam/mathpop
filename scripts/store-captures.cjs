@@ -25,12 +25,15 @@ async function page(br, grade) {
       set('mathpop-guest-players-v1', [{ id: ID, name: 'Marcus', grade }]);
       set('mathpop-active-player-v1', { guest: ID });
       set('mathpop-island-v1', { [ID]: { shells: 14, items: ISLAND } });
+      set('mathpop-pip-island-v1', { [ID]: { tiles: { 13: 'tree', 12: 'tree', 21: 'flowers', 29: 'wood,wood,roof', 47: 'stone,stone,glass', 49: 'pond', 51: 'glass,roof', 57: 'tree', 65: 'path', 59: 'wood,roof', 23: 'tree', 33: 'flowers' } } });
       set('mathpop-howto-seen-v1', { chess: true, checkers: true, reversi: true });
     },
     { grade, ID, ISLAND },
   );
   await pg.goto(URL);
   await pg.waitForTimeout(1500);
+  // No sign-up or trial pop-ups in the screenshots.
+  await pg.addStyleTag({ content: '[role=dialog][aria-labelledby=signup-title]{display:none!important}' });
   return pg;
 }
 const open = async (pg, title) => {
@@ -38,7 +41,7 @@ const open = async (pg, title) => {
   const all = pg.locator('button', { hasText: /^All$/ });
   if (await all.count()) await all.first().click();
   await pg.waitForTimeout(300);
-  await pg.locator('.home-game-title', { hasText: new RegExp(`^${title}$`) }).first().click();
+  await pg.locator('.home-game-title', { hasText: new RegExp(`^${title}$`) }).first().evaluate((el) => el.closest('button, a, [role=button]')?.click() || el.click());
   await pg.waitForTimeout(900);
 };
 const shot = (pg, name) => pg.screenshot({ path: `${out}/${name}.png` });
@@ -65,9 +68,10 @@ const shot = (pg, name) => pg.screenshot({ path: `${out}/${name}.png` });
   // 3. Chess with Help me.
   pg = await page(br, '2');
   await open(pg, 'Chess');
-  await pg.locator('button', { hasText: /^Full chess/ }).first().click();
-  await pg.waitForTimeout(300);
-  await pg.locator('button', { hasText: /^Play / }).first().click();
+  await pg.locator('button', { hasText: /Full chess/ }).first().click();
+  await pg.waitForTimeout(500);
+  const play = pg.locator('button', { hasText: /^Play / });
+  if (await play.count()) await play.first().click();
   await pg.waitForTimeout(800);
   await pg.locator('.bg-help').first().click();
   await pg.waitForTimeout(600);
