@@ -41,7 +41,9 @@ env:
 
 jobs:
   testflight:
-    runs-on: macos-26
+    # macos-15 Macs are easier to get than macos-26 (builds sat waiting for
+    # hours); they have Xcode 26 too, and the step below picks the newest.
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
