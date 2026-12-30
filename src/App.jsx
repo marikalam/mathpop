@@ -893,30 +893,33 @@ export default function App() {
   const lockMode = lockFor(currentProfile.id);
   // The math-sheet timer ran out: the games are locked until a sheet is done
   // (a game being played gets a little time to finish first).
-  const timerLocked = timeLeft <= 0 && earning() && (view !== 'game' || gameEndAt > (timeZeroAt || Infinity) || Date.now() - (timeZeroAt || Date.now()) > 180000);
+  // Pip's Island counts as a game (locks and game time), though it's on the
+  // home card, not in the games list.
+  const inGame = view === 'game' || view === 'island';
+  const timerLocked = timeLeft <= 0 && earning() && (!inGame || gameEndAt > (timeZeroAt || Infinity) || Date.now() - (timeZeroAt || Date.now()) > 180000);
   // Sheets first: each finished math sheet gives game time (5 minutes
   // unless a grown-up changes it), counting down in the header while a game
   // is played. When it runs out, the game being played may finish (up to 3
   // minutes more), then the games wait for the next sheet.
   // A grown-up's secret code (secretUnlock.js) unlocks every game until midnight.
   const secretUnlocked = useSecretUnlock();
-  const gameLeft = useGameClock(currentProfile.id, lockMode === 'sheets' && view === 'game' && !secretUnlocked);
+  const gameLeft = useGameClock(currentProfile.id, lockMode === 'sheets' && inGame && !secretUnlocked);
   const [gameZeroAt, setGameZeroAt] = useState(null);
   const [, setGameGraceTick] = useState(0);
   useEffect(() => {
     if (secretUnlocked) return undefined;
-    if (gameLeft <= 0 && view === 'game' && !gameZeroAt) {
+    if (gameLeft <= 0 && inGame && !gameZeroAt) {
       setGameZeroAt(Date.now());
       speak("Game time's up! Finish this game, then do a math sheet for more.");
       const t = setTimeout(() => setGameGraceTick((n) => n + 1), 180500);
       return () => clearTimeout(t);
     }
     if (gameLeft > 0 && gameZeroAt) setGameZeroAt(null);
-    if (lockMode === 'sheets' && view === 'game' && gameLeft === 60) speak('One minute of games left!');
+    if (lockMode === 'sheets' && inGame && gameLeft === 60) speak('One minute of games left!');
     return undefined;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameLeft]);
-  const inGrace = view === 'game' && gameZeroAt && gameEndAt < gameZeroAt && Date.now() - gameZeroAt < 180000;
+  const inGrace = inGame && gameZeroAt && gameEndAt < gameZeroAt && Date.now() - gameZeroAt < 180000;
   const sheetLocked = lockMode === 'locked' || (lockMode === 'sheets' && gameLeft <= 0 && !inGrace);
   const gamesLocked = !secretUnlocked && (sheetLocked || timerLocked);
   const lockShown = sheetLocked ? lockMode : 'timer';
@@ -2439,7 +2442,7 @@ export default function App() {
           </>
         )}
 
-        {gamesLocked && ['game', 'games', 'madminute'].includes(view) && (
+        {gamesLocked && ['game', 'games', 'madminute', 'island'].includes(view) && (
           <>
             <AppHeader level={level} players={headerPlayers} showBack onBack={goHome} />
             <GamesLocked playerId={currentProfile.id} grade={profileGrade} mode={lockShown} onSheet={startSheet} />
@@ -2549,7 +2552,7 @@ export default function App() {
           </>
         )}
 
-        {view === 'island' && (
+        {view === 'island' && !gamesLocked && (
           <>
             <AppHeader level={level} players={headerPlayers} showBack onBack={goHome} />
             <h2 className="screen-title">Pip's Island</h2>
