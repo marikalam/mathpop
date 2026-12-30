@@ -119,12 +119,81 @@ function ItemArt({ id }) {
   return <i className={`isl-block isl-${id}`} />;
 }
 
+// The island itself, drawn under the tiles: a round sandy beach with
+// foam where the waves meet it, grass in the middle, and ripples in the
+// sea. (The tiles on top are where things are built.) The shapes wobble a
+// little so it looks like land, not a grid.
+function blob(r, wob) {
+  const n = 18;
+  const pts = Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2;
+    const k = r * (1 + wob * (Math.sin(3 * a + 0.6) * 0.6 + Math.cos(5 * a + 1.3) * 0.4));
+    return [45 + k * Math.cos(a), 45 + k * Math.sin(a)];
+  });
+  // A smooth closed curve through the points (Catmull-Rom).
+  let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < n; i++) {
+    const [p0, p1, p2, p3] = [pts[(i - 1 + n) % n], pts[i], pts[(i + 1) % n], pts[(i + 2) % n]];
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  return `${d}Z`;
+}
+const SHALLOW = blob(51, 0.05);
+const FOAM = blob(47.5, 0.045);
+const SAND = blob(46, 0.045);
+const WET = blob(44.5, 0.045);
+const GRASS = blob(35.5, 0.07);
+const GRASS_LIGHT = blob(31, 0.09);
+function Land() {
+  return (
+    <svg className="isl-land" viewBox="0 0 90 90" aria-hidden="true">
+      <defs>
+        <radialGradient id="isl-sea" cx="50%" cy="45%" r="70%">
+          <stop offset="0" stopColor="#4cc3ec" />
+          <stop offset="0.7" stopColor="#2a9bd8" />
+          <stop offset="1" stopColor="#1f78c0" />
+        </radialGradient>
+      </defs>
+      <rect x="-10" y="-10" width="110" height="110" fill="url(#isl-sea)" />
+      {[
+        [-4, -6],
+        [78, -8],
+        [-8, 88],
+        [86, 92],
+        [93, 34],
+        [-12, 46],
+      ].map(([x, y], i) => (
+        <path key={i} className="isl-wave" style={{ animationDelay: `${i * 0.5}s` }} d={`M${x} ${y} q2 -2 4 0 t4 0`} fill="none" stroke="#bfeaff" strokeWidth="0.9" strokeLinecap="round" />
+      ))}
+      <path d={SHALLOW} fill="#6fd3ee" opacity="0.75" />
+      <path d={FOAM} fill="#ffffff" opacity="0.9" className="isl-foam" />
+      <path d={SAND} fill="#f7dd9c" />
+      <path d={WET} fill="none" stroke="#e8c472" strokeWidth="0.8" opacity="0.7" />
+      <path d={GRASS} fill="#5fae3f" />
+      <path d={GRASS} fill="#79c95a" transform="translate(0 -1)" />
+      <path d={GRASS_LIGHT} fill="#8bd46a" opacity="0.55" />
+      {[
+        [20, 20],
+        [70, 24],
+        [14, 64],
+        [72, 70],
+        [44, 84],
+      ].map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r="0.8" fill="#e2bd6a" />
+      ))}
+    </svg>
+  );
+}
+
 // The island's map: water, sand, grass, what's built and Pip in the
 // middle (in their outfit when given). With no onTile it's only to look at
 // (a friend's island).
 export function IslandMap({ tiles = {}, wear, onTile, onPip, small = false }) {
   return (
     <div className={`isl-map${small ? ' isl-map-sm' : ''}${onTile ? '' : ' isl-map-view'}`} style={{ '--n': SIZE }}>
+      <Land />
       {MAP.split('').map((c, i) => {
         if (i === PIP_AT)
           return (
