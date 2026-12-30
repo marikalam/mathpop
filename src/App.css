@@ -20249,3 +20249,7 @@ button.isl-tile:active { background: rgba(255, 255, 255, 0.35); }
 .sb-from { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); white-space: nowrap; padding: 1px 7px; border-radius: 999px; background: #fff; color: #e67700; font: 700 11px 'Fredoka', ui-rounded, system-ui, sans-serif; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.1); }
 .sb-more { align-self: center; padding: 1px 6px; border-radius: 999px; background: #fff; color: #1d5f9a; font: 700 12px 'Fredoka', ui-rounded, system-ui, sans-serif; }
 @media (prefers-reduced-motion: reduce) { .sb-bubble { animation: none; } }
+/* A bigger, squarer home card so the island and Pip show well. */
+.home-fit .home-hero.home-hero, .home-hero.home-hero { min-height: clamp(190px, 26vh, 240px); padding-top: 14px; padding-bottom: 14px; }
+.home-island { width: clamp(176px, 48vw, 232px); margin: -6px 0 -6px -4px; }
+@media (max-height: 700px) { .home-island { width: 170px; } .home-fit .home-hero.home-hero { min-height: 160px; } }
