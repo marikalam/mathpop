@@ -61,59 +61,51 @@ export function PipPals({ playerId }) {
   const fresh = got.filter((s) => !s.seen);
   return (
     <div className="pals">
-      {got.length > 0 && (
-        <div className="pals-got">
-          <b>
-            <span aria-hidden="true">📦</span> Sticker chest
-            {fresh.length > 0 && <i className="pals-tag">{fresh.length} new!</i>}
-          </b>
-          <ul>
-            {got.slice(0, 12).map((s) => (
-              <li key={s.id} className={`pals-cube${s.seen ? ' pals-cube-seen' : ' pals-new'}`} aria-label={`${s.emoji} from ${s.from}`}>
-                <span className="pals-cube-top" aria-hidden="true" />
-                <span className="pals-cube-face">
-                  {s.emoji}
-                  {!s.seen && (
-                    <span className="pals-cube-pip">
-                      <Pip size={22} mood="wave" wear={s.wear} />
-                    </span>
-                  )}
-                </span>
-                <span className="pals-cube-side" aria-hidden="true" />
-                <small>{s.from}</small>
-              </li>
-            ))}
-          </ul>
+      <div className="pals-card">
+        <div className="pals-head">
+          <b>Friends' islands</b>
+          {fresh.length > 0 && <i className="pals-tag">{fresh.length} new sticker{fresh.length === 1 ? '' : 's'}</i>}
         </div>
-      )}
-      {pals.length > 0 ? (
-        <div className="pals-dock">
-          <b>
-            <span aria-hidden="true">🧭</span> Visit an island
-          </b>
-          <ul>
+        {pals.length > 0 ? (
+          <ul className="pals-row">
             {pals.map((p) => (
               <li key={`${p.fam}-${p.key}`}>
                 <button
                   type="button"
+                  className="pals-friend"
                   onClick={() => {
                     playStickerPick();
                     speak(`Let's visit ${p.name}'s island!`);
                     setVisit(p);
                   }}
                 >
-                  <Pip size={40} mood="wave" wear={p.wear} />
+                  <span className="pals-face">
+                    <Pip size={40} mood="wave" wear={p.wear} />
+                    {p.sent && <i className="pals-sent">{p.sent}</i>}
+                  </span>
                   <span className="pals-name">{p.name}</span>
-                  <small>{p.step != null ? `Lv ${levelOf(p.step).n}` : p.fam === 0 ? 'Family' : 'Friend'}</small>
-                  {p.sent && <i className="pals-sent">{p.sent}</i>}
+                  <small>{p.step != null ? `Level ${levelOf(p.step).n}` : p.fam === 0 ? 'Family' : 'Friend'}</small>
                 </button>
               </li>
             ))}
           </ul>
-        </div>
-      ) : (
-        <p className="pals-none">Ask a grown-up to add friends in Settings, so you can visit their islands.</p>
-      )}
+        ) : (
+          <p className="pals-none">Ask a grown-up to add friends in Settings, so you can visit their islands.</p>
+        )}
+        {got.length > 0 && (
+          <div className="pals-got">
+            <small className="pals-got-label">Stickers for you</small>
+            <ul>
+              {got.slice(0, 12).map((s) => (
+                <li key={s.id} className={`pals-chip${s.seen ? '' : ' pals-new'}`} aria-label={`${s.emoji} from ${s.from}`}>
+                  <span aria-hidden="true">{s.emoji}</span>
+                  {s.from}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
       {visit && (
         <Visit
           me={playerId}

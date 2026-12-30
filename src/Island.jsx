@@ -470,11 +470,11 @@ export default function Island({ playerId, grade = '2' }) {
 
   return (
     <div className="isl">
-      <PipPals playerId={playerId} />
-      <div className="isl-head">
+<div className="isl-stage">
         <span className="isl-count">
-          <i className="isl-block isl-wood" aria-hidden="true" /> {b.left} {b.left === 1 ? 'block' : 'blocks'} to build with
+          <i className="isl-block isl-wood" aria-hidden="true" /> {b.left} {b.left === 1 ? 'block' : 'blocks'}
         </span>
+        <IslandMap tiles={tiles} onTile={place} onPip={() => speak(Object.keys(tiles).length ? 'I love my island!' : "Let's build something!")} />
       </div>
       <div className="isl-quiz">
         <span className="isl-quiz-head">
@@ -490,7 +490,6 @@ export default function Island({ playerId, grade = '2' }) {
           ))}
         </span>
       </div>
-      <IslandMap tiles={tiles} onTile={place} onPip={() => speak(Object.keys(tiles).length ? 'I love my island!' : "Let's build something!")} />
       <div className="isl-palette" role="radiogroup" aria-label="What to place">
         {ITEMS.map((x) => (
           <button key={x.id} type="button" role="radio" aria-checked={pick === x.id} className={`isl-pick${pick === x.id ? ' isl-pick-on' : ''}`} onClick={() => setPick(x.id)}>
@@ -512,6 +511,7 @@ export default function Island({ playerId, grade = '2' }) {
           <small className="isl-cost">gives back</small>
         </button>
       </div>
+      <PipPals playerId={playerId} />
       <div className="isl-earn">
         <b>Earn more blocks</b>
         <span className="isl-earn-chips">
