@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Pip from './Pip.jsx';
+import { PipPals } from './Friends.jsx';
 import { dailyFor } from './dailyMath.js';
 import { totalStars, useStars } from './levels.js';
 import { gameFact, nearMisses } from './ops.js';
@@ -118,6 +119,36 @@ function ItemArt({ id }) {
   return <i className={`isl-block isl-${id}`} />;
 }
 
+// The island's map: water, sand, grass, what's built and Pip in the
+// middle (in their outfit when given). With no onTile it's only to look at
+// (a friend's island).
+export function IslandMap({ tiles = {}, wear, onTile, onPip, small = false }) {
+  return (
+    <div className={`isl-map${small ? ' isl-map-sm' : ''}${onTile ? '' : ' isl-map-view'}`} style={{ '--n': SIZE }}>
+      {MAP.split('').map((c, i) => {
+        if (i === PIP_AT)
+          return (
+            <button key={i} type="button" className="isl-tile isl-g isl-pip" aria-label="Pip" onClick={onPip} disabled={!onPip}>
+              <Pip size={small ? 26 : 34} mood="wave" wear={wear || {}} />
+            </button>
+          );
+        if (c === '~') return <span key={i} className="isl-tile isl-water" aria-hidden="true" />;
+        const it = COST[tiles[i]] ? tiles[i] : null;
+        const name = it ? ITEMS.find((x) => x.id === it)?.name : c === 's' ? 'Sand' : 'Grass';
+        return onTile ? (
+          <button key={i} type="button" className={`isl-tile isl-${c}`} aria-label={name} onClick={() => onTile(i)}>
+            {it && <ItemArt id={it} />}
+          </button>
+        ) : (
+          <span key={i} className={`isl-tile isl-${c}`} aria-label={name}>
+            {it && <ItemArt id={it} />}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function Island({ playerId, grade = '2' }) {
   useStars();
   const [, redraw] = useState(0);
@@ -171,6 +202,7 @@ export default function Island({ playerId, grade = '2' }) {
 
   return (
     <div className="isl">
+      <PipPals playerId={playerId} />
       <div className="isl-head">
         <span className="isl-count">
           <i className="isl-block isl-wood" aria-hidden="true" /> {b.left} {b.left === 1 ? 'block' : 'blocks'} to build with
@@ -190,23 +222,7 @@ export default function Island({ playerId, grade = '2' }) {
           ))}
         </span>
       </div>
-      <div className="isl-map" style={{ '--n': SIZE }}>
-        {MAP.split('').map((c, i) => {
-          if (i === PIP_AT)
-            return (
-              <button key={i} type="button" className="isl-tile isl-g isl-pip" aria-label="Pip" onClick={() => speak(Object.keys(tiles).length ? 'I love my island!' : "Let's build something!")}>
-                <Pip size={34} mood="wave" />
-              </button>
-            );
-          if (c === '~') return <span key={i} className="isl-tile isl-water" aria-hidden="true" />;
-          const it = tiles[i];
-          return (
-            <button key={i} type="button" className={`isl-tile isl-${c}`} aria-label={it ? `${ITEMS.find((x) => x.id === it)?.name}` : c === 's' ? 'Sand' : 'Grass'} onClick={() => place(i)}>
-              {it && <ItemArt id={it} />}
-            </button>
-          );
-        })}
-      </div>
+      <IslandMap tiles={tiles} onTile={place} onPip={() => speak(Object.keys(tiles).length ? 'I love my island!' : "Let's build something!")} />
       <div className="isl-palette" role="radiogroup" aria-label="What to place">
         {ITEMS.map((x) => (
           <button key={x.id} type="button" role="radio" aria-checked={pick === x.id} className={`isl-pick${pick === x.id ? ' isl-pick-on' : ''}`} onClick={() => setPick(x.id)}>

@@ -20017,3 +20017,60 @@ button:not(:disabled):active,
 .bm-ask { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 0 8px 4px; color: #173a66; font: 700 19px 'Fredoka', ui-rounded, system-ui, sans-serif; text-align: center; }
 .bm-ask .bm-q-badge { font-size: 22px; }
 @media (prefers-reduced-motion: reduce) { .bm-spot.bm-spot-q { animation: none; } }
+
+/* ---- Friends (Friends.jsx): visiting islands and emoji stickers ---- */
+.pals { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+.pals-got, .pals-dock { background: #fff; border-radius: 18px; padding: 10px 12px; box-shadow: 0 2px 8px rgba(23, 58, 102, 0.08); }
+.pals-got > b, .pals-dock > b { display: block; margin-bottom: 6px; color: #173a66; font: 700 16px 'Fredoka', ui-rounded, system-ui, sans-serif; }
+.pals-got ul, .pals-dock ul { list-style: none; margin: 0; padding: 2px 0 4px; display: flex; gap: 8px; overflow-x: auto; }
+.pals-got li { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 62px; padding: 6px 2px 4px; border-radius: 14px; background: #f3f6fd; }
+.pals-got li.pals-new { background: #fff6d6; box-shadow: 0 0 0 2px #ffd54a; animation: pals-wiggle 1.2s ease-in-out 2; }
+.pals-got-emoji { position: absolute; top: -4px; right: 2px; font-size: 20px; }
+.pals-got small, .pals-dock small { color: #5b6077; font: 600 11px 'IBM Plex Sans', system-ui, sans-serif; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pals-dock button { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 74px; padding: 6px 2px; border: 0; border-radius: 16px; background: #eef4ff; cursor: pointer; }
+.pals-name { color: #173a66; font: 700 13px 'Fredoka', ui-rounded, system-ui, sans-serif; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pals-sent { position: absolute; top: 2px; right: 4px; font-size: 16px; font-style: normal; }
+.pals-none { margin: 0; padding: 8px 12px; border-radius: 14px; background: #f3f6fd; color: #5b6077; font: 500 13px 'IBM Plex Sans', system-ui, sans-serif; }
+.pals-visit { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom)); background: rgba(16, 32, 64, 0.55); }
+.pals-visit-card { display: flex; flex-direction: column; gap: 10px; width: min(440px, 100%); max-height: 100%; overflow-y: auto; padding: 14px; border-radius: 24px; background: #f6f8ff; }
+.pals-visit-head { display: flex; flex-direction: column; align-items: center; }
+.pals-visit-head b { color: #173a66; font: 700 22px 'Fredoka', ui-rounded, system-ui, sans-serif; }
+.pals-visit-head small { color: #5b6077; font: 600 13px 'IBM Plex Sans', system-ui, sans-serif; }
+.pals-visit-map { position: relative; }
+.isl-map-view .isl-tile { cursor: default; }
+.pals-pop { position: absolute; left: 50%; top: 40%; font-size: 72px; transform: translate(-50%, -50%); animation: pals-pop 1.4s ease-out both; pointer-events: none; }
+.pals-ask { margin: 0; text-align: center; color: #173a66; font: 700 17px 'Fredoka', ui-rounded, system-ui, sans-serif; }
+.pals-stickers { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.pals-stickers button { aspect-ratio: 1; border: 0; border-radius: 14px; background: #fff; box-shadow: 0 3px 0 #d6def0; font-size: 26px; cursor: pointer; }
+.pals-stickers button:active { transform: translateY(2px); box-shadow: 0 1px 0 #d6def0; }
+.pals-done { margin: 0; padding: 10px; border-radius: 14px; background: #e6f8ee; color: #11663f; text-align: center; font: 600 14px 'IBM Plex Sans', system-ui, sans-serif; }
+.pals-back { align-self: center; border: 0; border-radius: 999px; padding: 10px 22px; background: #3b6fef; color: #fff; font: 700 15px 'Fredoka', ui-rounded, system-ui, sans-serif; cursor: pointer; }
+.pals-note { position: relative; z-index: 2; display: inline-flex; align-items: center; gap: 6px; width: fit-content; margin-top: 6px; padding: 4px 6px 4px 10px; border: 0; border-radius: 999px; background: #fff6d6; box-shadow: 0 2px 6px rgba(23, 58, 102, 0.18); color: #5b3416; font: 600 13px 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; animation: pals-wiggle 1.2s ease-in-out 2; }
+.pals-note span { font-size: 18px; }
+.pals-note b { border-radius: 999px; padding: 2px 9px; background: #ffcf2e; }
+@keyframes pals-pop { 0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0; } 30% { transform: translate(-50%, -60%) scale(1.2); opacity: 1; } 100% { transform: translate(-50%, -90%) scale(1); opacity: 0; } }
+@keyframes pals-wiggle { 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { .pals-got li.pals-new, .pals-note, .pals-pop { animation: none; } }
+
+/* Settings > Family > Friends */
+.fr { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+.fr-note { margin: 0; color: #5b6077; font: 500 14px 'IBM Plex Sans', system-ui, sans-serif; }
+.fr-card { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 16px; background: #fff; box-shadow: 0 1px 4px rgba(23, 58, 102, 0.1); font: 500 14px 'IBM Plex Sans', system-ui, sans-serif; color: #1c2540; }
+.fr-card > b { font: 700 16px 'Fredoka', ui-rounded, system-ui, sans-serif; color: #173a66; }
+.fr-card small { color: #6b7189; }
+.fr-invite { box-shadow: 0 0 0 2px #ffd54a; background: #fffbea; }
+.fr-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.fr-list .fr-card { padding-right: 90px; }
+.fr-waiting { flex-direction: row; align-items: center; }
+.fr-label { color: #5b6077; font-size: 13px; font-weight: 600; }
+.fr-kids { display: flex; flex-wrap: wrap; gap: 6px; }
+.fr-kid { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1.5px solid #dbe1f0; border-radius: 999px; background: #fff; cursor: pointer; font-weight: 600; }
+.fr-kid input { margin: 0; accent-color: #3b6fef; }
+.fr-kid-on { border-color: #3b6fef; background: #eef3ff; }
+.fr-form input[type='email'] { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1.5px solid #dbe1f0; border-radius: 12px; font: 500 16px 'IBM Plex Sans', system-ui, sans-serif; }
+.fr-row { display: flex; gap: 8px; }
+.fr-btn { align-self: flex-start; border: 0; border-radius: 999px; padding: 9px 18px; background: #3b6fef; color: #fff; font: 700 14px 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; }
+.fr-btn:disabled { opacity: 0.5; cursor: default; }
+.fr-btn-quiet { background: #eef0f6; color: #4d5b72; }
+.fr-remove { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); border: 1px solid #f1c4c4; border-radius: 999px; padding: 5px 12px; background: #fff; color: #b42323; font: 600 13px 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; }
+.fr-msg { margin: 0; color: #11663f; font-weight: 600; }
