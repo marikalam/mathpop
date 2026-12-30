@@ -63,12 +63,23 @@ export function PipPals({ playerId }) {
     <div className="pals">
       {got.length > 0 && (
         <div className="pals-got">
-          <b>{fresh.length ? `New stickers for you!` : 'Stickers for you'}</b>
+          <b>
+            <span aria-hidden="true">📦</span> Sticker chest
+            {fresh.length > 0 && <i className="pals-tag">{fresh.length} new!</i>}
+          </b>
           <ul>
             {got.slice(0, 12).map((s) => (
-              <li key={s.id} className={s.seen ? '' : 'pals-new'} title={`${s.from}`}>
-                <span className="pals-got-emoji">{s.emoji}</span>
-                <Pip size={26} mood="wave" wear={s.wear} />
+              <li key={s.id} className={`pals-cube${s.seen ? ' pals-cube-seen' : ' pals-new'}`} aria-label={`${s.emoji} from ${s.from}`}>
+                <span className="pals-cube-top" aria-hidden="true" />
+                <span className="pals-cube-face">
+                  {s.emoji}
+                  {!s.seen && (
+                    <span className="pals-cube-pip">
+                      <Pip size={22} mood="wave" wear={s.wear} />
+                    </span>
+                  )}
+                </span>
+                <span className="pals-cube-side" aria-hidden="true" />
                 <small>{s.from}</small>
               </li>
             ))}
@@ -77,7 +88,9 @@ export function PipPals({ playerId }) {
       )}
       {pals.length > 0 ? (
         <div className="pals-dock">
-          <b>Visit an island</b>
+          <b>
+            <span aria-hidden="true">🧭</span> Visit an island
+          </b>
           <ul>
             {pals.map((p) => (
               <li key={`${p.fam}-${p.key}`}>
@@ -91,7 +104,7 @@ export function PipPals({ playerId }) {
                 >
                   <Pip size={40} mood="wave" wear={p.wear} />
                   <span className="pals-name">{p.name}</span>
-                  <small>{p.step != null ? `Level ${levelOf(p.step).n}` : p.fam === 0 ? 'Family' : 'Friend'}</small>
+                  <small>{p.step != null ? `Lv ${levelOf(p.step).n}` : p.fam === 0 ? 'Family' : 'Friend'}</small>
                   {p.sent && <i className="pals-sent">{p.sent}</i>}
                 </button>
               </li>

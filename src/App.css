@@ -20082,3 +20082,45 @@ button.isl-tile:active { background: rgba(255, 255, 255, 0.35); }
 .fr-btn-quiet { background: #eef0f6; color: #4d5b72; }
 .fr-remove { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); border: 1px solid #f1c4c4; border-radius: 999px; padding: 5px 12px; background: #fff; color: #b42323; font: 600 13px 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; }
 .fr-msg { margin: 0; color: #11663f; font-weight: 600; }
+
+/* ---- Pip's Island in blocks (Island.jsx IslandMap) and the blocky
+   sticker chest and visit cards (Friends.jsx). Stepped "pixel" corners. ---- */
+.isl-map.isl-3d { display: block; padding: 4px 0 0; border-radius: 0; background: linear-gradient(#5ec8f2, #2b8fd6); box-shadow: inset 0 0 0 4px #1d5f9a; overflow: hidden;
+  clip-path: polygon(0 8px, 8px 8px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 8px), 0 calc(100% - 8px)); }
+.isl-3d svg { display: block; width: 100%; height: auto; overflow: visible; }
+.isl-col { cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; }
+.isl-col:active polygon, .isl-col:focus-visible polygon { filter: brightness(1.12); }
+.isl-map-view .isl-col { cursor: default; }
+.isl-pip3 foreignObject { overflow: visible; }
+.isl-count, .isl-quiz, .isl-palette { border-radius: 0; clip-path: polygon(0 6px, 6px 6px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 6px), 0 calc(100% - 6px)); }
+.isl-pick { border-radius: 0; }
+.isl-quiz-picks button { border-radius: 0; }
+
+.pals-got, .pals-dock { position: relative; border-radius: 0; padding: 12px 14px 14px; box-shadow: none;
+  clip-path: polygon(0 8px, 8px 8px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 8px), 0 calc(100% - 8px)); }
+.pals-got { background: #c98d52 repeating-linear-gradient(0deg, transparent 0 22px, rgba(110, 69, 35, 0.35) 22px 25px); box-shadow: inset 0 0 0 4px #6e4523, inset 0 -10px 0 #a8703c; }
+.pals-dock { background: #8c96a6 repeating-linear-gradient(90deg, transparent 0 46px, rgba(75, 83, 99, 0.35) 46px 49px); box-shadow: inset 0 0 0 4px #4b5363, inset 0 -10px 0 #737d8e; }
+.pals-got > b, .pals-dock > b { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; color: #fff; font: 700 18px 'Fredoka', ui-rounded, system-ui, sans-serif; text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35); }
+.pals-tag { font-style: normal; background: #ffd23f; color: #5b3416; text-shadow: none; font-size: 13px; padding: 2px 8px; box-shadow: 0 3px 0 #c99a00; }
+.pals-got ul { gap: 10px; padding: 2px 2px 4px; }
+.pals-got li.pals-cube { position: relative; flex: none; display: block; width: 74px; height: 92px; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.pals-cube-top { position: absolute; left: 0; top: 0; width: 74px; height: 10px; background: #fff6c9; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.pals-cube-face { position: absolute; left: 0; top: 10px; width: 66px; height: 66px; display: flex; align-items: center; justify-content: center; background: #ffe27a; box-shadow: inset 0 0 0 3px #c99a00, inset -6px -6px 0 rgba(0, 0, 0, 0.08); font-size: 34px; line-height: 1; }
+.pals-cube-side { position: absolute; left: 66px; top: 2px; width: 8px; height: 74px; background: #c99a00; clip-path: polygon(0 8px, 100% 0, 100% calc(100% - 8px), 0 100%); }
+.pals-cube-pip { position: absolute; right: 2px; bottom: 2px; display: flex; }
+.pals-cube-seen .pals-cube-top { background: #fff; }
+.pals-cube-seen .pals-cube-face { background: #e9edf5; box-shadow: inset 0 0 0 3px #9aa4b5, inset -6px -6px 0 rgba(0, 0, 0, 0.06); }
+.pals-cube-seen .pals-cube-side { background: #9aa4b5; }
+.pals-got li.pals-cube small { position: absolute; left: 0; bottom: 0; width: 66px; text-align: center; color: #fff; font: 700 12px 'Fredoka', ui-rounded, system-ui, sans-serif; text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.5); }
+.pals-got li.pals-new { animation: pals-bob 1.1s ease-in-out infinite; box-shadow: none; }
+@keyframes pals-bob { 50% { transform: translateY(-4px); } }
+.pals-dock ul { gap: 10px; }
+.pals-dock button { width: 88px; padding: 8px 2px 6px; border-radius: 0; background: #5a87d6; box-shadow: inset 0 0 0 3px #2c4f8f, inset 0 -6px 0 #3f6bb8;
+  clip-path: polygon(0 6px, 6px 6px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 6px), 0 calc(100% - 6px)); }
+.pals-dock .pals-name { color: #fff; text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.4); font-size: 14px; }
+.pals-dock small { display: inline-block; margin-top: 3px; padding: 1px 7px; background: #ffd23f; color: #5b3416; font: 700 11px 'Fredoka', ui-rounded, system-ui, sans-serif; box-shadow: 0 2px 0 #c99a00; }
+.pals-none { border-radius: 0; }
+.pals-visit-card { border-radius: 0; clip-path: polygon(0 10px, 10px 10px, 10px 0, calc(100% - 10px) 0, calc(100% - 10px) 10px, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 10px calc(100% - 10px), 0 calc(100% - 10px)); }
+.pals-stickers button { border-radius: 0; }
+.pals-back { border-radius: 0; box-shadow: 0 4px 0 #2a54c4; }
+@media (prefers-reduced-motion: reduce) { .pals-got li.pals-new { animation: none; } }
