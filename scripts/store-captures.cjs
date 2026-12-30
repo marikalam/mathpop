@@ -22,7 +22,7 @@ async function page(br, grade) {
       localStorage.setItem('mathpop-signup-later-v1', String(Date.now()));
       set('mathpop-welcomed-v1', true);
       localStorage.setItem('mathpop-grade-v1', grade);
-      set('mathpop-guest-players-v1', [{ id: ID, name: 'Maya', grade }]);
+      set('mathpop-guest-players-v1', [{ id: ID, name: 'Marcus', grade }]);
       set('mathpop-active-player-v1', { guest: ID });
       set('mathpop-island-v1', { [ID]: { shells: 14, items: ISLAND } });
       set('mathpop-howto-seen-v1', { chess: true, checkers: true, reversi: true });
