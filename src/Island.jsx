@@ -83,7 +83,7 @@ function load(playerId, grade) {
   }
   return me;
 }
-const spentOn = (tiles) => Object.values(tiles).reduce((n, it) => n + (COST[it] || 0), 0);
+const spentOn = (tiles) => Object.values(tiles).reduce((n, v) => n + (typeof v === 'string' ? v.split(',').reduce((m, it) => m + (COST[it] || 0), 0) : 0), 0);
 export function islandBlocks(playerId, grade) {
   const me = load(playerId, grade);
   const quiz = me.quiz || 0;
@@ -119,101 +119,141 @@ function ItemArt({ id }) {
   return <i className={`isl-block isl-${id}`} />;
 }
 
-// The island itself, drawn under the tiles: a round sandy beach with
-// foam where the waves meet it, grass in the middle, and ripples in the
-// sea. (The tiles on top are where things are built.) The shapes wobble a
-// little so it looks like land, not a grid.
-function blob(r, wob) {
-  const n = 18;
-  const pts = Array.from({ length: n }, (_, i) => {
-    const a = (i / n) * Math.PI * 2;
-    const k = r * (1 + wob * (Math.sin(3 * a + 0.6) * 0.6 + Math.cos(5 * a + 1.3) * 0.4));
-    return [45 + k * Math.cos(a), 45 + k * Math.sin(a)];
-  });
-  // A smooth closed curve through the points (Catmull-Rom).
-  let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
-  for (let i = 0; i < n; i++) {
-    const [p0, p1, p2, p3] = [pts[(i - 1 + n) % n], pts[i], pts[(i + 1) % n], pts[(i + 2) % n]];
-    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
-    d += ` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
-  }
-  return `${d}Z`;
-}
-const SHALLOW = blob(51, 0.05);
-const FOAM = blob(47.5, 0.045);
-const SAND = blob(46, 0.045);
-const WET = blob(44.5, 0.045);
-const GRASS = blob(35.5, 0.07);
-const GRASS_LIGHT = blob(31, 0.09);
-function Land() {
+// The island in blocks (3D, seen from the corner): water, a sand beach,
+// raised grass, and what's built stacked up in blocks: towers and houses
+// go up to MAX_UP blocks. Trees, flowers, ponds and paths go on the ground.
+// A square's stack is saved as "wood,wood,glass" (one item as before).
+export const MAX_UP = 6;
+const GROUND_ONLY = new Set(['tree', 'flowers', 'pond', 'path']);
+export const stackOf = (v) => (typeof v === 'string' && v ? v.split(',').filter((x) => COST[x]) : []);
+const W = 44;
+const H = 22;
+const Z = 14;
+const SHADE = {
+  sand: ['#f5dc95', '#dcbd6f', '#c9a85a'],
+  grass: ['#7ccd52', '#8a5a32', '#6e4523'],
+  water: ['#5cc6f0', '#3aa3dd', '#2b8fd6'],
+  wood: ['#d8995a', '#a8703c', '#8a5a32'],
+  stone: ['#b8c0cc', '#8c96a6', '#737d8e'],
+  glass: ['#d8f6fb', '#9fe3ee', '#7fd0de'],
+  roof: ['#ef5b5b', '#c43d3d', '#a82f2f'],
+  leaf: ['#4cbf6b', '#2f8a3d', '#24702f'],
+  trunk: ['#a8703c', '#8a5a32', '#6e4523'],
+  pond: ['#6fd0ff', '#3aa3dd', '#2b8fd6'],
+  path: ['#efe4cc', '#d3c4a3', '#c2b28f'],
+};
+const OX = (SIZE * W) / 2;
+const OY = MAX_UP * Z + 26;
+const VIEW_H = OY + SIZE * H + 2 * Z + 8;
+// One block: its top and two sides (h = how tall, 1 = a full block).
+function Cube({ r, c, z, k, h = 1 }) {
+  const x = OX + ((c - r) * W) / 2;
+  const y = (c + r) * (H / 2) + OY - z * Z;
+  const [t, l, rr] = SHADE[k];
+  const d = Z * h;
+  const top = y + (1 - h) * Z;
   return (
-    <svg className="isl-land" viewBox="0 0 90 90" aria-hidden="true">
-      <defs>
-        <radialGradient id="isl-sea" cx="50%" cy="45%" r="70%">
-          <stop offset="0" stopColor="#4cc3ec" />
-          <stop offset="0.7" stopColor="#2a9bd8" />
-          <stop offset="1" stopColor="#1f78c0" />
-        </radialGradient>
-      </defs>
-      <rect x="-10" y="-10" width="110" height="110" fill="url(#isl-sea)" />
-      {[
-        [-4, -6],
-        [78, -8],
-        [-8, 88],
-        [86, 92],
-        [93, 34],
-        [-12, 46],
-      ].map(([x, y], i) => (
-        <path key={i} className="isl-wave" style={{ animationDelay: `${i * 0.5}s` }} d={`M${x} ${y} q2 -2 4 0 t4 0`} fill="none" stroke="#bfeaff" strokeWidth="0.9" strokeLinecap="round" />
-      ))}
-      <path d={SHALLOW} fill="#6fd3ee" opacity="0.75" />
-      <path d={FOAM} fill="#ffffff" opacity="0.9" className="isl-foam" />
-      <path d={SAND} fill="#f7dd9c" />
-      <path d={WET} fill="none" stroke="#e8c472" strokeWidth="0.8" opacity="0.7" />
-      <path d={GRASS} fill="#5fae3f" />
-      <path d={GRASS} fill="#79c95a" transform="translate(0 -1)" />
-      <path d={GRASS_LIGHT} fill="#8bd46a" opacity="0.55" />
-      {[
-        [20, 20],
-        [70, 24],
-        [14, 64],
-        [72, 70],
-        [44, 84],
-      ].map(([x, y], i) => (
-        <circle key={i} cx={x} cy={y} r="0.8" fill="#e2bd6a" />
-      ))}
-    </svg>
+    <>
+      <polygon points={`${x},${top} ${x + W / 2},${top + H / 2} ${x},${top + H} ${x - W / 2},${top + H / 2}`} fill={t} stroke="rgba(0,0,0,0.12)" strokeWidth="0.6" />
+      <polygon points={`${x - W / 2},${top + H / 2} ${x},${top + H} ${x},${top + H + d} ${x - W / 2},${top + H / 2 + d}`} fill={l} />
+      <polygon points={`${x + W / 2},${top + H / 2} ${x},${top + H} ${x},${top + H + d} ${x + W / 2},${top + H / 2 + d}`} fill={rr} />
+      {k === 'grass' && (
+        <>
+          <polygon points={`${x - W / 2},${top + H / 2} ${x},${top + H} ${x},${top + H + 4} ${x - W / 2},${top + H / 2 + 4}`} fill="#5fae3f" />
+          <polygon points={`${x + W / 2},${top + H / 2} ${x},${top + H} ${x},${top + H + 4} ${x + W / 2},${top + H / 2 + 4}`} fill="#4e9a36" />
+        </>
+      )}
+      {k === 'glass' && <path d={`M${x - W / 4} ${top + H / 2 + d * 0.3}l6 -3`} stroke="#fff" strokeWidth="2" strokeLinecap="round" />}
+    </>
   );
 }
-
-// The island's map: water, sand, grass, what's built and Pip in the
-// middle (in their outfit when given). With no onTile it's only to look at
-// (a friend's island).
-export function IslandMap({ tiles = {}, wear, onTile, onPip, small = false }) {
+function Flowers({ r, c, z }) {
+  const x = OX + ((c - r) * W) / 2;
+  const y = (c + r) * (H / 2) + OY - z * Z + H / 2;
   return (
-    <div className={`isl-map${small ? ' isl-map-sm' : ''}${onTile ? '' : ' isl-map-view'}`} style={{ '--n': SIZE }}>
-      <Land />
-      {MAP.split('').map((c, i) => {
-        if (i === PIP_AT)
-          return (
-            <button key={i} type="button" className="isl-tile isl-g isl-pip" aria-label="Pip" onClick={onPip} disabled={!onPip}>
-              <Pip size={small ? 26 : 34} mood="wave" wear={wear || {}} />
-            </button>
+    <>
+      {[
+        [-9, -1, '#f472b6'],
+        [7, 0, '#facc15'],
+        [0, 5, '#a78bfa'],
+        [-2, -5, '#fb7185'],
+      ].map(([dx, dy, col]) => (
+        <g key={`${dx}${dy}`}>
+          <rect x={x + dx - 0.8} y={y + dy} width="1.6" height="5" fill="#3f8f2f" />
+          <rect x={x + dx - 3} y={y + dy - 3} width="6" height="6" fill={col} />
+          <rect x={x + dx - 1} y={y + dy - 1} width="2" height="2" fill="#fff7cc" />
+        </g>
+      ))}
+    </>
+  );
+}
+export function IslandMap({ tiles = {}, wear, onTile, onPip }) {
+  const cols = [];
+  for (let sum = 0; sum <= (SIZE - 1) * 2; sum++) {
+    for (let r = 0; r < SIZE; r++) {
+      const c = sum - r;
+      if (c < 0 || c >= SIZE) continue;
+      cols.push([r, c]);
+    }
+  }
+  return (
+    <div className={`isl-map isl-3d${onTile ? '' : ' isl-map-view'}`}>
+      <svg viewBox={`0 0 ${SIZE * W} ${VIEW_H}`} role="group" aria-label="Pip's island">
+        {cols.map(([r, c]) => {
+          const i = r * SIZE + c;
+          const t = MAP[i];
+          if (t === '~')
+            return (
+              <g key={i} aria-hidden="true">
+                <Cube r={r} c={c} z={-1} k="water" />
+              </g>
+            );
+          const gl = t === 'g' ? 1 : 0;
+          const stack = stackOf(tiles[i]);
+          const parts = [<Cube key="s" r={r} c={c} z={-1} k="sand" />];
+          if (gl) parts.push(<Cube key="g" r={r} c={c} z={0} k="grass" />);
+          if (i === PIP_AT) {
+            const x = OX;
+            const y = (c + r) * (H / 2) + OY - gl * Z + H / 2;
+            return (
+              <g key={i} className="isl-col isl-pip3" onClick={onPip} role={onPip ? 'button' : undefined} aria-label="Pip">
+                {parts}
+                <ellipse cx={x} cy={y + 2} rx="11" ry="3.5" fill="rgba(0,0,0,0.2)" />
+                <foreignObject x={x - 20} y={y - 38} width="40" height="42">
+                  <Pip size={38} mood="wave" wear={wear || {}} />
+                </foreignObject>
+              </g>
+            );
+          }
+          stack.forEach((it, j) => {
+            const z = gl + j;
+            if (it === 'tree') {
+              parts.push(<Cube key={`${j}a`} r={r} c={c} z={z} k="trunk" />, <Cube key={`${j}b`} r={r} c={c} z={z + 1} k="trunk" />, <Cube key={`${j}c`} r={r} c={c} z={z + 2} k="leaf" />, <Cube key={`${j}d`} r={r} c={c} z={z + 3} k="leaf" />);
+            } else if (it === 'flowers') parts.push(<Flowers key={j} r={r} c={c} z={z} />);
+            else if (it === 'pond') parts.push(<Cube key={j} r={r} c={c} z={z - 1} k="pond" />);
+            else if (it === 'path') parts.push(<Cube key={j} r={r} c={c} z={z} k="path" h={0.25} />);
+            else parts.push(<Cube key={j} r={r} c={c} z={z} k={it} />);
+          });
+          const name = stack.length ? stack.map((x) => ITEMS.find((y) => y.id === x)?.name).join(', ') : t === 's' ? 'Sand' : 'Grass';
+          return onTile ? (
+            <g
+              key={i}
+              className="isl-col"
+              role="button"
+              tabIndex={0}
+              aria-label={name}
+              onClick={() => onTile(i)}
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onTile(i)}
+            >
+              {parts}
+            </g>
+          ) : (
+            <g key={i} aria-label={name}>
+              {parts}
+            </g>
           );
-        if (c === '~') return <span key={i} className="isl-tile isl-water" aria-hidden="true" />;
-        const it = COST[tiles[i]] ? tiles[i] : null;
-        const name = it ? ITEMS.find((x) => x.id === it)?.name : c === 's' ? 'Sand' : 'Grass';
-        return onTile ? (
-          <button key={i} type="button" className={`isl-tile isl-${c}`} aria-label={name} onClick={() => onTile(i)}>
-            {it && <ItemArt id={it} />}
-          </button>
-        ) : (
-          <span key={i} className={`isl-tile isl-${c}`} aria-label={name}>
-            {it && <ItemArt id={it} />}
-          </span>
-        );
-      })}
+        })}
+      </svg>
     </div>
   );
 }
@@ -249,21 +289,38 @@ export default function Island({ playerId, grade = '2' }) {
   function place(i) {
     const all = readAll();
     const me = { ...b.me, tiles: { ...tiles } };
-    const had = me.tiles[i];
-    if (pick === 'erase' || had === pick) {
-      if (!had) return;
-      delete me.tiles[i];
+    const stack = stackOf(me.tiles[i]);
+    const top = stack[stack.length - 1];
+    if (pick === 'erase') {
+      if (!stack.length) return;
+      stack.pop();
       playStickerPick();
     } else {
-      const need = COST[pick] - (had ? COST[had] : 0);
-      if (need > b.left) {
+      if (top && GROUND_ONLY.has(top)) {
+        playIncorrectBuzz();
+        speak(`You can't build on top of ${top === 'flowers' ? 'flowers' : `a ${top}`}. Take it off first.`);
+        return;
+      }
+      if (GROUND_ONLY.has(pick) && stack.length) {
+        playIncorrectBuzz();
+        speak(`${ITEMS.find((x) => x.id === pick).name} goes on the ground.`);
+        return;
+      }
+      if (stack.length >= MAX_UP) {
+        playIncorrectBuzz();
+        speak("That's as high as it goes!");
+        return;
+      }
+      if (COST[pick] > b.left) {
         playIncorrectBuzz();
         speak('You need more blocks! Answer a math question to earn more.');
         return;
       }
-      me.tiles[i] = pick;
+      stack.push(pick);
       playStickerPick();
     }
+    if (stack.length) me.tiles[i] = stack.join(',');
+    else delete me.tiles[i];
     all[playerId] = me;
     writeAll(all);
     redraw((n) => n + 1);
@@ -309,7 +366,7 @@ export default function Island({ playerId, grade = '2' }) {
               <path d="M3 21h18" stroke="#be123c" strokeWidth="1.6" strokeLinecap="round" />
             </svg>
           </span>
-          <small>Take off</small>
+          <small>Take off top</small>
           <small className="isl-cost">back</small>
         </button>
       </div>
@@ -328,7 +385,7 @@ export default function Island({ playerId, grade = '2' }) {
           <b>+{PER_SHEET}</b>
         </span>
         <small>
-          So far: {b.quiz} right {b.quiz === 1 ? 'answer' : 'answers'}, {b.stars} {b.stars === 1 ? 'star' : 'stars'} and {b.sheets} {b.sheets === 1 ? 'sheet' : 'sheets'}, plus {START} to start. Taking a thing off gives its blocks back.
+          So far: {b.quiz} right {b.quiz === 1 ? 'answer' : 'answers'}, {b.stars} {b.stars === 1 ? 'star' : 'stars'} and {b.sheets} {b.sheets === 1 ? 'sheet' : 'sheets'}, plus {START} to start. Tap a block again to stack another on top. Taking one off gives its blocks back.
         </small>
       </div>
     </div>
