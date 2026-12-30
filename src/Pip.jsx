@@ -309,6 +309,148 @@ function MeloPlace({ id, square = false }) {
           <path d="M100 74q10-8 20 0q-10 8-20 0zM120 74l6-5v10z" fill="#FF9F43" />
         </g>
       );
+    case 'clouds':
+      return (
+        <g>
+          <rect {...frame} fill="#BFE6FF" />
+          {['#FF6B6B', '#FFA94D', '#FFD23F', '#69DB7C', '#4DABF7', '#9775FA'].map((c, i) => (
+            <path key={c} d={`M-18 ${70 + i * 7}Q55 ${-60 + i * 7} 128 ${70 + i * 7}`} stroke={c} strokeWidth="7" fill="none" opacity=".75" />
+          ))}
+          {[[-6, 72, 16], [112, 76, 18], [20, 134, 22], [96, 136, 22], [58, 142, 20]].map(([x, y, r], i) => (
+            <g key={i} fill="#fff">
+              <circle cx={x} cy={y} r={r} />
+              <circle cx={x + r * 0.9} cy={y + 4} r={r * 0.75} />
+              <circle cx={x - r * 0.9} cy={y + 4} r={r * 0.7} />
+            </g>
+          ))}
+        </g>
+      );
+    case 'forest':
+      return (
+        <g>
+          <rect {...frame} fill="#CFEFD8" />
+          <circle cx="98" cy="-18" r="12" fill="#FFE08A" />
+          {[[-12, 40], [8, 22], [104, 28], [124, 46]].map(([x, y]) => (
+            <g key={x}>
+              <rect x={x - 3} y={y + 44} width="6" height="40" fill="#7A5238" />
+              <path d={`M${x} ${y}l20 34h-10l14 24h-48l14-24h-10z`} fill="#2F8A4C" />
+            </g>
+          ))}
+          <rect x="-18" y="122" width="146" height="26" fill="#6CBF5A" />
+          <path d="M84 124l14-26 14 26z" fill="#FF9F43" />
+          <path d="M98 98v26" stroke="#B5651D" strokeWidth="2" />
+          <path d="M-2 130l12-4 12 4" stroke="#7A5238" strokeWidth="4" strokeLinecap="round" />
+          <path d="M10 126q-6-10 0-16q4 6 0 16zM10 126q6-8 2-14" fill="#FF7A3D" />
+        </g>
+      );
+    case 'farm':
+      return (
+        <g>
+          <rect {...frame} fill="#9ED8FF" />
+          <circle cx="-2" cy="-20" r="14" fill="#FFD23F" />
+          <path d="M-18 96q73-24 146 0v52H-18z" fill="#7BC657" />
+          <path d="M84 96V60l20-16 20 16v36z" fill="#D9473E" />
+          <path d="M80 62l24-20 24 20" stroke="#fff" strokeWidth="4" fill="none" />
+          <rect x="96" y="74" width="16" height="22" fill="#fff" />
+          <path d="M96 74l16 22M112 74l-16 22" stroke="#D9473E" strokeWidth="2" />
+          {[-14, -2, 10, 22].map((x) => (
+            <rect key={x} x={x} y="104" width="4" height="22" fill="#fff" />
+          ))}
+          <rect x="-18" y="110" width="44" height="4" fill="#fff" />
+          {[[0, 132], [30, 138], [100, 132]].map(([x, y]) => (
+            <circle key={x} cx={x} cy={y} r="3" fill="#FFD23F" />
+          ))}
+        </g>
+      );
+    case 'snow':
+      return (
+        <g>
+          <rect {...frame} fill="#A9D4F5" />
+          <path d="M-18 100L18 30l30 50 26-40 54 70v38H-18z" fill="#E7F0FA" />
+          <path d="M18 30l-10 20 10-6 8 8zM74 40l-12 18 12-6 10 8z" fill="#fff" />
+          <path d="M-18 120q73-18 146 0v28H-18z" fill="#fff" />
+          {[[0, -20], [30, 0], [112, -30], [90, 10], [-8, 60], [120, 70], [50, -36]].map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r="2.4" fill="#fff" />
+          ))}
+          <circle cx="110" cy="122" r="9" fill="#fff" stroke="#D6E4F0" />
+          <circle cx="110" cy="106" r="7" fill="#fff" stroke="#D6E4F0" />
+          <path d="M110 106l6 2-6 1z" fill="#FF9F43" />
+        </g>
+      );
+    case 'candy':
+      return (
+        <g>
+          <rect {...frame} fill="#FFD6EC" />
+          {[[-8, 20, '#FF6FB1'], [116, 34, '#8C7BFF']].map(([x, y, c]) => (
+            <g key={x}>
+              <rect x={x - 2} y={y + 14} width="4" height="80" fill="#fff" />
+              <circle cx={x} cy={y} r="16" fill={c} />
+              <path d={`M${x} ${y}m-10 0a10 10 0 0 1 20 0a6 6 0 0 1 -12 0a3 3 0 0 1 6 0`} stroke="#fff" strokeWidth="3" fill="none" />
+            </g>
+          ))}
+          <path d="M-18 118q20-12 36 0t36 0t36 0t38 0v30H-18z" fill="#A86B4C" />
+          <path d="M-18 118q20-12 36 0t36 0t36 0t38 0v8q-18 10-36 0t-36 0t-36 0t-36 0z" fill="#FFF3F8" />
+          {[[4, 136, '#FF4D6D'], [38, 140, '#4DABF7'], [80, 136, '#FFD23F'], [110, 140, '#69DB7C']].map(([x, y, c]) => (
+            <rect key={x} x={x} y={y} width="8" height="4" rx="2" fill={c} />
+          ))}
+          {[[20, -30], [90, -20], [60, -36]].map(([x, y]) => (
+            <circle key={x} cx={x} cy={y} r="3" fill="#fff" />
+          ))}
+        </g>
+      );
+    case 'city':
+      return (
+        <g>
+          <rect {...frame} fill="#1E2A5A" />
+          <circle cx="100" cy="-18" r="12" fill="#FFF3B0" />
+          <circle cx="106" cy="-22" r="11" fill="#1E2A5A" />
+          {[[-18, 54, 20], [2, 34, 18], [20, 74, 16], [86, 60, 16], [102, 30, 14], [116, 66, 14]].map(([x, y, w], i) => (
+            <g key={i}>
+              <rect x={x} y={y} width={w} height={148 - y} fill={i % 2 ? '#2D3B78' : '#36458A'} />
+              {Array.from({ length: 6 }, (_, k) => (
+                <rect key={k} x={x + 3 + (k % 2) * (w / 2 - 1)} y={y + 6 + Math.floor(k / 2) * 14} width="4" height="5" fill={(i + k) % 3 ? '#FFD86B' : '#4A5A9A'} />
+              ))}
+            </g>
+          ))}
+          {[[10, -30], [40, -10], [70, -36], [60, 6]].map(([x, y]) => (
+            <circle key={x} cx={x} cy={y} r="1.6" fill="#fff" />
+          ))}
+          <rect x="-18" y="134" width="146" height="14" fill="#24244A" />
+        </g>
+      );
+    case 'jungle':
+      return (
+        <g>
+          <rect {...frame} fill="#6FCF97" />
+          <rect x="-18" y="-43" width="146" height="60" fill="#3FA46A" opacity=".5" />
+          {[[-18, -43, 1], [128, -43, -1]].map(([x, y, s]) => (
+            <g key={x}>
+              <path d={`M${x} ${y + 20}q${30 * s} 10 ${44 * s} 40q${-26 * s} -6 ${-44 * s} -10z`} fill="#1F7A45" />
+              <path d={`M${x} ${y + 70}q${34 * s} 4 ${40 * s} 36q${-22 * s} -4 ${-40 * s} -14z`} fill="#2E9459" />
+              <path d={`M${x + 22 * s} ${y}v110`} stroke="#5A8F3E" strokeWidth="2" fill="none" />
+            </g>
+          ))}
+          <path d="M-18 126q73-10 146 0v22H-18z" fill="#3D7A3A" />
+          <circle cx="104" cy="58" r="5" fill="#FF6B6B" />
+          <path d="M104 58l-4-6h8z" fill="#FFD23F" />
+          <circle cx="2" cy="110" r="5" fill="#FF9F43" />
+        </g>
+      );
+    case 'volcano':
+      return (
+        <g>
+          <rect {...frame} fill="#FFB98A" />
+          <path d="M-18 -43h146v50q-73 20-146 0z" fill="#FF9466" opacity=".6" />
+          <path d="M8 98l30-60h34l30 60z" fill="#7A4E3A" />
+          <path d="M38 38q17-14 34 0q-6 14-17 10q-11 4-17-10z" fill="#FF5A36" />
+          <path d="M44 40q4-30 12-40M60 40q6-24 18-30" stroke="#FF7A3D" strokeWidth="4" fill="none" strokeLinecap="round" />
+          <path d="M-18 98h146v50H-18z" fill="#8CC152" />
+          <path d="M96 126q0-14 12-16q10-2 12 8l6-2-4 10h-26z" fill="#4CAF7A" />
+          <circle cx="116" cy="114" r="1.6" fill={INK} />
+          <path d="M100 116l-4-4M106 112l-2-5" stroke="#3B8F5F" strokeWidth="3" strokeLinecap="round" />
+          <path d="M-6 132q-4-14 4-22M-4 120l-6-4M-2 116l6-6" stroke="#2F7A3A" strokeWidth="3" fill="none" strokeLinecap="round" />
+        </g>
+      );
     default:
       return null;
   }
