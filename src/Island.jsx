@@ -216,7 +216,10 @@ export function IslandMap({ tiles = {}, wear, onTile, onPip, bare = false, pipSi
       if (c >= 0 && c < SIZE && MAP[r * SIZE + c] !== '~') order.push([r, c]);
     }
   const pip = spotAt(Math.floor(PIP_AT / SIZE), PIP_AT % SIZE);
-  const top = Math.min(CY - 118, pip.y - pipSize - 4);
+  // How tall Pip's drawing is (a hat adds room on top, as in Pip.jsx).
+  const hat = wear?.hat;
+  const pipTall = (pipSize * (132 - (hat ? (hat === 'wizard' || hat === 'unicorn' ? -32 : -24) : 0))) / 120;
+  const top = Math.min(CY - 118, pip.y - pipTall - 4);
   const bottom = CY + 100;
   return (
     <div className={`isl-map isl-round${onTile ? '' : ' isl-map-view'}${bare ? ' isl-bare' : ''}`}>
@@ -240,9 +243,11 @@ export function IslandMap({ tiles = {}, wear, onTile, onPip, bare = false, pipSi
             return (
           <g key={i} className="isl-col isl-pip3" onClick={onPip} role={onPip ? 'button' : undefined} aria-label="Pip">
             <ellipse cx={pip.x} cy={pip.y + 1} rx={pipSize * 0.32} ry={pipSize * 0.09} fill="rgba(0,0,0,0.2)" />
-            <foreignObject x={pip.x - pipSize / 2 - 2} y={pip.y - pipSize} width={pipSize + 4} height={pipSize + 4}>
+            {/* Pip's own drawing, placed straight in the picture (iPhones
+                draw a foreignObject too big and in the wrong place). */}
+            <g transform={`translate(${pip.x - pipSize / 2} ${pip.y - pipTall})`}>
               <Pip size={pipSize} mood="wave" wear={{ ...(wear || {}), place: undefined }} />
-            </foreignObject>
+            </g>
           </g>
             );
           if (!onTile)
