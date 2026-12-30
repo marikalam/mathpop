@@ -119,123 +119,139 @@ function ItemArt({ id }) {
   return <i className={`isl-block isl-${id}`} />;
 }
 
-// The island in blocks (3D, seen from the corner): water, a sand beach,
-// raised grass, and what's built stacked up in blocks: towers and houses
-// go up to MAX_UP blocks. Trees, flowers, ponds and paths go on the ground.
-// A square's stack is saved as "wood,wood,glass" (one item as before).
+// The round island (seen a little from above): a round beach and a green
+// hill in a ring of sea. Each land square is a spot to build on, and what's
+// built is round and bubbly: wood, stone and glass are puffy round layers
+// that stack up to MAX_UP (a red roof is a dome on top), trees are round,
+// ponds and paths lie on the ground. A square's stack is saved as
+// "wood,wood,roof" (one item, as before, still works).
 export const MAX_UP = 6;
 const GROUND_ONLY = new Set(['tree', 'flowers', 'pond', 'path']);
 export const stackOf = (v) => (typeof v === 'string' && v ? v.split(',').filter((x) => COST[x]) : []);
-const W = 44;
-const H = 22;
-const Z = 14;
-const SHADE = {
-  sand: ['#f5dc95', '#dcbd6f', '#c9a85a'],
-  grass: ['#7ccd52', '#8a5a32', '#6e4523'],
-  water: ['#5cc6f0', '#3aa3dd', '#2b8fd6'],
-  wood: ['#d8995a', '#a8703c', '#8a5a32'],
-  stone: ['#b8c0cc', '#8c96a6', '#737d8e'],
-  glass: ['#d8f6fb', '#9fe3ee', '#7fd0de'],
-  roof: ['#ef5b5b', '#c43d3d', '#a82f2f'],
-  leaf: ['#4cbf6b', '#2f8a3d', '#24702f'],
-  trunk: ['#a8703c', '#8a5a32', '#6e4523'],
-  pond: ['#6fd0ff', '#3aa3dd', '#2b8fd6'],
-  path: ['#efe4cc', '#d3c4a3', '#c2b28f'],
+const VW = 340;
+const CX = VW / 2;
+const CY = 140;
+const DX = 17; // half a spot, across
+const DY = 8.5; // half a spot, down
+const LAYER = 12; // how tall one layer is
+const spotAt = (r, c) => {
+  const u = c - (SIZE - 1) / 2;
+  const v = r - (SIZE - 1) / 2;
+  return { x: CX + (u - v) * DX, y: CY + (u + v) * DY };
 };
-const OX = (SIZE * W) / 2;
-const OY = MAX_UP * Z + 26;
-const VIEW_H = OY + SIZE * H + 2 * Z + 8;
-// One block: its top and two sides (h = how tall, 1 = a full block).
-function Cube({ r, c, z, k, h = 1 }) {
-  const x = OX + ((c - r) * W) / 2;
-  const y = (c + r) * (H / 2) + OY - z * Z;
-  const [t, l, rr] = SHADE[k];
-  const d = Z * h;
-  const top = y + (1 - h) * Z;
+const PUFF = {
+  wood: ['#e0a466', '#a8703c'],
+  stone: ['#c3cbd8', '#8c96a6'],
+  glass: ['#d6f6fc', '#7fd0de'],
+  roof: ['#f26b5e', '#b83c32'],
+};
+// One round layer: a squashed bubble with a shine.
+function Puff({ x, y, k, j }) {
+  const [hi, lo] = PUFF[k];
+  const yy = y - j * LAYER;
+  if (k === 'roof')
+    return (
+      <g>
+        <path d={`M${x - 13} ${yy}a13 13 0 0 1 26 0q-13 5 -26 0z`} fill={hi} stroke={lo} strokeWidth="1.2" />
+        <ellipse cx={x - 5} cy={yy - 7} rx="4" ry="2.4" fill="#fff" opacity=".55" />
+      </g>
+    );
   return (
-    <>
-      <polygon points={`${x},${top} ${x + W / 2},${top + H / 2} ${x},${top + H} ${x - W / 2},${top + H / 2}`} fill={t} stroke="rgba(0,0,0,0.12)" strokeWidth="0.6" />
-      <polygon points={`${x - W / 2},${top + H / 2} ${x},${top + H} ${x},${top + H + d} ${x - W / 2},${top + H / 2 + d}`} fill={l} />
-      <polygon points={`${x + W / 2},${top + H / 2} ${x},${top + H} ${x},${top + H + d} ${x + W / 2},${top + H / 2 + d}`} fill={rr} />
-      {k === 'grass' && (
-        <>
-          <polygon points={`${x - W / 2},${top + H / 2} ${x},${top + H} ${x},${top + H + 4} ${x - W / 2},${top + H / 2 + 4}`} fill="#5fae3f" />
-          <polygon points={`${x + W / 2},${top + H / 2} ${x},${top + H} ${x},${top + H + 4} ${x + W / 2},${top + H / 2 + 4}`} fill="#4e9a36" />
-        </>
-      )}
-      {k === 'glass' && <path d={`M${x - W / 4} ${top + H / 2 + d * 0.3}l6 -3`} stroke="#fff" strokeWidth="2" strokeLinecap="round" />}
-    </>
+    <g>
+      <rect x={x - 12} y={yy - LAYER - 1} width="24" height={LAYER + 3} rx="8" fill={hi} stroke={lo} strokeWidth="1.2" opacity={k === 'glass' ? 0.85 : 1} />
+      <ellipse cx={x - 5} cy={yy - LAYER + 3} rx="4.5" ry="2.2" fill="#fff" opacity=".55" />
+      {k === 'wood' && j === 0 && <rect x={x - 3} y={yy - 8} width="6" height="8" rx="3" fill="#7a4a2a" />}
+    </g>
   );
 }
-function Flowers({ r, c, z }) {
-  const x = OX + ((c - r) * W) / 2;
-  const y = (c + r) * (H / 2) + OY - z * Z + H / 2;
-  return (
-    <>
-      {[
-        [-9, -1, '#f472b6'],
-        [7, 0, '#facc15'],
-        [0, 5, '#a78bfa'],
-        [-2, -5, '#fb7185'],
-      ].map(([dx, dy, col]) => (
-        <g key={`${dx}${dy}`}>
-          <rect x={x + dx - 0.8} y={y + dy} width="1.6" height="5" fill="#3f8f2f" />
-          <rect x={x + dx - 3} y={y + dy - 3} width="6" height="6" fill={col} />
-          <rect x={x + dx - 1} y={y + dy - 1} width="2" height="2" fill="#fff7cc" />
-        </g>
-      ))}
-    </>
-  );
+function Thing({ x, y, it, j }) {
+  if (it === 'tree')
+    return (
+      <g>
+        <rect x={x - 2.5} y={y - 20} width="5" height="20" rx="2.5" fill="#8a5a32" />
+        <circle cx={x} cy={y - 26} r="11" fill="#3fae5c" />
+        <circle cx={x - 7} cy={y - 18} r="7" fill="#46b864" />
+        <circle cx={x + 7} cy={y - 19} r="7" fill="#37a352" />
+        <ellipse cx={x - 4} cy={y - 31} rx="4" ry="2.5" fill="#fff" opacity=".45" />
+      </g>
+    );
+  if (it === 'flowers')
+    return (
+      <g>
+        {[
+          [-7, 0, '#f472b6'],
+          [6, 1, '#facc15'],
+          [0, 4, '#a78bfa'],
+        ].map(([dx, dy, col]) => (
+          <g key={dx}>
+            <path d={`M${x + dx} ${y + dy}v-6`} stroke="#3f8f2f" strokeWidth="1.4" />
+            <circle cx={x + dx} cy={y + dy - 7} r="3" fill={col} />
+            <circle cx={x + dx} cy={y + dy - 7} r="1.1" fill="#fff7cc" />
+          </g>
+        ))}
+      </g>
+    );
+  if (it === 'pond')
+    return (
+      <g>
+        <ellipse cx={x} cy={y} rx="15" ry="7" fill="#3aa3dd" />
+        <ellipse cx={x} cy={y - 1} rx="13" ry="5.5" fill="#6fd0ff" className="isl-wave" />
+      </g>
+    );
+  if (it === 'path')
+    return (
+      <g fill="#efe4cc" stroke="#d3c4a3" strokeWidth="0.8">
+        <ellipse cx={x - 6} cy={y} rx="5" ry="2.6" />
+        <ellipse cx={x + 5} cy={y - 2} rx="4.5" ry="2.4" />
+        <ellipse cx={x + 1} cy={y + 3} rx="4" ry="2.2" />
+      </g>
+    );
+  return <Puff x={x} y={y} k={it} j={j} />;
 }
-export function IslandMap({ tiles = {}, wear, onTile, onPip }) {
-  const cols = [];
-  for (let sum = 0; sum <= (SIZE - 1) * 2; sum++) {
+export function IslandMap({ tiles = {}, wear, onTile, onPip, bare = false, pipSize = 54 }) {
+  const order = [];
+  for (let sum = 0; sum <= (SIZE - 1) * 2; sum++)
     for (let r = 0; r < SIZE; r++) {
       const c = sum - r;
-      if (c < 0 || c >= SIZE) continue;
-      cols.push([r, c]);
+      if (c >= 0 && c < SIZE && MAP[r * SIZE + c] !== '~') order.push([r, c]);
     }
-  }
+  const pip = spotAt(Math.floor(PIP_AT / SIZE), PIP_AT % SIZE);
+  const top = Math.min(CY - 118, pip.y - pipSize - 4);
+  const bottom = CY + 100;
   return (
-    <div className={`isl-map isl-3d${onTile ? '' : ' isl-map-view'}`}>
-      <svg viewBox={`0 0 ${SIZE * W} ${VIEW_H}`} role="group" aria-label="Pip's island">
-        {cols.map(([r, c]) => {
+    <div className={`isl-map isl-round${onTile ? '' : ' isl-map-view'}${bare ? ' isl-bare' : ''}`}>
+      <svg viewBox={`0 ${top} ${VW} ${bottom - top}`} role="group" aria-label="Pip's island">
+        {/* Sea, foam, beach and the green hill. */}
+        <ellipse cx={CX} cy={CY + 14} rx="166" ry="86" fill="#7fd3f7" className={bare ? '' : 'isl-sea'} />
+        <ellipse cx={CX} cy={CY + 12} rx="156" ry="78" fill="none" stroke="#fff" strokeWidth="3" opacity=".55" className="isl-foam" />
+        <ellipse cx={CX} cy={CY + 12} rx="150" ry="73" fill="#c9a14f" />
+        <ellipse cx={CX} cy={CY + 4} rx="150" ry="73" fill="#f5dc95" />
+        <ellipse cx={CX} cy={CY + 4} rx="118" ry="56" fill="#5fae3f" />
+        <ellipse cx={CX} cy={CY - 2} rx="118" ry="56" fill="#7ccd52" />
+        <ellipse cx={CX - 34} cy={CY - 18} rx="48" ry="16" fill="#8fdc62" />
+        {order.map(([r, c]) => {
           const i = r * SIZE + c;
-          const t = MAP[i];
-          if (t === '~')
-            return (
-              <g key={i} aria-hidden="true">
-                <Cube r={r} c={c} z={-1} k="water" />
-              </g>
-            );
-          const gl = t === 'g' ? 1 : 0;
+          const { x, y } = spotAt(r, c);
           const stack = stackOf(tiles[i]);
-          const parts = [<Cube key="s" r={r} c={c} z={-1} k="sand" />];
-          if (gl) parts.push(<Cube key="g" r={r} c={c} z={0} k="grass" />);
-          if (i === PIP_AT) {
-            const x = OX;
-            const y = (c + r) * (H / 2) + OY - gl * Z + H / 2;
+          const land = MAP[i] === 'g' ? 'Grass' : 'Sand';
+          const name = stack.length ? stack.map((it) => ITEMS.find((t) => t.id === it)?.name).join(', ') : land;
+          const things = stack.map((it, j) => <Thing key={j} x={x} y={y} it={it} j={j} />);
+          if (i === PIP_AT)
             return (
-              <g key={i} className="isl-col isl-pip3" onClick={onPip} role={onPip ? 'button' : undefined} aria-label="Pip">
-                {parts}
-                <ellipse cx={x} cy={y + 2} rx="11" ry="3.5" fill="rgba(0,0,0,0.2)" />
-                <foreignObject x={x - 20} y={y - 38} width="40" height="42">
-                  <Pip size={38} mood="wave" wear={wear || {}} />
-                </foreignObject>
+          <g key={i} className="isl-col isl-pip3" onClick={onPip} role={onPip ? 'button' : undefined} aria-label="Pip">
+            <ellipse cx={pip.x} cy={pip.y + 1} rx={pipSize * 0.32} ry={pipSize * 0.09} fill="rgba(0,0,0,0.2)" />
+            <foreignObject x={pip.x - pipSize / 2 - 2} y={pip.y - pipSize} width={pipSize + 4} height={pipSize + 4}>
+              <Pip size={pipSize} mood="wave" wear={{ ...(wear || {}), place: undefined }} />
+            </foreignObject>
+          </g>
+            );
+          if (!onTile)
+            return (
+              <g key={i} aria-label={name}>
+                {things}
               </g>
             );
-          }
-          stack.forEach((it, j) => {
-            const z = gl + j;
-            if (it === 'tree') {
-              parts.push(<Cube key={`${j}a`} r={r} c={c} z={z} k="trunk" />, <Cube key={`${j}b`} r={r} c={c} z={z + 1} k="trunk" />, <Cube key={`${j}c`} r={r} c={c} z={z + 2} k="leaf" />, <Cube key={`${j}d`} r={r} c={c} z={z + 3} k="leaf" />);
-            } else if (it === 'flowers') parts.push(<Flowers key={j} r={r} c={c} z={z} />);
-            else if (it === 'pond') parts.push(<Cube key={j} r={r} c={c} z={z - 1} k="pond" />);
-            else if (it === 'path') parts.push(<Cube key={j} r={r} c={c} z={z} k="path" h={0.25} />);
-            else parts.push(<Cube key={j} r={r} c={c} z={z} k={it} />);
-          });
-          const name = stack.length ? stack.map((x) => ITEMS.find((y) => y.id === x)?.name).join(', ') : t === 's' ? 'Sand' : 'Grass';
-          return onTile ? (
+          return (
             <g
               key={i}
               className="isl-col"
@@ -245,15 +261,38 @@ export function IslandMap({ tiles = {}, wear, onTile, onPip }) {
               onClick={() => onTile(i)}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onTile(i)}
             >
-              {parts}
-            </g>
-          ) : (
-            <g key={i} aria-label={name}>
-              {parts}
+              <path d={`M${x} ${y - DY}l${DX} ${DY}l${-DX} ${DY}l${-DX} ${-DY}z`} fill="transparent" />
+              {!stack.length && <ellipse cx={x} cy={y} rx="5" ry="2.5" fill="#000" opacity=".08" />}
+              {things}
+              {/* Tall things can be tapped on their body too (not the ground ones). */}
+              {stack.length > 0 && !GROUND_ONLY.has(stack[0]) && <rect x={x - 12} y={y - stack.length * LAYER - 4} width="24" height={stack.length * LAYER + 4} fill="transparent" />}
+              {stack[0] === 'tree' && <rect x={x - 12} y={y - 36} width="24" height="36" fill="transparent" />}
             </g>
           );
         })}
       </svg>
+    </div>
+  );
+}
+
+// The island on the home page, where Pip lives: Pip stands on it (tap
+// Pip to dress them), and tapping the island opens it to build.
+export function HomeIsland({ playerId, wear, onOpen, onPip }) {
+  const tiles = readAll()[playerId]?.tiles || {};
+  return (
+    <div
+      className="home-island"
+      role="button"
+      tabIndex={0}
+      aria-label="Pip's Island: tap to build"
+      onClick={(e) => {
+        if (e.target.closest('.isl-pip3')) onPip?.();
+        else onOpen?.();
+      }}
+      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onOpen?.()}
+    >
+      <IslandMap tiles={tiles} wear={wear} bare pipSize={100} />
+      <span className="home-island-tag">🏝️ Build</span>
     </div>
   );
 }

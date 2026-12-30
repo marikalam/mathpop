@@ -1,5 +1,6 @@
 import PlayTimes from './PlayTimes.jsx';
-import { FriendsSettings, StickerNote } from './Friends.jsx';
+import { FriendsSettings, StickerBubbles } from './Friends.jsx';
+import Island, { HomeIsland } from './Island.jsx';
 import { logActivity, setActivityWho, loadPopularGames } from './cloud.js';
 import { useSecretUnlock } from './secretUnlock.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -2138,17 +2139,22 @@ export default function App() {
                 <i />
                 <i />
               </span>
-              <button
-                className="home-pip"
-                aria-label="Dress Pip"
-                onClick={() => {
+              {/* Pip on Pip's Island: tap Pip to dress them, the island to build. */}
+              {cloudUser && <StickerBubbles key={`sb-${currentProfile.id}`} playerId={currentProfile.id} />}
+              <HomeIsland
+                playerId={currentProfile.id}
+                wear={closetFor(currentProfile.id).wear}
+                onPip={() => {
                   playStickerPick();
                   statHomeTap('closet');
                   setView('closet');
                 }}
-              >
-                <Pip size={96} mood={streakDays(currentProfile.id) >= 2 ? 'cheer' : 'wave'} wear={closetFor(currentProfile.id).wear} />
-              </button>
+                onOpen={() => {
+                  playStickerPick();
+                  statHomeTap('island');
+                  setView('island');
+                }}
+              />
               <div className="home-hero-main">
               {viewingFree && (
                 <button type="button" className="preview-free-pill" onClick={() => changePreviewFree(false)}>
@@ -2163,7 +2169,6 @@ export default function App() {
                 {streakDays(currentProfile.id) >= 2 && ` · 🔥 ${streakDays(currentProfile.id)} days`}
                 {Number.isFinite(dailyLeft(currentProfile.id)) && dailyLeft(currentProfile.id) > 0 && ` · ${minutesText(dailyLeft(currentProfile.id))} left today`}
               </p>
-              {cloudUser && <StickerNote key={currentProfile.id} playerId={currentProfile.id} onOpen={() => openGame('island')} />}
               {(plusStatus.why === 'trial' || !plusStatus.plus) && (
                 <button className="home-hero-plus" onClick={() => openPlus('home')}>
                   {plusStatus.why === 'trial'
@@ -2502,6 +2507,14 @@ export default function App() {
                 else goHome();
               }}
             />
+          </>
+        )}
+
+        {view === 'island' && (
+          <>
+            <AppHeader level={level} players={headerPlayers} showBack onBack={goHome} />
+            <h2 className="screen-title">Pip's Island</h2>
+            <Island key={currentProfile.id} playerId={currentProfile.id} grade={profileGrade} />
           </>
         )}
 

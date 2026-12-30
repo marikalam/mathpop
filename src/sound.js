@@ -643,3 +643,27 @@ export async function speakSteps(steps, onStep, lang) {
 // Leaving the app (muteGuard.js): anything still being said, or waiting
 // to be said, stops too.
 if (typeof window !== 'undefined') window.addEventListener('app-left', () => stopSpeaking());
+
+// A bubble popping (a sticker bubble on the home page): one quick pop and
+// a little sparkle.
+export function playBubblePop() {
+  if (soundIsOff()) return;
+  const ctx = ensureAudio();
+  const go = () => {
+    const at = ctx.currentTime + 0.01;
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(380, at);
+    osc.frequency.exponentialRampToValueAtTime(1300, at + 0.06);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.linearRampToValueAtTime(0.4, at + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.1);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(at);
+    osc.stop(at + 0.12);
+    [1760, 2349].forEach((f, i) => tone(ctx, f, at + 0.08 + i * 0.05, 0.25, 0.07));
+  };
+  if (ctx.state !== 'running') ctx.resume().then(go).catch(() => {});
+  else go();
+}
