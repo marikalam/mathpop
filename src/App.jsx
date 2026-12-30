@@ -2165,6 +2165,21 @@ export default function App() {
                   Dress and Build in the bottom corners. Tap Pip to dress
                   them, the island to build. */}
               {cloudUser && <StickerBubbles key={`sb-${currentProfile.id}`} playerId={currentProfile.id} />}
+              {/* The sky and sea behind the island: a soft wavy horizon and a
+                  couple of drifting clouds (not over a place from the closet). */}
+              {!closetFor(currentProfile.id).wear.place && (
+                <svg className="home-sea" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M0 64q50-14 100 0t100 0t100 0t100 0V200H0z" fill="#a9e1fb" />
+                  <path d="M0 74q50-12 100 0t100 0t100 0t100 0" fill="none" stroke="#fff" strokeWidth="3" opacity=".5" className="home-sea-wave" />
+                  <path d="M0 120q50-10 100 0t100 0t100 0t100 0" fill="none" stroke="#fff" strokeWidth="2" opacity=".3" className="home-sea-wave home-sea-wave2" />
+                </svg>
+              )}
+              {!closetFor(currentProfile.id).wear.place && (
+                <span className="home-clouds" aria-hidden="true">
+                  <i />
+                  <i />
+                </span>
+              )}
               <HomeIsland
                 playerId={currentProfile.id}
                 wear={closetFor(currentProfile.id).wear}
