@@ -8,7 +8,7 @@ const W = +w;
 const H = +h;
 const SLIDES = {
   '1-home': ['Math games kids ask to play', 'Pre-K to 4th grade, every question read out loud', '#5b6cff', '#7c3aed'],
-  '2-think': ['Time to think, with hints that show how', 'Ten frames, number bonds and place value, Singapore style', '#f59e0b', '#ea580c'],
+  '2-think': ['Time to think, with hints that show how', 'Pictures like ten frames and number bonds show how it works', '#f59e0b', '#ea580c'],
   '3-chess': ['Chess and checkers, taught step by step', 'Help me shows a good move and says why', '#10b981', '#0f766e'],
   '4-lava': ['Roll, solve, race to the volcano', 'Adding and taking away on a number line', '#f43f5e', '#c2410c'],
   '5-island': ['Earn shells, build your own island', 'Every purchase is a little subtraction', '#0ea5e9', '#2563eb'],
