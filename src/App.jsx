@@ -2188,7 +2188,7 @@ export default function App() {
                   setView('closet');
                 }}
               >
-                <span aria-hidden="true">👗</span> Dress
+                <span aria-hidden="true">🎩</span> Closet
               </button>
               <button
                 type="button"

@@ -145,22 +145,34 @@ const PUFF = {
   glass: ['#d6f6fc', '#7fd0de'],
   roof: ['#f26b5e', '#b83c32'],
 };
-// One round layer: a squashed bubble with a shine.
+// One layer of a building: a soft-cornered block that looks like what it
+// is (wood planks, stone bricks, a glass window), and a pointed red roof.
+// No dark spots or holes: crowded islands full of those looked like bumps.
 function Puff({ x, y, k, j }) {
   const [hi, lo] = PUFF[k];
   const yy = y - j * LAYER;
+  const L = x - 12;
+  const T = yy - LAYER;
   if (k === 'roof')
     return (
       <g>
-        <path d={`M${x - 13} ${yy}a13 13 0 0 1 26 0q-13 5 -26 0z`} fill={hi} stroke={lo} strokeWidth="1.2" />
-        <ellipse cx={x - 5} cy={yy - 7} rx="4" ry="2.4" fill="#fff" opacity=".55" />
+        <path d={`M${x - 15} ${yy}L${x - 2} ${yy - 15}Q${x} ${yy - 17} ${x + 2} ${yy - 15}L${x + 15} ${yy}Z`} fill={hi} stroke={lo} strokeWidth="1.2" strokeLinejoin="round" />
+        <path d={`M${x - 9} ${yy - 5}H${x + 9}`} stroke={lo} strokeWidth="1.2" opacity=".5" />
+        <path d={`M${x - 6} ${yy - 9}L${x - 1} ${yy - 14}`} stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity=".55" />
       </g>
     );
   return (
     <g>
-      <rect x={x - 12} y={yy - LAYER - 1} width="24" height={LAYER + 3} rx="8" fill={hi} stroke={lo} strokeWidth="1.2" opacity={k === 'glass' ? 0.85 : 1} />
-      <ellipse cx={x - 5} cy={yy - LAYER + 3} rx="4.5" ry="2.2" fill="#fff" opacity=".55" />
-      {k === 'wood' && j === 0 && <rect x={x - 3} y={yy - 8} width="6" height="8" rx="3" fill="#7a4a2a" />}
+      <rect x={L} y={T} width="24" height={LAYER + 1} rx="3" fill={hi} stroke={lo} strokeWidth="1.2" opacity={k === 'glass' ? 0.9 : 1} />
+      <rect x={L + 1} y={T + 1} width="22" height="3" rx="1.5" fill="#fff" opacity=".35" />
+      {k === 'wood' && <path d={`M${L + 2} ${T + 6.5}H${L + 22}M${L + 2} ${T + 10}H${L + 22}`} stroke={lo} strokeWidth="0.8" opacity=".55" />}
+      {k === 'stone' && <path d={`M${L + 1} ${T + 7}H${L + 23}M${x - 3} ${T + 1}V${T + 7}M${x + 5} ${T + 7}V${T + 13}M${x - 8} ${T + 7}V${T + 13}`} stroke={lo} strokeWidth="0.8" opacity=".6" />}
+      {k === 'glass' && (
+        <>
+          <path d={`M${x} ${T + 1}V${T + LAYER}M${L + 1} ${T + 7}H${L + 23}`} stroke="#fff" strokeWidth="1.2" opacity=".9" />
+          <path d={`M${L + 4} ${T + 10}l5 -6`} stroke="#fff" strokeWidth="1.6" strokeLinecap="round" />
+        </>
+      )}
     </g>
   );
 }
