@@ -85,7 +85,7 @@ import PlayerSetupCard from './PlayerSetupCard.jsx';
 import { lockFor, setLock, useLocks } from './gameLock.js';
 import { handleBack } from './backButton.js';
 import { GameLockCard, PlayTimeCard, TimerSheet, TimesUp } from './PlayTime.jsx';
-import { addMinutes, clockText, dailyLeft, earnGameTime, earning, minutesText, session, sessionLeft, startSession, useGameClock, usePlayClock } from './playTime.js';
+import { addMinutes, clockText, dailyLeft, earnGameTime, earning, minutesPerSheet, minutesText, session, sessionLeft, startSession, useGameClock, usePlayClock } from './playTime.js';
 import SignupCard from './SignupCard.jsx';
 import { canRemind, hourLabel, reminderState, turnOffReminder, turnOnReminder } from './reminder.js';
 import PlusScreen from './PlusScreen.jsx';
@@ -1012,6 +1012,15 @@ export default function App() {
   // (PlusOffer.jsx) for a grown-up: Apple's 7-day free trial.
   const [plusOffer, setPlusOffer] = useState(null);
   const freeTier = !plusStatus.plus;
+  // Pip's Island from the home card. With sheets first and no game time
+  // left, a small pop-up says to do a sheet (instead of the locked page).
+  const [islandPop, setIslandPop] = useState(false);
+  const openIsland = () => {
+    if (gamesLocked && lockMode === 'sheets') {
+      setIslandPop(true);
+      speak(`Do a math sheet first, then build on your island for ${minutesPerSheet()} minutes!`);
+    } else setView('island');
+  };
   const startSheet = () => {
     const d = dailyFor(currentProfile.id, profileGrade);
     if (freeTier && d.done >= SHEETS_A_DAY && !savedSheet(d)) {
@@ -2194,7 +2203,7 @@ export default function App() {
                 onOpen={() => {
                   playStickerPick();
                   statHomeTap('island');
-                  setView('island');
+                  openIsland();
                 }}
               />
               <button
@@ -2214,7 +2223,7 @@ export default function App() {
                 onClick={() => {
                   playStickerPick();
                   statHomeTap('island');
-                  setView('island');
+                  openIsland();
                 }}
               >
                 <span aria-hidden="true">🏝️</span> Build
@@ -3582,6 +3591,31 @@ export default function App() {
           />
         )}
       </div>
+      {islandPop && (
+        <div className="handoff-backdrop" role="dialog" aria-modal="true" aria-labelledby="island-pop-title" onClick={() => setIslandPop(false)}>
+          <div className="handoff-card" onClick={(e) => e.stopPropagation()}>
+            <div className="handoff-icon" aria-hidden="true">
+              🏝️
+            </div>
+            <h2 id="island-pop-title" className="handoff-title">
+              Sheet first!
+            </h2>
+            <p className="handoff-text">Do a math sheet, then build on your island for {minutesPerSheet()} minutes.</p>
+            <button
+              className="pill-btn-primary pill-btn-full handoff-open"
+              onClick={() => {
+                setIslandPop(false);
+                startSheet();
+              }}
+            >
+              Do a math sheet
+            </button>
+            <button className="handoff-stay" onClick={() => setIslandPop(false)}>
+              Not now
+            </button>
+          </div>
+        </div>
+      )}
       {guestMove && (
         <div className="handoff-backdrop" role="dialog" aria-modal="true" aria-labelledby="guest-move-title">
           <div className="handoff-card">
