@@ -98,7 +98,7 @@ function BarSpot({ pr, k, placed, glow, over, onTap, lit }) {
     <button
       type="button"
       data-drop={k}
-      className={`bm-spot${v !== undefined ? ' bm-spot-full' : ''}${glow ? ' toy-glow' : ''}${over ? ' bm-spot-over' : ''}${lit ? ' bm-spot-lit' : ''}`}
+      className={`bm-spot${v !== undefined ? ' bm-spot-full' : ''}${v === '?' ? ' bm-spot-q' : ''}${glow ? ' toy-glow' : ''}${over ? ' bm-spot-over' : ''}${lit ? ' bm-spot-lit' : ''}`}
       onClick={() => onTap(k)}
       aria-label={spotName(pr, k)}
     >
@@ -129,7 +129,7 @@ export function BarModel({ grade, onEnd }) {
   // The chips: the story's numbers and the ?.
   const chips = useMemo(() => shuffle(keys.map((k) => ({ k, label: k === pr.unknown ? '?' : pr.spots[k] }))), [pr]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    speak(`${pr.text.join(' ')} Drag each number onto the bars. The question mark goes where the mystery number is.`);
+    speak(`${pr.text.join(' ')} Drag each number onto the bars. The question mark goes where the answer is.`);
     setPlaced({});
     setChosen(null);
     setStep('build');
@@ -158,7 +158,7 @@ export function BarModel({ grade, onEnd }) {
           playCorrectChime();
           setStep('solve');
           setNote(null);
-          speak('You built it! Now, what is the mystery number?');
+          speak(`You built it! The question mark is the answer. ${pr.text[2]}`);
         }, 500);
       }
     } else {
@@ -166,7 +166,7 @@ export function BarModel({ grade, onEnd }) {
       const m = misses + 1;
       setMisses(m);
       setShake(chip.k + Math.random());
-      const what = chip.label === '?' ? 'The ? goes where the mystery number is: what does the question ask?' : `Which line of the story says ${chip.label}? Put it on that bar.`;
+      const what = chip.label === '?' ? 'The ? is the answer: put it where the question asks about.' : `Which line of the story says ${chip.label}? Put it on that bar.`;
       if (m >= 2) {
         setGlowSpot(chip.k);
         setNote(`Try the glowing spot: ${spotName(pr, chip.k)}.`);
@@ -182,7 +182,7 @@ export function BarModel({ grade, onEnd }) {
     onTap: (chip) => {
       setChosen(chip.k);
       playStickerPick();
-      speak(chip.label === '?' ? 'The mystery number. Where does it go?' : `${chip.label}. Where does it go?`);
+      speak(chip.label === '?' ? 'The question mark is the answer. Where does it go?' : `${chip.label}. Where does it go?`);
     },
   });
   function tapSpot(k) {
@@ -200,7 +200,7 @@ export function BarModel({ grade, onEnd }) {
       const total = score + pts;
       setScore(total);
       setNote(`Yes! ${right}! +${pts} ${pts === 1 ? 'star' : 'stars'}`);
-      speak(`Yes! The mystery number is ${right}!`);
+      speak(`Yes! The answer is ${right}!`);
       later(() => {
         if (n + 1 >= N) onEnd(total);
         else {
@@ -306,7 +306,9 @@ export function BarModel({ grade, onEnd }) {
 
       {step === 'build' ? (
         <div className="bm-chips">
-          <span className="bm-chips-label">Drag each one onto the bars</span>
+          <span className="bm-chips-label">
+            Drag each one onto the bars. The <i className="bm-q-badge">?</i> is the number you'll find.
+          </span>
           {chips.map((c) =>
             placed[c.k] !== undefined ? (
               <span key={c.k} className="bm-chip bm-chip-used" />
@@ -325,7 +327,10 @@ export function BarModel({ grade, onEnd }) {
         </div>
       ) : (
         <div className="bm-solve">
-          <span className="bm-chips-label">What is the mystery number?</span>
+          {/* The question, next to the yellow ? it stands for. */}
+          <span className="bm-ask">
+            <i className="bm-q-badge">?</i> = {pr.text[2]}
+          </span>
           <div className="bm-answers">
             {choices.map((v) => (
               <button

@@ -20007,3 +20007,13 @@ button:not(:disabled):active,
 .plt-games { list-style: none; margin: 0; padding: 4px 14px 10px; border-top: 1px solid #eef0f6; }
 .plt-games li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; font: 500 14px 'IBM Plex Sans', system-ui, sans-serif; color: #2a3350; }
 .plt-games small { color: #8a90a6; }
+
+/* Bar Model: the ? is the answer to find, in yellow everywhere. */
+.bm-q-badge { display: inline-flex; align-items: center; justify-content: center; width: 1.5em; height: 1.5em; margin: 0 2px; border-radius: 8px; background: linear-gradient(#ffe57a, #ffcf2e); box-shadow: 0 2px 0 #d9a800; color: #5b3416; font: 700 1em 'Fredoka', ui-rounded, system-ui, sans-serif; font-style: normal; vertical-align: middle; }
+.bm-spot.bm-spot-q { background: linear-gradient(#ffe57a, #ffcf2e); box-shadow: 0 3px 0 #d9a800; animation: bm-q-pulse 1.4s ease-in-out infinite; }
+.bm-spot.bm-spot-q b { color: #5b3416; }
+.bm-board-solved .bm-spot.bm-spot-q { animation: none; }
+@keyframes bm-q-pulse { 50% { transform: scale(1.1); } }
+.bm-ask { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 0 8px 4px; color: #173a66; font: 700 19px 'Fredoka', ui-rounded, system-ui, sans-serif; text-align: center; }
+.bm-ask .bm-q-badge { font-size: 22px; }
+@media (prefers-reduced-motion: reduce) { .bm-spot.bm-spot-q { animation: none; } }
