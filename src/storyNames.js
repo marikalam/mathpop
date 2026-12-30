@@ -1,10 +1,7 @@
 // The names in word problems. The player who's playing is in most of the
 // stories (about one name in two), so kids see and hear themselves in the
-// math; Aurelia and Lumia come up often too. Stories call the people in
-// them "they", whoever they are.
-const NAMES = ['Aurelia', 'Lumia', 'Julie', 'Marcus', 'Sarah', 'Alex', 'Emma', 'Jordan', 'Casey', 'Mia', 'Leo', 'Aisha', 'Ben', 'Wei', 'Zara', 'Omar', 'Ravi', 'Nora'];
-// Aurelia and Lumia come up more often than the other names.
-const FAVOURITES = ['Aurelia', 'Lumia'];
+// math. Stories call the people in them "they", whoever they are.
+const NAMES = ['Julie', 'Marcus', 'Sarah', 'Alex', 'Emma', 'Jordan', 'Casey', 'Mia', 'Leo', 'Aisha', 'Ben', 'Wei', 'Zara', 'Omar', 'Ravi', 'Nora'];
 
 let player = null;
 
@@ -27,10 +24,7 @@ export function playerName() {
 
 export function storyName() {
   const r = Math.random();
-  if (player) {
-    if (r < 0.55) return player;
-    if (r < 0.7) return pickOne(FAVOURITES);
-  } else if (r < 0.35) return pickOne(FAVOURITES);
+  if (player && r < 0.55) return player;
   return pickOne(NAMES);
 }
 
