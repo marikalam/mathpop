@@ -596,6 +596,11 @@ export async function loadMoneyProgress() {
 // The owner's stats for the other app (MathPop and PitchPop share one
 // account and database): a server function by name, null if not allowed
 // (the server lets only the stats viewers in) or offline.
+// Settings > Play times: when this family's players played, in both apps.
+export function loadMyPlayTimes(days = 21) {
+  return ownerRpc('my_play_times', { days });
+}
+
 export async function ownerRpc(name, args) {
   try {
     const { data, error } = await supabase.rpc(name, args);

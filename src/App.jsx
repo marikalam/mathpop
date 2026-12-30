@@ -1,3 +1,4 @@
+import PlayTimes from './PlayTimes.jsx';
 import { logActivity, setActivityWho, loadPopularGames } from './cloud.js';
 import { useSecretUnlock } from './secretUnlock.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -731,6 +732,7 @@ function ProgressDots({ current, total }) {
 const SETTINGS_TABS = [
   ['players', 'Players & learning', false],
   ['family', 'Family', false],
+  ['times', 'Play times', false],
   ['owner', 'Owner', true],
 ];
 
@@ -2849,6 +2851,7 @@ export default function App() {
                 </button>
               </>
             )}
+            {activeSettingsTab === 'times' && <PlayTimes signedIn={Boolean(cloudUser)} onSignIn={openAccount} />}
             {activeSettingsTab === 'family' && (
               <>
             {/* For grown-ups: what each player has done (History), how each
