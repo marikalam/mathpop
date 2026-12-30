@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Pip from './Pip.jsx';
 import { PipPals } from './Friends.jsx';
 import { dailyFor } from './dailyMath.js';
@@ -91,32 +91,13 @@ export function islandBlocks(playerId, grade) {
   return { earned, left: earned - spentOn(me.tiles), sheets: me.sheets.n, stars: totalStars(playerId), quiz, me };
 }
 
+// Each piece in the palette: the same drawing as on the island.
 function ItemArt({ id }) {
-  if (id === 'tree')
-    return (
-      <svg viewBox="0 0 20 20" aria-hidden="true">
-        <rect x="8.5" y="11" width="3" height="7" rx="1" fill="#8a5a32" />
-        <circle cx="10" cy="8" r="7" fill="#2f8a3d" />
-        <circle cx="7.5" cy="6" r="2" fill="#4cbf6b" />
-      </svg>
-    );
-  if (id === 'flowers')
-    return (
-      <svg viewBox="0 0 20 20" aria-hidden="true">
-        {[
-          [6, 6, '#f472b6'],
-          [14, 7, '#facc15'],
-          [9, 14, '#f472b6'],
-          [15, 15, '#a78bfa'],
-        ].map(([x, y, c]) => (
-          <g key={`${x}${y}`}>
-            <circle cx={x} cy={y} r="2.6" fill={c} />
-            <circle cx={x} cy={y} r="1" fill="#fff7cc" />
-          </g>
-        ))}
-      </svg>
-    );
-  return <i className={`isl-block isl-${id}`} />;
+  return (
+    <svg viewBox={id === 'tree' ? '-18 -38 36 44' : id === 'roof' ? '-17 -19 34 22' : GROUND_ONLY.has(id) ? '-18 -14 36 24' : '-15 -16 30 20'} aria-hidden="true">
+      <Thing x={0} y={0} it={id} j={0} />
+    </svg>
+  );
 }
 
 // The round island (seen a little from above): a round beach and a green
@@ -239,7 +220,86 @@ function shore(cx, cy, rx, ry, wob, seed) {
   }
   return `${d}Z`;
 }
+// Pinch to zoom the island (1x to 3x) and drag it about when zoomed, on the
+// build screen. A drag isn't a tap, so nothing is built by moving around.
+function useZoom(on) {
+  const box = useRef(null);
+  const [z, setZ] = useState({ s: 1, x: 0, y: 0 });
+  const zr = useRef(z);
+  zr.current = z;
+  const g = useRef({ pts: new Map(), start: null, moved: false });
+  const clamp = (n) => {
+    const el = box.current;
+    if (!el) return n;
+    const w = el.clientWidth;
+    const h = el.clientHeight;
+    const s = Math.min(3, Math.max(1, n.s));
+    return { s, x: Math.min(0, Math.max(w * (1 - s), n.x)), y: Math.min(0, Math.max(h * (1 - s), n.y)) };
+  };
+  const local = (e) => {
+    const r = box.current.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  };
+  const begin = () => {
+    const p = [...g.current.pts.values()];
+    const mid = p.length > 1 ? [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2] : p[0];
+    const dist = p.length > 1 ? Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) : 0;
+    g.current.start = { mid, dist, z: zr.current };
+  };
+  if (!on) return { box, style: undefined, handlers: {}, zoomed: false, reset: () => {} };
+  const handlers = {
+    onPointerDown: (e) => {
+      g.current.pts.set(e.pointerId, local(e));
+      if (g.current.pts.size === 1) g.current.moved = false;
+      begin();
+    },
+    onPointerMove: (e) => {
+      if (!g.current.pts.has(e.pointerId)) return;
+      g.current.pts.set(e.pointerId, local(e));
+      const st = g.current.start;
+      const p = [...g.current.pts.values()];
+      if (p.length > 1 && st.dist) {
+        const mid = [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2];
+        const s = Math.min(3, Math.max(1, (st.z.s * Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1])) / st.dist));
+        // Keep the spot under the fingers where it was.
+        const ix = (st.mid[0] - st.z.x) / st.z.s;
+        const iy = (st.mid[1] - st.z.y) / st.z.s;
+        setZ(clamp({ s, x: mid[0] - ix * s, y: mid[1] - iy * s }));
+        g.current.moved = true;
+      } else if (p.length === 1 && st.z.s > 1) {
+        const dx = p[0][0] - st.mid[0];
+        const dy = p[0][1] - st.mid[1];
+        if (Math.abs(dx) + Math.abs(dy) > 6) g.current.moved = true;
+        setZ(clamp({ s: st.z.s, x: st.z.x + dx, y: st.z.y + dy }));
+      }
+    },
+    onPointerUp: (e) => {
+      g.current.pts.delete(e.pointerId);
+      if (g.current.pts.size) begin();
+    },
+    onPointerCancel: (e) => {
+      g.current.pts.delete(e.pointerId);
+      if (g.current.pts.size) begin();
+    },
+    onClickCapture: (e) => {
+      if (g.current.moved) {
+        e.stopPropagation();
+        e.preventDefault();
+        g.current.moved = false;
+      }
+    },
+  };
+  return {
+    box,
+    handlers,
+    zoomed: z.s > 1.01,
+    style: { transform: `translate(${z.x}px, ${z.y}px) scale(${z.s})`, transformOrigin: '0 0' },
+    reset: () => setZ({ s: 1, x: 0, y: 0 }),
+  };
+}
+
 export function IslandMap({ tiles = {}, wear, onTile, onPip, bare = false, pipSize = 54 }) {
+  const zoom = useZoom(Boolean(onTile) && !bare);
   const order = [];
   for (let sum = 0; sum <= (SIZE - 1) * 2; sum++)
     for (let r = 0; r < SIZE; r++) {
@@ -253,8 +313,13 @@ export function IslandMap({ tiles = {}, wear, onTile, onPip, bare = false, pipSi
   const top = Math.min(CY - 118, pip.y - pipTall - 4);
   const bottom = CY + 100;
   return (
-    <div className={`isl-map isl-round${onTile ? '' : ' isl-map-view'}${bare ? ' isl-bare' : ''}`}>
-      <svg viewBox={`0 ${top} ${VW} ${bottom - top}`} role="group" aria-label="Pip's island">
+    <div ref={zoom.box} className={`isl-map isl-round${onTile ? '' : ' isl-map-view'}${bare ? ' isl-bare' : ''}${zoom.zoomed ? ' isl-zoomed' : ''}`} {...zoom.handlers}>
+      {zoom.zoomed && (
+        <button type="button" className="isl-zoom-reset" onClick={(e) => { e.stopPropagation(); zoom.reset(); }}>
+          Zoom out
+        </button>
+      )}
+      <svg style={zoom.style} viewBox={`0 ${top} ${VW} ${bottom - top}`} role="group" aria-label="Pip's island">
         {/* Ripples in the sea, a wavy beach and a soft green hill. */}
         {[0, 1, 2].map((k) => (
           <path key={k} d={shore(CX, CY + 12, 152 + k * 10, 74 + k * 5, 0.025, 2 + k)} fill="none" stroke="#fff" strokeWidth={2.4 - k * 0.6} opacity={0.5 - k * 0.13} className="isl-ripple" style={{ animationDelay: `${k * -1.1}s` }} />
@@ -433,7 +498,7 @@ export default function Island({ playerId, grade = '2' }) {
               <ItemArt id={x.id} />
             </span>
             <small>{x.name}</small>
-            <small className="isl-cost">{x.cost}</small>
+            <small className="isl-cost">{x.cost} {x.cost === 1 ? 'block' : 'blocks'}</small>
           </button>
         ))}
         <button type="button" role="radio" aria-checked={pick === 'erase'} className={`isl-pick${pick === 'erase' ? ' isl-pick-on' : ''}`} onClick={() => setPick('erase')}>
@@ -443,27 +508,24 @@ export default function Island({ playerId, grade = '2' }) {
               <path d="M3 21h18" stroke="#be123c" strokeWidth="1.6" strokeLinecap="round" />
             </svg>
           </span>
-          <small>Take off top</small>
-          <small className="isl-cost">back</small>
+          <small>Take off</small>
+          <small className="isl-cost">gives back</small>
         </button>
       </div>
       <div className="isl-earn">
         <b>Earn more blocks</b>
-        <span>
-          <span>Each right answer above</span>
-          <b>+{PER_ANSWER}</b>
+        <span className="isl-earn-chips">
+          <span>
+            ✅ Right answer <b>+{PER_ANSWER}</b>
+          </span>
+          <span>
+            ⭐ Game star <b>+{PER_STAR}</b>
+          </span>
+          <span>
+            📄 Daily sheet <b>+{PER_SHEET}</b>
+          </span>
         </span>
-        <span>
-          <span>Each star in a game level</span>
-          <b>+{PER_STAR}</b>
-        </span>
-        <span>
-          <span>Each Daily Math sheet</span>
-          <b>+{PER_SHEET}</b>
-        </span>
-        <small>
-          So far: {b.quiz} right {b.quiz === 1 ? 'answer' : 'answers'}, {b.stars} {b.stars === 1 ? 'star' : 'stars'} and {b.sheets} {b.sheets === 1 ? 'sheet' : 'sheets'}, plus {START} to start. Tap a block again to stack another on top. Taking one off gives its blocks back.
-        </small>
+        <small>Tap a spot again to stack on top. Pinch the island to zoom in.</small>
       </div>
     </div>
   );
