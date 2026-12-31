@@ -17,6 +17,7 @@ import { starsChanged } from './levels.js';
 const STORES = [
   { key: 'mathpop-levels-v1' },
   { key: 'mathpop-pip-island-v1', merge: islandTogether },
+  { key: 'mathpop-whats-new-v1' },
   { key: 'mathpop-island-v1' },
   { key: 'mathpop-progress-v3' },
   { key: 'mathpop-topic-levels-v1' },
