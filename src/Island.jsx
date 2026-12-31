@@ -5,6 +5,7 @@ import { lockFor } from './gameLock.js';
 import { dailyFor } from './dailyMath.js';
 import { totalStars, useStars } from './levels.js';
 import { gameFact, nearMisses } from './ops.js';
+import { fenceSpot, jobProgress, jobQuestions, jobToday } from './islandJobs.js';
 import { playCorrectChime, playIncorrectBuzz, playStickerPick, speak } from './sound.js';
 
 // Pip's Island (one of the games): answer math questions right here to earn
@@ -88,7 +89,7 @@ const spentOn = (tiles) => Object.values(tiles).reduce((n, v) => n + (typeof v =
 export function islandBlocks(playerId, grade) {
   const me = load(playerId, grade);
   const quiz = me.quiz || 0;
-  const earned = START + totalStars(playerId) * PER_STAR + me.sheets.n * PER_SHEET + quiz * PER_ANSWER;
+  const earned = START + totalStars(playerId) * PER_STAR + me.sheets.n * PER_SHEET + quiz * PER_ANSWER + (me.jobBonus || 0);
   return { earned, left: earned - spentOn(me.tiles), sheets: me.sheets.n, stars: totalStars(playerId), quiz, me };
 }
 
@@ -325,7 +326,7 @@ function useZoom(on) {
   };
 }
 
-export function IslandMap({ tiles = {}, wear, onTile, onPip, bare = false, pipSize = 54 }) {
+export function IslandMap({ tiles = {}, wear, onTile, onPip, bare = false, pipSize = 54, fence = null }) {
   const zoom = useZoom(Boolean(onTile) && !bare);
   const order = [];
   for (let sum = 0; sum <= (SIZE - 1) * 2; sum++)
@@ -402,9 +403,58 @@ export function IslandMap({ tiles = {}, wear, onTile, onPip, bare = false, pipSi
             </g>
           );
         })}
+        {fence && <Fence {...fence} />}
       </svg>
       </div>
     </div>
+  );
+}
+
+// A fence job's fence: a piece along each side of each square round the
+// garden, with posts. count shows a number on each piece (perimeter), area
+// a yellow numbered square in each spot inside.
+function Fence({ r0, c0, rows, cols, count, area }) {
+  const pt = (r, c) => spotAt(r, c);
+  const sides = [];
+  for (let k = 0; k < cols; k++) sides.push([pt(r0 - 0.5, c0 - 0.5 + k), pt(r0 - 0.5, c0 + 0.5 + k)]);
+  for (let k = 0; k < rows; k++) sides.push([pt(r0 - 0.5 + k, c0 + cols - 0.5), pt(r0 + 0.5 + k, c0 + cols - 0.5)]);
+  for (let k = cols - 1; k >= 0; k--) sides.push([pt(r0 + rows - 0.5, c0 + 0.5 + k), pt(r0 + rows - 0.5, c0 - 0.5 + k)]);
+  for (let k = rows - 1; k >= 0; k--) sides.push([pt(r0 + 0.5 + k, c0 - 0.5), pt(r0 - 0.5 + k, c0 - 0.5)]);
+  const squares = [];
+  for (let r = r0; r < r0 + rows; r++) for (let c = c0; c < c0 + cols; c++) squares.push(pt(r, c));
+  return (
+    <g className="isl-fence" pointerEvents="none">
+      {squares.map((q, k) => (
+        <path key={k} d={`M${q.x} ${q.y - DY + 1.5}l${DX - 2} ${DY - 1.5}l${-DX + 2} ${DY - 1.5}l${-DX + 2} ${-DY + 1.5}z`} fill={area ? 'rgba(255,236,140,.8)' : 'rgba(255,255,255,.2)'} stroke={area ? '#e0a800' : 'none'} strokeWidth=".8" />
+      ))}
+      {area &&
+        squares.map((q, k) => (
+          <text key={k} x={q.x} y={q.y + 3} textAnchor="middle" fontFamily="Fredoka, sans-serif" fontWeight="700" fontSize="8" fill="#7a5200">
+            {k + 1}
+          </text>
+        ))}
+      {sides.map(([a, b], k) => (
+        <g key={k}>
+          {[-4, -8].map((dy) => (
+            <line key={dy} x1={a.x} y1={a.y + dy} x2={b.x} y2={b.y + dy} stroke="#a0632c" strokeWidth="2.2" strokeLinecap="round" />
+          ))}
+          <rect x={a.x - 1.6} y={a.y - 11} width="3.2" height="11" rx="1" fill="#7a4520" />
+        </g>
+      ))}
+      {count &&
+        sides.map(([a, b], k) => {
+          const x = (a.x + b.x) / 2;
+          const y = (a.y + b.y) / 2 - 16;
+          return (
+            <g key={k} className="isl-fence-n" style={{ animationDelay: `${k * 0.25}s` }}>
+              <circle cx={x} cy={y} r="6" fill="#ffd23f" stroke="#fff" strokeWidth="1.2" />
+              <text x={x} y={y + 2.6} textAnchor="middle" fontFamily="Fredoka, sans-serif" fontWeight="700" fontSize="7.5" fill="#5b3416">
+                {k + 1}
+              </text>
+            </g>
+          );
+        })}
+    </g>
   );
 }
 
@@ -498,8 +548,46 @@ export default function Island({ playerId, grade = '2', onDress, onBack }) {
     redraw((n) => n + 1);
   }
 
+  // Pip's job today, at the child's level: build it, then a question or two.
+  const job = jobToday(playerId, grade);
+  const jobDone = b.me.job?.day === job.day && b.me.job?.done;
+  const prog = jobProgress(job, tiles);
+  const [jobOpen, setJobOpen] = useState(true);
+  const [jq, setJq] = useState(null); // { list, at, wrong, help }
+  const [cheer, setCheer] = useState(false);
+  const fence = fenceSpot(job);
+  const asking = !jobDone && prog.ready && jobOpen;
+  const questions = jq || (asking ? { list: jobQuestions(job), at: 0, wrong: [], help: false } : null);
+  if (asking && !jq) setJq(questions);
+  function jobAnswer(n) {
+    const now = questions.list[questions.at];
+    if (n !== now.answer) {
+      playIncorrectBuzz();
+      const wrong = [...questions.wrong, n];
+      setJq({ ...questions, wrong, help: questions.help || wrong.length >= 2 });
+      speak(wrong.length >= 2 && fence && questions.at === 0 ? "Not quite. Let's count them together." : 'Not quite. Try again!');
+      return;
+    }
+    playCorrectChime();
+    if (questions.at + 1 < questions.list.length) {
+      setJq({ ...questions, at: questions.at + 1, wrong: [], help: false });
+      speak(`${n}. Right! ${questions.list[questions.at + 1].ask}`);
+      return;
+    }
+    const all = readAll();
+    all[playerId] = { ...b.me, job: { day: job.day, done: true }, jobBonus: (b.me.jobBonus || 0) + job.reward };
+    writeAll(all);
+    setJq(null);
+    setCheer(true);
+    speak(`${n}. Right! Job done! You earned ${job.reward} blocks. Pip will have a new job tomorrow.`);
+    setTimeout(() => setCheer(false), 6000);
+  }
+  const cur = !jobDone && jobOpen && questions ? questions.list[questions.at] : null;
+  const showFence = fence && !jobDone ? { ...fence, count: Boolean(cur && questions.help && questions.at === 0), area: Boolean(cur && questions.at === 1) } : null;
+
   // Friends and how to earn blocks: a sheet that slides up over the island.
   const [more, setMore] = useState(false);
+
   const blocks = String(Math.max(0, b.left));
   return (
     <div className="isl isl-full">
@@ -517,6 +605,12 @@ export default function Island({ playerId, grade = '2', onDress, onBack }) {
           <span className="isl-count-word">{b.left === 1 ? 'block' : 'blocks'}</span>
         </button>
         <span className="isl-top-gap" />
+        {!jobDone && !jobOpen && (
+          <button type="button" className="isl-glass isl-job-btn" onClick={() => setJobOpen(true)} aria-label="Pip's job">
+            <span aria-hidden="true">📋</span>
+            {prog.ready && <i className="isl-job-dot" />}
+          </button>
+        )}
         {onDress && (
           <button type="button" className="isl-glass isl-dress" onClick={onDress}>
             <span aria-hidden="true">🎩</span> Dress
@@ -527,9 +621,64 @@ export default function Island({ playerId, grade = '2', onDress, onBack }) {
           <span className="isl-more-word">Friends</span>
         </button>
       </div>
+      {cheer && (
+        <div className="isl-job isl-glass-card isl-job-cheer" role="status">
+          <span className="isl-job-pip">
+            <Pip size={40} mood="cheer" />
+          </span>
+          <span className="isl-job-text">
+            <b>Job done! 🎉</b>
+            <small>+{job.reward} blocks · a new job tomorrow</small>
+          </span>
+        </div>
+      )}
+      {!cheer && !jobDone && jobOpen && (
+        <div className="isl-job isl-glass-card">
+          <div className="isl-job-head">
+            <span className="isl-job-pip">
+              <Pip size={40} mood={cur ? 'cheer' : 'wave'} />
+            </span>
+            <span className="isl-job-text">
+              <small>{cur ? (job.kind === 'fence' ? `Fence job · +${job.reward} blocks` : 'All built! 🎉') : `Pip's job today · +${job.reward} blocks`}</small>
+              <b>{cur ? cur.ask : prog.title}</b>
+            </span>
+            <button type="button" className="isl-job-x" aria-label="Hide the job" onClick={() => setJobOpen(false)}>
+              ×
+            </button>
+          </div>
+          {cur ? (
+            <>
+              <div className="isl-job-show">
+                {cur.show}
+                {questions.help && fence && questions.at === 0 && <em>Count the yellow numbers on the fence</em>}
+                {fence && questions.at === 1 && <em>Count the yellow squares</em>}
+              </div>
+              <div className="isl-job-picks">
+                {cur.picks.map((n) => (
+                  <button key={n} type="button" disabled={questions.wrong.includes(n)} onClick={() => jobAnswer(n)}>
+                    {n}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="isl-job-steps">
+                {prog.steps.map((st, k) => (
+                  <span key={k} className={st.done ? 'on' : ''}>
+                    {st.done ? '✓ ' : ''}
+                    {st.label}
+                  </span>
+                ))}
+              </div>
+              {prog.hint && <div className="isl-job-hint">{prog.hint}</div>}
+            </>
+          )}
+        </div>
+      )}
       {/* Sheets first: the sheets already earn the play time, so no
           extra questions here. */}
-      {!sheetsFirst && (
+      {!sheetsFirst && (jobDone || !jobOpen) && !cheer && (
         <div className="isl-quiz isl-glass-card">
           <span className="isl-quiz-q">
             {q.text} = ?<small>+{PER_ANSWER} blocks</small>
@@ -544,7 +693,7 @@ export default function Island({ playerId, grade = '2', onDress, onBack }) {
         </div>
       )}
       <div className="isl-stage">
-        <IslandMap tiles={tiles} onTile={place} onPip={onDress || (() => speak(Object.keys(tiles).length ? 'I love my island!' : "Let's build something!"))} />
+        <IslandMap tiles={tiles} fence={showFence} onTile={place} onPip={onDress || (() => speak(Object.keys(tiles).length ? 'I love my island!' : "Let's build something!"))} />
       </div>
       <div className="isl-palette isl-glass-card" role="radiogroup" aria-label="What to place">
         {ITEMS.map((x) => (
