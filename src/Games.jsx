@@ -938,6 +938,17 @@ function Shapes({ grade, onEnd }) {
   );
 }
 
+const NOT_FULL = ['island', 'artStudio'];
+// Each game's world when it fills the screen (App.css .gfull[data-theme]).
+const GAME_THEME = {
+  make10: 'felt', makeTen: 'felt', bondPop: 'felt', takeTen: 'felt', doubleUp: 'felt',
+  bakery: 'bakery', snake: 'lawn', toyShop: 'shop', clock: 'sunny', pizza: 'pizza',
+  goFish: 'cards', tapMatch: 'cards', piMemory: 'cards', domino: 'cards',
+  digDown: 'dig', lavaRun: 'lava', roboCode: 'lava', shipHunt: 'sea', mathIsland: 'sea',
+  shapes: 'lilac', shapeFit: 'lilac', carPark: 'pink', sumGridRush: 'pink', timesTiles: 'pink',
+  logicLock: 'mint', crossSums: 'mint', petSudoku: 'mint',
+  chess: 'table', checkers: 'table', reversi: 'table', go: 'table', chineseCheckers: 'table', cubeCoach: 'table',
+};
 const FULL_ARCADE = ['snipDrop', 'pipHop', 'numberRun', 'gardenGuard', 'popDefense', 'sweetTens', 'numberKeys', 'pipLaunch', 'shapeDash', 'fruitSlice', 'hoopHop'];
 const PLAY = {
   bubbles: Bubbles,
@@ -1092,7 +1103,7 @@ function LevelResult({ r }) {
   );
 }
 
-export function Game({ game, playerId, grade: homeGrade, step, onDone, stickerSlot, onExit, lang }) {
+export function Game({ game, playerId, grade: homeGrade, step, onDone, stickerSlot, onExit, onBack, lang }) {
   const info = GAMES.find((g) => g.id === game);
   // Japanese only for the games that have it (the rest stay in English).
   const ja = lang === 'ja' && Boolean(info.ja);
@@ -1340,6 +1351,25 @@ export function Game({ game, playerId, grade: homeGrade, step, onDone, stickerSl
           {levelGame && levelAt !== null && <div className="bub-level">{levelChip}</div>}
         </div>
         {play}
+      </div>
+    );
+  // Every other game fills the screen too, in its own world (a bakery,
+  // a wooden table, lava ...), with the back button floating on top.
+  if (!NOT_FULL.includes(game))
+    return (
+      <div className="gfull" data-theme={GAME_THEME[game] || 'sky'} data-game={game}>
+        <div className="gfull-bar">
+          <button type="button" className="bub-back" aria-label="Back" onClick={onBack || onExit}>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <b className="gfull-title">{ja && info.ja ? info.ja.title : info.title}</b>
+        </div>
+        <div className="gfull-body">
+          {levelGame && levelAt !== null && levelChip}
+          {play}
+        </div>
       </div>
     );
   return levelGame && levelAt !== null ? (
