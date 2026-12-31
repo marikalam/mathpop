@@ -211,7 +211,7 @@ const newBubble = (value, slot, fromBottom = false) => {
   return { id: ++bubbleId, value, slot, speed, depth: rand(88, 108) / 100, delay: fromBottom ? rand(0, 8) / 10 : -rand(15, 55) / 100 * speed };
 };
 
-function Bubbles({ grade, onEnd }) {
+function Bubbles({ grade, onEnd, top, onExit }) {
   const seconds = 60;
   const left = useCountdown(seconds, true);
   const [round, setRound] = useState(() => bubbleRound(grade));
@@ -255,9 +255,25 @@ function Bubbles({ grade, onEnd }) {
   }
 
   return (
-    <div className="game game-bubbles">
-      <TimerBar left={left} seconds={seconds} score={score} label="popped" />
-      <div className="game-question">{round.text}</div>
+    <div className="game game-bubbles bub-full">
+      {/* The whole screen is the sea; the timer, score and question float
+          on top (like Pip's Island). */}
+      <div className="bub-hud">
+        <div className="bub-hud-row">
+          {onExit && (
+            <button type="button" className="bub-back" aria-label="Back" onClick={onExit}>
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+          <div className="bub-timer">
+            <TimerBar left={left} seconds={seconds} score={score} label="popped" />
+          </div>
+        </div>
+        {top && <div className="bub-level">{top}</div>}
+        <div className="game-question bub-q">{round.text}</div>
+      </div>
       <div className="bubble-tank bubble-sea">
         {/* Under the sea: light from above, sand and seaweed below, a fish,
             and little far-away bubbles drifting up (just for looks). */}
@@ -275,9 +291,10 @@ function Bubbles({ grade, onEnd }) {
             key={b.id}
             type="button"
             className={`bubble${popped === b.id ? ' bubble-pop' : ''}${wobble === b.id ? ' bubble-wobble' : ''}`}
-            style={{ left: `${4 + b.slot * 19}%`, '--depth': b.depth, animationDuration: `${b.speed}s`, animationDelay: `${b.delay}s` }}
+            // Full screen: the same speed as before over the taller sea.
+            style={{ left: `${3 + b.slot * 19}%`, '--depth': b.depth, animationDuration: `${b.speed * 1.6}s`, animationDelay: `${b.delay * 1.6}s` }}
             onClick={() => tap(b)}
-            onAnimationEnd={(e) => e.animationName === 'bubble-rise' && again(b)}
+            onAnimationEnd={(e) => /^bubble-rise/.test(e.animationName) && again(b)}
           >
             {b.value}
           </button>
@@ -1301,6 +1318,9 @@ export function Game({ game, playerId, grade: homeGrade, step, onDone, stickerSl
     );
   }
   const Play = PLAY[game];
+  // Pop the Bubbles fills the screen: its level chip and a way out go
+  // inside it.
+  if (game === 'bubbles') return <Play key={run} grade={grade} step={step} onEnd={end} lang={ja ? 'ja' : 'en'} playerId={playerId} top={levelAt !== null ? levelChip : null} onExit={onExit} />;
   const play = <Play key={run} grade={grade} step={step} onEnd={end} lang={ja ? 'ja' : 'en'} playerId={playerId} />;
   return levelGame && levelAt !== null ? (
     <>

@@ -20616,3 +20616,22 @@ button.home-chip { cursor: pointer; }
 .pl-remove { width: 100%; min-height: 52px; border: 0; background: none; color: #d93a3a; font: 600 16px 'Fredoka', sans-serif; cursor: pointer; }
 .pl-wrap .sgm-card { margin: 0; }
 .pl-full { cursor: default; color: #7b859c; font: 500 14px "IBM Plex Sans", system-ui, sans-serif; }
+/* Pop the Bubbles, full screen: the sea fills the screen and the timer,
+   score and question float on top. */
+.game-bubbles.bub-full { position: fixed; inset: 0; z-index: 60; max-width: none; margin: 0; padding: 0; gap: 0; display: block; overflow: hidden; background: linear-gradient(180deg, #8fdcff 0%, #3eaef0 45%, #1d79c9 100%); }
+.bub-full .bubble-tank { position: absolute; inset: 0; height: auto; min-height: 0; border-radius: 0; background: transparent; }
+.bub-hud { position: absolute; left: 0; right: 0; top: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top, 0px) + 12px) 14px 0; pointer-events: none; }
+.bub-hud > * { pointer-events: auto; }
+.bub-hud-row { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 560px; }
+.bub-back { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid rgba(255, 255, 255, .7); background: rgba(255, 255, 255, .28); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #0d3a73; cursor: pointer; box-shadow: 0 6px 14px -8px rgba(0, 40, 100, .6); }
+.bub-timer { flex: 1; min-width: 0; padding: 8px 14px 10px; border-radius: 18px; border: 1.5px solid rgba(255, 255, 255, .7); background: rgba(255, 255, 255, .3); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 6px 14px -8px rgba(0, 40, 100, .6); }
+.bub-timer .mm-top { font-size: 18px; color: #0d3a73; }
+.bub-timer .mm-bar { margin-top: 6px; }
+.bub-level .lvl-chip { margin: 0; }
+.bub-q.game-question { margin: 2px 0 0; padding: 10px 26px; background: rgba(13, 42, 90, .88); box-shadow: 0 10px 24px -12px rgba(0, 20, 60, .7); font-size: 36px; }
+.bub-full .bubble { width: calc(19% * var(--depth, 1)); bottom: -120px; animation-name: bubble-rise-full; font-size: clamp(22px, 7vw, 34px); }
+@keyframes bubble-rise-full { from { transform: translateY(0); } to { transform: translateY(calc(-100vh - 140px)); } }
+.bub-full .bs-far { animation-name: bs-far-full; }
+@keyframes bs-far-full { to { transform: translateY(-100vh); opacity: .2; } }
+.bub-full .bs-sand { height: 120px; bottom: -56px; }
+.bub-full .bs-weed { bottom: 40px; }
