@@ -11,7 +11,7 @@ const SLIDES = {
   '2-think': ['Time to think, with hints that show how', 'Pictures like ten frames and number bonds show how it works', '#f59e0b', '#ea580c'],
   '3-chess': ['Chess and checkers, taught step by step', 'Help me shows a good move and says why', '#10b981', '#0f766e'],
   '4-lava': ['Roll, solve, race to the volcano', 'Adding and taking away on a number line', '#f43f5e', '#c2410c'],
-  '5-island': ['Earn shells, build your own island', 'Every purchase is a little subtraction', '#0ea5e9', '#2563eb'],
+  '5-island': ['Build your own island with Pip', 'A building job every day, with math to solve', '#0ea5e9', '#2563eb'],
   '6-shapes': ['Puzzles that grow with your child', 'Levels get harder as they play', '#8b5cf6', '#db2777'],
 };
 (async () => {
