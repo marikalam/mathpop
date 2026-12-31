@@ -938,6 +938,7 @@ function Shapes({ grade, onEnd }) {
   );
 }
 
+const FULL_ARCADE = ['snipDrop', 'pipHop', 'numberRun', 'gardenGuard', 'popDefense', 'sweetTens', 'numberKeys', 'pipLaunch', 'shapeDash', 'fruitSlice', 'hoopHop'];
 const PLAY = {
   bubbles: Bubbles,
   make10: Make10,
@@ -1323,8 +1324,24 @@ export function Game({ game, playerId, grade: homeGrade, step, onDone, stickerSl
   const Play = PLAY[game];
   // Pop the Bubbles fills the screen: its level chip and a way out go
   // inside it.
-  if (game === 'bubbles' || game === 'numberKeys') return <Play key={run} grade={grade} step={step} onEnd={end} lang={ja ? 'ja' : 'en'} playerId={playerId} top={levelAt !== null ? levelChip : null} onExit={onExit} />;
+  if (game === 'bubbles') return <Play key={run} grade={grade} step={step} onEnd={end} lang={ja ? 'ja' : 'en'} playerId={playerId} top={levelAt !== null ? levelChip : null} onExit={onExit} />;
   const play = <Play key={run} grade={grade} step={step} onEnd={end} lang={ja ? 'ja' : 'en'} playerId={playerId} />;
+  // The action games fill the screen too: the game itself edge to edge,
+  // with a back button, the level, hearts and score floating on top.
+  if (FULL_ARCADE.includes(game))
+    return (
+      <div className="arc-full">
+        <div className="arc-full-bar">
+          <button type="button" className="bub-back" aria-label="Back" onClick={onExit}>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          {levelGame && levelAt !== null && <div className="bub-level">{levelChip}</div>}
+        </div>
+        {play}
+      </div>
+    );
   return levelGame && levelAt !== null ? (
     <>
       {levelChip}
