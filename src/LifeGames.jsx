@@ -573,6 +573,15 @@ function BigClock({ time, size = 250, onSet, step = 1, hourOnly = false, ghost =
           </text>
         );
       })}
+      {/* The minutes (00, 05 ... 55) on the rim, like a teaching clock. */}
+      {Array.from({ length: 12 }, (_, i) => {
+        const a = (i * 30 * Math.PI) / 180;
+        return (
+          <text key={`m${i}`} x={100 + 90 * Math.sin(a)} y={100 - 90 * Math.cos(a) + 3.6} textAnchor="middle" className="clk-min-num">
+            {String(i * 5).padStart(2, '0')}
+          </text>
+        );
+      })}
       {ghost !== null && hand(ghost, 'clk-ghost')}
       {hand(time, 'clk-hands')}
       <circle cx="100" cy="100" r="7" fill="#173a66" />

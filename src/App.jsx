@@ -2483,6 +2483,17 @@ export default function App() {
           <>
             <AppHeader level={level} players={headerPlayers} showBack onBack={goHome} />
             <h2 className="screen-title">Mad Minute</h2>
+            {/* Full screen in a red arena, like the other games. */}
+            <div className="gfull" data-theme="arena">
+              <div className="gfull-bar">
+                <button type="button" className="bub-back" aria-label="Back" onClick={goHome}>
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                    <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+                <b className="gfull-title">Mad Minute</b>
+              </div>
+              <div className="gfull-body">
             <MadMinute
               key={`${currentProfile.id}-${level}-${madKey}`}
               playerId={currentProfile.id}
@@ -2501,6 +2512,8 @@ export default function App() {
                 </p>
               }
             />
+              </div>
+            </div>
           </>
         )}
 
@@ -2540,6 +2553,7 @@ export default function App() {
                 statRoundDone({ grade: gradeInfo(level).id, topic: `game-${id}`, lang: langFor(currentProfile.id) === 'ja' && hasJa(id) ? 'ja' : 'en', correct: score, total: Math.max(1, score) });
               }}
               onExit={goHome}
+              onBack={() => handleBack() || goHome()}
               stickerSlot={
                 <p className="star-earned">
                   +1 <span className="closet-star">★</span> ·{' '}
