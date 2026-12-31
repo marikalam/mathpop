@@ -148,6 +148,13 @@ export const levelOf = (step) => {
 // Every sheet has 20 questions: 18 at the step, and 2 review questions
 // from steps already mastered (from the step before, once past step 5).
 export const SHEET_SIZE = 20;
+// Harder steps (each question takes a while, like borrowing or three
+// digits) get shorter sheets, so a sheet stays a few minutes long:
+// 8 to 11 seconds a question: 15 questions; 12 or more: 12.
+export const sheetSize = (step) => {
+  const secs = STEPS[step]?.[2] || 0;
+  return secs >= 12 ? 12 : secs >= 8 ? 15 : SHEET_SIZE;
+};
 const REVIEW = 2;
 // Times tables in every sheet (a grown-up turns it on for a player who
 // isn't at the times tables yet): 5 of the 20 questions come from the
@@ -297,10 +304,11 @@ export function makeSheet(step, mulStep = null) {
     }
     return out;
   }
+  const size = sheetSize(step);
   const review = step >= TRACE + 5 ? REVIEW : 0;
   const out = [];
   const fresh = (q) => !(out.length && out[out.length - 1].text === q.text) && out.filter((x) => x.text === q.text).length < 2;
-  for (let t = 0; out.length < SHEET_SIZE - review && t < 400; t++) {
+  for (let t = 0; out.length < size - review && t < 400; t++) {
     const q = make();
     if (fresh(q)) out.push(q);
   }
@@ -322,10 +330,10 @@ export function makeSheet(step, mulStep = null) {
       }
     }
   }
-  while (out.length < SHEET_SIZE) out.push(make());
+  while (out.length < size) out.push(make());
   // Times tables mixed in: spread through the sheet, in place of step questions.
   if (mulStep !== null) {
-    const spots = [3, 7, 11, 15, 18].slice(0, MUL_COUNT);
+    const spots = [3, 7, 11, 15, 18].filter((at) => at < size).slice(0, MUL_COUNT);
     for (const at of spots) {
       for (let t = 0; t < 40; t++) {
         const q = STEPS[mulStep][1]();
@@ -339,7 +347,7 @@ export function makeSheet(step, mulStep = null) {
   return out;
 }
 // The goal time: 1.5 times each step's seconds per question (kid-friendly).
-export const goalSeconds = (step) => (isTraceStep(step) ? STEPS[step][2] * TRACE_COUNT : Math.round(STEPS[step][2] * 1.5) * SHEET_SIZE);
+export const goalSeconds = (step) => (isTraceStep(step) ? STEPS[step][2] * TRACE_COUNT : Math.round(STEPS[step][2] * 1.5) * sheetSize(step));
 
 // Saves a finished sheet and moves the step. Returns what happened (and
 // newLevel when a step up starts a new level): 'up' (mastered: next step), 'great' (one more great sheet to move up),
