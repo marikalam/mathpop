@@ -7,7 +7,10 @@ import { playCorrectChime, playStickerPick, speak, speakInLanguage } from './sou
 // as the player earns stars. Tap one that's unlocked to put
 // it on (tap again to take it off); the first time, Pip cheers. A locked
 // one says how many more stars it needs.
-export default function PipCloset({ playerId, lang = 'en' }) {
+// On Pip's Island (island): the closet slides up over the island, with a big
+// Pip standing above it and the outfits in a glass panel; Done goes back to
+// building.
+export default function PipCloset({ playerId, lang = 'en', island = false, onDone }) {
   // Japanese (the player's language is 日本語): words, item names and voice.
   const ja = lang === 'ja';
   const say = (text) => (ja ? speakInLanguage(text, 'ja-JP') : speak(text));
@@ -99,11 +102,12 @@ export default function PipCloset({ playerId, lang = 'en' }) {
     say(line);
   }
 
-  return (
-    <div className="closet">
-      <div className="closet-stars" aria-label={ja ? `つかえる ほし ${toSpend}こ` : `${toSpend} stars to spend`}>
-        <span className="closet-star">★</span> {toSpend} <small className="closet-stars-label">{ja ? 'つかえる' : 'to spend'}</small>
-      </div>
+  const stars = (
+    <div className="closet-stars" aria-label={ja ? `つかえる ほし ${toSpend}こ` : `${toSpend} stars to spend`}>
+      <span className="closet-star">★</span> {toSpend} <small className="closet-stars-label">{ja ? 'つかえる' : 'to spend'}</small>
+    </div>
+  );
+  const stage = (
       <div className="closet-stage">
         {note && (
           <div className="closet-bubble">
@@ -128,9 +132,12 @@ export default function PipCloset({ playerId, lang = 'en' }) {
           </div>
         )}
         <span key={cheer} className={cheer ? 'closet-pip closet-pip-pop' : 'closet-pip'}>
-          <Pip size={150} mood={cheer ? 'cheer' : 'wave'} wear={closet.wear} scene />
+          <Pip size={island ? 170 : 150} mood={cheer ? 'cheer' : 'wave'} wear={closet.wear} scene />
         </span>
       </div>
+  );
+  const picker = (
+    <>
       <div className="closet-tabs" role="tablist">
         {CLOSET_KINDS.map(([id, label, jaLabel]) => (
           <button
@@ -180,6 +187,28 @@ export default function PipCloset({ playerId, lang = 'en' }) {
           </span>
         </div>
       )}
+    </>
+  );
+  if (island)
+    return (
+      <div className="closet closet-island">
+        {stage}
+        <div className="closet-panel">
+          <div className="closet-panel-top">
+            {stars}
+            <button type="button" className="closet-done" onClick={onDone}>
+              {ja ? 'できた' : 'Done'}
+            </button>
+          </div>
+          {picker}
+        </div>
+      </div>
+    );
+  return (
+    <div className="closet">
+      {stars}
+      {stage}
+      {picker}
     </div>
   );
 }

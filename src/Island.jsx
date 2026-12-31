@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import Pip from './Pip.jsx';
 import { PipPals } from './Friends.jsx';
+import PipCloset from './PipCloset.jsx';
+import { closetFor } from './pipCloset.js';
 import { lockFor } from './gameLock.js';
 import { dailyFor } from './dailyMath.js';
 import { totalStars, useStars } from './levels.js';
@@ -606,7 +608,7 @@ export function HomeIsland({ playerId, wear, onOpen, onPip }) {
   );
 }
 
-export default function Island({ playerId, grade = '2', onDress, onBack }) {
+export default function Island({ playerId, grade = '2', lang = 'en', onBack }) {
   useStars();
   const sheetsFirst = lockFor(playerId) === 'sheets';
   const [, redraw] = useState(0);
@@ -714,10 +716,13 @@ export default function Island({ playerId, grade = '2', onDress, onBack }) {
 
   // Friends and how to earn blocks: a sheet that slides up over the island.
   const [more, setMore] = useState(false);
+  // Tap Pip to dress them: the closet slides up over the island.
+  const [dressing, setDressing] = useState(false);
+  const wear = closetFor(playerId).wear;
 
   const blocks = String(Math.max(0, b.left));
   return (
-    <div className="isl isl-full">
+    <div className={`isl isl-full${dressing ? ' isl-dressing' : ''}`}>
       {/* The whole screen is the island; what to place floats on top. */}
       <div className="isl-top">
         {onBack && (
@@ -736,11 +741,6 @@ export default function Island({ playerId, grade = '2', onDress, onBack }) {
           <button type="button" className="isl-glass isl-job-btn" onClick={() => setJobOpen(true)} aria-label="Pip's job">
             <span aria-hidden="true">📋</span>
             {prog.ready && <i className="isl-job-dot" />}
-          </button>
-        )}
-        {onDress && (
-          <button type="button" className="isl-glass isl-dress" onClick={onDress}>
-            <span aria-hidden="true">🎩</span> Dress
           </button>
         )}
         <button type="button" className="isl-glass isl-more-btn" onClick={() => setMore(true)}>
@@ -820,7 +820,16 @@ export default function Island({ playerId, grade = '2', onDress, onBack }) {
         </div>
       )}
       <div className="isl-stage">
-        <IslandMap tiles={tiles} fence={showFence} onTile={place} onPip={onDress || (() => speak(Object.keys(tiles).length ? 'I love my island!' : "Let's build something!"))} />
+        <IslandMap
+          tiles={tiles}
+          wear={wear}
+          fence={showFence}
+          onTile={place}
+          onPip={() => {
+            playStickerPick();
+            setDressing(true);
+          }}
+        />
       </div>
       <div className="isl-palette isl-glass-card" role="radiogroup" aria-label="What to place">
         {ITEMS.map((x) => (
@@ -842,6 +851,11 @@ export default function Island({ playerId, grade = '2', onDress, onBack }) {
           <small>Take off</small>
         </button>
       </div>
+      {dressing && (
+        <div className="isl-dress-layer">
+          <PipCloset key={playerId} playerId={playerId} lang={lang} island onDone={() => { playStickerPick(); setDressing(false); }} />
+        </div>
+      )}
       {more && (
         <div className="isl-sheet-back" onClick={() => setMore(false)}>
           <div className="isl-sheet" role="dialog" aria-label="Friends and blocks" onClick={(e) => e.stopPropagation()}>
