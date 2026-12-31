@@ -9,6 +9,8 @@ import { LEVELS, MUL_COUNT, SHEETS_A_DAY, STEPS, dailyFor, exploreOn, gradeLike,
 // tables, Tap & learn), how they're doing, and Remove at the bottom.
 // Changes save on their own (onCommit), so there's no Save button.
 
+// Up to 6 children in a family.
+export const MAX_CHILDREN = 6;
 const TAP_LEARN_UNTIL = STEPS.findIndex((x) => x[0] === 'Trace 1, 2 and 3') + 8;
 const TIMES_FROM = STEPS.findIndex((x) => x[0] === 'Times 2 and 10');
 
@@ -67,6 +69,9 @@ export default function PlayersSettings({ players, progressFor, onRename, onRemo
             </li>
           );
         })}
+        {players.length >= MAX_CHILDREN ? (
+          <li className="pl-row pl-full">A family can have up to {MAX_CHILDREN} children.</li>
+        ) : (
         <li>
           {adding ? (
             <form className="pl-row pl-add-form" onSubmit={add}>
@@ -85,6 +90,7 @@ export default function PlayersSettings({ players, progressFor, onRename, onRemo
             </button>
           )}
         </li>
+        )}
       </ul>
       <p className="pl-foot">Tap a child to change their name, Daily Math step and times tables. Changes save on their own.{syncNote ? ` ${syncNote}` : ''}</p>
     </div>
