@@ -153,11 +153,21 @@ export async function refreshPlus(user) {
 
 // Without Plus, each day on this device: one math sheet, one game, one round.
 const FREE_GAME_KEY = 'mathpop-free-game-v1';
-export function freeGameLeft() {
-  return read(FREE_GAME_KEY) !== today();
+// Without Plus: one free game and one free round a day, for each child
+// (an older copy kept one day for the whole device: that counts for all).
+const usedToday = (key, playerId) => {
+  const v = read(key);
+  return v === today() || (v && typeof v === 'object' && v[playerId] === today());
+};
+const markToday = (key, playerId) => {
+  const v = read(key);
+  write(key, { ...(v && typeof v === 'object' ? v : {}), [playerId]: today() });
+};
+export function freeGameLeft(playerId) {
+  return !usedToday(FREE_GAME_KEY, playerId);
 }
-export function spendFreeGame() {
-  write(FREE_GAME_KEY, today());
+export function spendFreeGame(playerId) {
+  markToday(FREE_GAME_KEY, playerId);
 }
 // Without Plus: one visit to Pip's Island a day, for each child.
 const FREE_ISLAND_KEY = 'mathpop-free-island-v1';
@@ -175,12 +185,12 @@ export function trialOffer(product) {
 }
 
 // Without Plus: one free round a day, on this device.
-export function freeRoundLeft() {
-  return read(FREE_ROUND_KEY) !== today();
+export function freeRoundLeft(playerId) {
+  return !usedToday(FREE_ROUND_KEY, playerId);
 }
 
-export function spendFreeRound() {
-  write(FREE_ROUND_KEY, today());
+export function spendFreeRound(playerId) {
+  markToday(FREE_ROUND_KEY, playerId);
 }
 
 // Whole days left in the free trial (1 on its last day).
