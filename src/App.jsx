@@ -1,6 +1,6 @@
 import PlayTimes from './PlayTimes.jsx';
 import { WhatsNewButton } from './WhatsNew.jsx';
-import PlayersSettings from './PlayersSettings.jsx';
+import PlayersSettings, { MAX_CHILDREN } from './PlayersSettings.jsx';
 import { FriendsSettings, PopNews, StickerBubbles } from './Friends.jsx';
 import Island, { HomeIsland } from './Island.jsx';
 import { logActivity, setActivityWho, loadPopularGames } from './cloud.js';
@@ -1536,7 +1536,7 @@ export default function App() {
     if (!keptIds.has(profile)) setProfile(cleaned[0].id);
   }
   const renamePlayer = (id, name) => commitPlayers(profiles.map((p) => (p.id === id ? { ...p, name } : p)));
-  const addChild = (name) => commitPlayers([...profiles, { id: newPlayerId(name), name, grade: currentProfile.grade || DEFAULT_GRADE }]);
+  const addChild = (name) => profiles.length < MAX_CHILDREN && commitPlayers([...profiles, { id: newPlayerId(name), name, grade: currentProfile.grade || DEFAULT_GRADE }]);
   function removeChild(id) {
     const target = profiles.find((p) => p.id === id);
     if (!target || profiles.length === 1) return false;

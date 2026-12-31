@@ -20615,3 +20615,4 @@ button.home-chip { cursor: pointer; }
 .pl-danger { margin-top: 22px; }
 .pl-remove { width: 100%; min-height: 52px; border: 0; background: none; color: #d93a3a; font: 600 16px 'Fredoka', sans-serif; cursor: pointer; }
 .pl-wrap .sgm-card { margin: 0; }
+.pl-full { cursor: default; color: #7b859c; font: 500 14px "IBM Plex Sans", system-ui, sans-serif; }
