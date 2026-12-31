@@ -373,8 +373,8 @@ function useZoom(on) {
   };
 }
 
-// The island itself, with some depth: shallow turquoise water round it, a
-// beach with wet sand and foam, a raised green hill with an earth edge,
+// The island itself, set in the sea: shallow turquoise water round it, a
+// beach with wet sand and foam, a green hill sloping down to the sand,
 // palms and rocks on the beach, and a little dock with a boat. When
 // building, soft dots show where things go.
 function IslandGround({ build, order }) {
@@ -383,34 +383,32 @@ function IslandGround({ build, order }) {
     <g>
       <defs>
         <radialGradient id="isl-shallow" cx="50%" cy="45%" r="50%">
-          <stop offset="55%" stopColor="#7fe3ea" stopOpacity=".85" />
-          <stop offset="100%" stopColor="#7fe3ea" stopOpacity="0" />
+          <stop offset="45%" stopColor="#6fdbe0" stopOpacity=".9" />
+          <stop offset="75%" stopColor="#56c3e6" stopOpacity=".5" />
+          <stop offset="100%" stopColor="#56c3e6" stopOpacity="0" />
         </radialGradient>
         <radialGradient id="isl-grass" cx="38%" cy="30%" r="75%">
           <stop offset="0%" stopColor="#9be36b" />
           <stop offset="60%" stopColor="#7ccd52" />
           <stop offset="100%" stopColor="#5fb23e" />
         </radialGradient>
-        <linearGradient id="isl-earth" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#b07a45" />
-          <stop offset="100%" stopColor="#7d5230" />
-        </linearGradient>
       </defs>
-      {/* Shallow water and ripples. */}
-      <ellipse cx={CX} cy={CY + 22} rx="232" ry="112" fill="url(#isl-shallow)" />
+      {/* The sea floor shows through shallow water round the island,
+          fading into the deep blue. */}
+      <ellipse cx={CX} cy={CY + 18} rx="250" ry="122" fill="url(#isl-shallow)" />
+      <path d={g(0, 10, 214, 104, 0.05, 1)} fill="#9fe7dc" opacity=".55" />
       {[0, 1, 2].map((k) => (
-        <path key={k} d={g(0, 16, 196 + k * 12, 96 + k * 6, 0.025, 2 + k)} fill="none" stroke="#fff" strokeWidth={2.2 - k * 0.5} opacity={0.5 - k * 0.13} className="isl-ripple" style={{ animationDelay: `${k * -1.1}s` }} />
+        <path key={k} d={g(0, 12, 204 + k * 14, 99 + k * 7, 0.03, 2 + k)} fill="none" stroke="#fff" strokeWidth={1.8 - k * 0.4} opacity={0.45 - k * 0.12} className="isl-ripple" style={{ animationDelay: `${k * -1.1}s` }} />
       ))}
-      {/* Beach: its wet edge, the sand, a line of foam. */}
-      <path d={g(0, 18, 192, 93, 0.045, 1)} fill="#cfa257" />
-      <path d={g(0, 12, 192, 93, 0.045, 1)} fill="#e7c47a" />
-      <path d={g(0, 7, 190, 91, 0.045, 1)} fill="#f7e0a0" />
-      <path d={g(0, 13, 194, 95, 0.045, 1)} fill="none" stroke="#fff" strokeWidth="2.4" opacity=".75" className="isl-foam" />
-      {/* The green hill, raised up on an earth edge. */}
-      <path d={g(0, 14, 156, 75, 0.06, 7)} fill="url(#isl-earth)" />
-      <path d={g(0, 9, 156, 75, 0.06, 7)} fill="#93643a" />
-      <path d={g(0, 2, 156, 75, 0.06, 7)} fill="url(#isl-grass)" />
-      <path d={g(0, 2, 156, 75, 0.06, 7)} fill="none" stroke="#b8f08e" strokeWidth="1.6" opacity=".6" />
+      {/* Beach: wet sand where the waves reach, dry sand above, foam on the edge. */}
+      <path d={g(0, 7, 194, 94, 0.045, 1)} fill="#e2bf78" />
+      <path d={g(0, 3, 186, 89, 0.045, 1)} fill="#f7e0a0" />
+      <path d={g(0, 7, 194, 94, 0.045, 1)} fill="none" stroke="#fff" strokeWidth="2.6" opacity=".85" className="isl-foam" />
+      <path d={g(0, 9, 200, 97, 0.045, 1)} fill="none" stroke="#fff" strokeWidth="1.2" opacity=".5" className="isl-foam" style={{ animationDelay: '-1.6s' }} />
+      {/* The green hill: a soft grassy slope down to the sand. */}
+      <path d={g(0, 7, 160, 77, 0.06, 7)} fill="#e9d08e" opacity=".9" />
+      <path d={g(0, 5, 157, 75, 0.06, 7)} fill="#5aa63a" />
+      <path d={g(0, 1, 154, 73, 0.06, 7)} fill="url(#isl-grass)" />
       <path d={g(-44, -18, 66, 24, 0.08, 4)} fill="#a6ea78" opacity=".55" />
       {/* Little tufts of grass. */}
       {[[-90, 20], [70, -30], [110, 30], [-40, -50], [20, 52], [-120, -10]].map(([dx, dy]) => (
