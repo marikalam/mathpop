@@ -20637,14 +20637,14 @@ button.home-chip { cursor: pointer; }
 .bub-full .bs-weed { bottom: 40px; }
 /* Number Keys, full screen: the runway fills the screen, with the back
    button, level, hearts and score floating on top in glass. */
-.game-arcade.nk-full { position: fixed; inset: 0; z-index: 60; max-width: none; margin: 0; padding: 0; gap: 0; display: block; overflow: hidden; background: #1b1f4a; }
-.nk-full .arc-field { position: absolute; inset: 0; height: auto; border-radius: 0; box-shadow: none; }
-.nk-bar { position: absolute; z-index: 6; left: 14px; right: 14px; top: calc(env(safe-area-inset-top, 0px) + 12px); display: flex; align-items: center; gap: 10px; pointer-events: none; }
-.nk-bar > * { pointer-events: auto; }
-.nk-full .arc-top { position: absolute; z-index: 5; top: calc(env(safe-area-inset-top, 0px) + 12px); right: 14px; width: auto; gap: 14px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .22); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; font-size: 20px; }
-.nk-full .arc-top .mm-right { color: #fff; }
-.nk-full .arc-prompt { position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 70px); margin: 0; background: rgba(13, 20, 70, .85); }
-.nk-full .arc-field .pause-btn, .nk-full .arc-field [aria-label^="Pause"] { top: calc(env(safe-area-inset-top, 0px) + 70px); }
+.arc-full .game-arcade { position: fixed; inset: 0; z-index: 60; max-width: none; margin: 0; padding: 0; gap: 0; display: block; overflow: hidden; background: #1b1f4a; }
+.arc-full .arc-field { position: absolute; inset: 0; height: auto; border-radius: 0; box-shadow: none; }
+.arc-full-bar { position: absolute; z-index: 6; left: 14px; right: 14px; top: calc(env(safe-area-inset-top, 0px) + 12px); display: flex; align-items: center; gap: 10px; pointer-events: none; }
+.arc-full-bar > * { pointer-events: auto; }
+.arc-full .arc-top { position: absolute; z-index: 5; top: calc(env(safe-area-inset-top, 0px) + 12px); right: 14px; width: auto; gap: 14px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .22); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; font-size: 20px; }
+.arc-full .arc-top .mm-right { color: inherit; }
+.arc-full .arc-prompt { position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 70px); margin: 0; background: rgba(13, 20, 70, .85); }
+.arc-full .arc-field .pause-btn, .arc-full .arc-field [aria-label^="Pause"] { top: calc(env(safe-area-inset-top, 0px) + 70px); }
 
 /* The 3, 2, 1, Go! before a game (Countdown.jsx): full screen, in the
    game's colours, with depth. */
@@ -20671,5 +20671,14 @@ button.home-chip { cursor: pointer; }
 @keyframes cd-bob { to { transform: translateY(-8px); } }
 .cd-best { position: relative; z-index: 2; padding: 6px 14px; border-radius: 999px; background: rgba(0, 0, 0, .18); font: 600 16px 'IBM Plex Sans', system-ui, sans-serif; }
 @media (prefers-reduced-motion: reduce) { .cd-light, .cd-pip, .cd-ring { animation: none; } }
-.nk-full .arc-prompt { left: 14px; transform: none; max-width: calc(100% - 120px); font-size: 24px; padding: 8px 16px; }
-.nk-full .tk-pause { top: calc(env(safe-area-inset-top, 0px) + 70px); }
+.arc-full .arc-prompt { left: 14px; transform: none; max-width: calc(100% - 120px); font-size: 24px; padding: 8px 16px; }
+.arc-full .tk-pause { top: calc(env(safe-area-inset-top, 0px) + 70px); }
+/* Light games get dark writing on their glass; Number Keys (night) white. */
+.arc-full .arc-top { color: #16224a; background: rgba(255, 255, 255, .6); }
+.arc-full .arc-dark .arc-top { color: #fff; background: rgba(255, 255, 255, .22); }
+.arc-full .game-arcade { background: #dff1ff; }
+.arc-full .arc-dark { background: #1b1f4a; }
+.arc-full .bub-back { background: rgba(255, 255, 255, .6); }
+.arc-full-bar { position: fixed; z-index: 61; }
+.arc-full-bar .bub-level { position: absolute; left: 0; top: 56px; }
+.arc-full:has(.bub-level) .arc-prompt { top: calc(env(safe-area-inset-top, 0px) + 118px); }

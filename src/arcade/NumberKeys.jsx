@@ -17,7 +17,7 @@ const LANE_COLORS = [
   ['#a9f5b5', '#2fbf6a', '#34d27a', '#137a3e'],
 ];
 
-export default function NumberKeys({ grade, onEnd, top, onExit }) {
+export default function NumberKeys({ grade, onEnd }) {
   const { view } = useArcade({
     think: 'slow',
     hearts: heartsFor(grade),
@@ -197,21 +197,5 @@ export default function NumberKeys({ grade, onEnd, top, onExit }) {
       };
     },
   });
-  // Full screen, like Pop the Bubbles: the runway fills the screen and the
-  // hearts, score and level float on top.
-  return (
-    <div className="game game-arcade nk-full">
-      <div className="nk-bar">
-        {onExit && (
-          <button type="button" className="bub-back" aria-label="Back" onClick={onExit}>
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-              <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
-        )}
-        {top && <div className="bub-level">{top}</div>}
-      </div>
-      {view}
-    </div>
-  );
+  return <div className="game game-arcade arc-dark">{view}</div>;
 }
