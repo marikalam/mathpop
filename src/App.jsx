@@ -1045,7 +1045,7 @@ export default function App() {
     setView('daily');
   };
   function openGame(id) {
-    if (freeTier && !freeGameLeft()) {
+    if (freeTier && !freeGameLeft(currentProfile.id)) {
       setPlusOffer('game');
       return;
     }
@@ -1912,11 +1912,11 @@ export default function App() {
     // Without Plus (plus.js): one free round a day, then the "ask a
     // grown-up" screen.
     if (!plusStatus.plus) {
-      if (!freeRoundLeft()) {
+      if (!freeRoundLeft(currentProfile.id)) {
         setView('locked');
         return;
       }
-      spendFreeRound();
+      spendFreeRound(currentProfile.id);
     }
     if (from) setReturnView(from);
     if (op === 'mistakes') {
@@ -2509,7 +2509,7 @@ export default function App() {
                 setGameEndAt(Date.now());
                 earnSticker(currentProfile.id);
                 markTried('games');
-                if (!plusStatus.plus) spendFreeGame();
+                if (!plusStatus.plus) spendFreeGame(currentProfile.id);
                 // Counts in the player's week (and syncs to the family's other phones).
                 recordRound(currentProfile.id, `game-${id}`, gradeInfo(level).id, score, score, { game: true });
                 statRoundDone({ grade: gradeInfo(level).id, topic: `game-${id}`, lang: langFor(currentProfile.id) === 'ja' && hasJa(id) ? 'ja' : 'en', correct: score, total: Math.max(1, score) });
