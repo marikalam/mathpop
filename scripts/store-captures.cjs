@@ -25,7 +25,9 @@ async function page(br, grade) {
       set('mathpop-guest-players-v1', [{ id: ID, name: 'Marcus', grade }]);
       set('mathpop-active-player-v1', { guest: ID });
       set('mathpop-island-v1', { [ID]: { shells: 14, items: ISLAND } });
-      set('mathpop-pip-island-v1', { [ID]: { tiles: { 13: 'tree', 12: 'tree', 21: 'flowers', 29: 'wood,wood,roof', 47: 'stone,stone,glass', 49: 'pond', 51: 'glass,roof', 57: 'tree', 65: 'path', 59: 'wood,roof', 23: 'tree', 33: 'flowers' } } });
+      // Pip's Island (3D): a little village, and plenty of blocks to build.
+      set('mathpop-pip-island-v1', { [ID]: { sheets: { ids: [], n: 12 }, pipAt: 41, tiles: { 13: 'tree', 12: 'tree', 21: 'flowers', 22: 'flowers', 29: 'wood,wood,roof', 31: 'stone,stone,stone,roof', 47: 'glass,glass,roof', 49: 'pond', 51: 'wood,roof', 57: 'tree', 39: 'path', 48: 'path', 59: 'wood,wood,roof', 23: 'tree', 33: 'flowers', 15: 'stone,roof', 65: 'tree', '-1,4': 'tree', '4,9': 'tree', '2,-1': 'flowers', '9,4': 'wood,roof', '6,-1': 'tree' } } });
+      set('mathpop-whats-new-v1', { [ID]: '1.17' });
       set('mathpop-howto-seen-v1', { chess: true, checkers: true, reversi: true });
     },
     { grade, ID, ISLAND },
@@ -89,11 +91,13 @@ const shot = (pg, name) => pg.screenshot({ path: `${out}/${name}.png` });
   await pg.waitForTimeout(400);
   await shot(pg, '4-lava');
   await pg.close();
-  // 5. Island Builder.
-  pg = await page(br, '1');
-  await open(pg, 'Island Builder');
-  await pg.locator('.mi-buy', { hasText: 'Big palm' }).click();
-  await pg.waitForTimeout(800);
+  // 5. Pip's Island in 3D, with today's building job.
+  pg = await page(br, '2');
+  await pg.locator('.home-island').first().click();
+  await pg.waitForTimeout(1200);
+  // Zoomed in a little (as when pinching to build), so the island fills the screen.
+  await pg.addStyleTag({ content: '.isl-full .isl-pan{width:150%!important}' });
+  await pg.waitForTimeout(400);
   await shot(pg, '5-island');
   await pg.close();
   // 6. Shape Fit, with a piece on its way in.
