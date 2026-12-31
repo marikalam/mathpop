@@ -2133,14 +2133,16 @@ export default function App() {
         {view === 'home' && (
           <>
             <AppHeader level={level} showBack={false} players={headerPlayers} logoSignal={heroPlaying} />
-            {/* Tapping the greeting makes Pip bounce and plays the logo's
-                animation (but not when it's a button that's tapped). */}
+            {/* Tapping anywhere on the card (not a button) opens Pip's Island. */}
             <section
+              onClick={(e) => {
+                if (e.target.closest('button, a, input, [role="button"], [role="dialog"]')) return;
+                playStickerPick();
+                statHomeTap('island');
+                openIsland();
+              }}
               className={`home-hero home-hero-b${heroPlaying ? ' home-hero-play' : ''}${closetFor(currentProfile.id).wear.place ? ` home-hero-place${DARK_PLACES.includes(closetFor(currentProfile.id).wear.place) ? ' home-hero-dark' : ''}` : ''}`}
               key={`hero-${heroPlaying}`}
-              onClick={(e) => {
-                if (!e.target.closest('button, a')) setHeroPlaying((n) => n + 1);
-              }}
             >
               {/* The place Pip is in (Pip's Closet) fills the whole card. */}
               {closetFor(currentProfile.id).wear.place && <PlaceBackdrop id={closetFor(currentProfile.id).wear.place} />}
@@ -2175,9 +2177,8 @@ export default function App() {
                 )}
               </div>
               </div>
-              {/* Layout B: Pip on Pip's Island floating on the sea, with
-                  Dress and Build in the bottom corners. Tap Pip to dress
-                  them, the island to build. */}
+              {/* Pip on Pip's Island in the sea: tap anywhere to build
+                  (Dress is on the island). */}
               {cloudUser && <StickerBubbles key={`sb-${currentProfile.id}`} playerId={currentProfile.id} />}
               {cloudUser && <PopNews key={`pn-${currentProfile.id}`} playerId={currentProfile.id} />}
               {/* The sky and sea behind the island: a soft wavy horizon and a
@@ -2191,9 +2192,16 @@ export default function App() {
                 wear={closetFor(currentProfile.id).wear}
                 onPip={() => {
                   playStickerPick();
-                  statHomeTap('closet');
-                  setClosetFromIsland(false);
-                  setView('closet');
+                  // Pip opens the island too (Dress is there); while the
+                  // island waits for a sheet, Pip still opens the closet.
+                  if (gamesLocked && lockMode === 'sheets') {
+                    statHomeTap('closet');
+                    setClosetFromIsland(false);
+                    setView('closet');
+                  } else {
+                    statHomeTap('island');
+                    openIsland();
+                  }
                 }}
                 onOpen={() => {
                   playStickerPick();
@@ -2201,19 +2209,6 @@ export default function App() {
                   openIsland();
                 }}
               />
-              <div className="home-bar">
-              <button
-                type="button"
-                className="home-corner home-corner-build"
-                onClick={() => {
-                  playStickerPick();
-                  statHomeTap('island');
-                  openIsland();
-                }}
-              >
-                <span aria-hidden="true">🏝️</span> My Island
-              </button>
-              </div>
             </section>
 
             {/* Daily Math (DailyMath.jsx): 3 short sheets a day on a mastery ladder. */}

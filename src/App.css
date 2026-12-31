@@ -20490,3 +20490,8 @@ button.home-chip { cursor: pointer; }
 @media (min-width: 600px) { .isl-full .isl-pan { width: 92%; } }
 /* An island sits in the sea: no shadow under it as if it floated. */
 .isl-full .isl-map > .isl-pan > svg, .home-hero-b .home-island .isl-pan > svg, .home-island .isl-map > svg, .isl-map.isl-round:not(.isl-bare):not(.isl-map-view) > svg { filter: none; }
+.home-hero.home-hero-b { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* No button under the island now: the island takes the room. */
+.home-hero.home-hero-b .home-island { width: min(100%, 380px); margin: 0 auto 6px; }
+@media (max-height: 760px) { .home-hero.home-hero-b .home-island { width: min(84%, 310px); } }
+@media (max-height: 680px) { .home-hero.home-hero-b .home-island { width: min(70%, 250px); } }
