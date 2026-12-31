@@ -48,7 +48,7 @@ const STORES = [
 const META_KEY = 'mathpop-family-sync-v1';
 
 // Pip's Island put together: what's built is the copy changed last (its
-// tilesAt), not every piece from both, so something taken off on one phone
+// tilesAt), with where Pip stands, not every piece from both, so something taken off on one phone
 // doesn't come back from another phone's older copy. Blocks earned and
 // the rest still keep the most from both.
 function islandTogether(local, remote) {
@@ -57,7 +57,8 @@ function islandTogether(local, remote) {
   const b = remote?.own;
   if (isObj(a) && isObj(b) && isObj(v.own)) {
     const newer = (b.tilesAt || 0) > (a.tilesAt || 0) ? b : a;
-    v.own = { ...v.own, tiles: newer.tiles || {}, tilesAt: Math.max(a.tilesAt || 0, b.tilesAt || 0) || undefined };
+    v.own = { ...v.own, tiles: newer.tiles || {}, pipAt: newer.pipAt, tilesAt: Math.max(a.tilesAt || 0, b.tilesAt || 0) || undefined };
+    if (v.own.pipAt === undefined) delete v.own.pipAt;
   }
   return v;
 }
