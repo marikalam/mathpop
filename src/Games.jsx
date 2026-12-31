@@ -21,6 +21,7 @@ import Island from './Island.jsx';
 import PiMemory from './PiMemory.jsx';
 import ArtStudio from './ArtStudio.jsx';
 import { useEffect, useRef, useState } from 'react';
+import Countdown from './Countdown.jsx';
 import Pip from './Pip.jsx';
 import Icon from './Icon.jsx';
 import { Confetti, CountUp } from './Celebrate.jsx';
@@ -1231,14 +1232,16 @@ export function Game({ game, playerId, grade: homeGrade, step, onDone, stickerSl
   }
   if (phase === 'ready') {
     return (
-      <div className="mm mm-ready">
-        {levelChip}
-        <p className="mm-how">{ja ? info.ja.how : info.how}</p>
-        <div className="mm-count" key={count}>
-          {count || (ja ? 'スタート！' : 'Go!')}
-        </div>
-        <p className="mm-best">{ja ? (best ? `さいこう: ${best}` : 'はじめての ゲーム！') : best ? `Your best: ${best}` : 'Your first game!'}</p>
-      </div>
+      <Countdown
+        count={count}
+        title={ja ? info.ja.title : info.title}
+        how={ja ? info.ja.how : info.how}
+        top={levelChip}
+        colors={info.color}
+        go={ja ? 'スタート！' : 'Go!'}
+        best={ja ? (best ? `さいこう: ${best}` : 'はじめての ゲーム！') : best ? `Your best: ${best}` : 'Your first game!'}
+        onExit={onExit}
+      />
     );
   }
   if (phase === 'done' && result) {
@@ -1320,7 +1323,7 @@ export function Game({ game, playerId, grade: homeGrade, step, onDone, stickerSl
   const Play = PLAY[game];
   // Pop the Bubbles fills the screen: its level chip and a way out go
   // inside it.
-  if (game === 'bubbles') return <Play key={run} grade={grade} step={step} onEnd={end} lang={ja ? 'ja' : 'en'} playerId={playerId} top={levelAt !== null ? levelChip : null} onExit={onExit} />;
+  if (game === 'bubbles' || game === 'numberKeys') return <Play key={run} grade={grade} step={step} onEnd={end} lang={ja ? 'ja' : 'en'} playerId={playerId} top={levelAt !== null ? levelChip : null} onExit={onExit} />;
   const play = <Play key={run} grade={grade} step={step} onEnd={end} lang={ja ? 'ja' : 'en'} playerId={playerId} />;
   return levelGame && levelAt !== null ? (
     <>
