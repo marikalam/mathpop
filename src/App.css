@@ -20571,3 +20571,4 @@ button.home-chip { cursor: pointer; }
 /* Friends' sticker bubbles sit just under the gold What's new button
    while it shows (both live in the home card's top-right corner). */
 .home-hero.home-hero-b:has(.wn-pill) > .sb-float { top: 104px; }
+.home-chips { flex-wrap: wrap; } .home-chips-break { flex-basis: 100%; height: 0; }

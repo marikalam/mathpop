@@ -2171,6 +2171,8 @@ export default function App() {
                 <span className="home-chip">{`Level ${levelOf(dailyFor(currentProfile.id, profileGrade).step).n} · ${gradeLike(dailyFor(currentProfile.id, profileGrade).step).replace(/^like /, '')}`}</span>
                 {streakDays(currentProfile.id) >= 2 && <span className="home-chip">{`🔥 ${streakDays(currentProfile.id)} days`}</span>}
                 {Number.isFinite(dailyLeft(currentProfile.id)) && dailyLeft(currentProfile.id) > 0 && <span className="home-chip">{`${minutesText(dailyLeft(currentProfile.id))} left today`}</span>}
+                {/* The free trial / Plus chip on its own line, under the level. */}
+                {(plusStatus.why === 'trial' || !plusStatus.plus) && <span className="home-chips-break" aria-hidden="true" />}
                 {(plusStatus.why === 'trial' || !plusStatus.plus) && (
                   <button type="button" className="home-chip home-chip-plus" onClick={() => openPlus('home')}>
                     {plusStatus.why === 'trial'
