@@ -46,3 +46,7 @@ open, purchase status) stay on the device.
   `src/ViewAsBanner.jsx` from main first.
 - Never put private things (emails, keys, tokens) in this repository, which
   is public.
+- **What's new.** When a version goes to Apple with things kids will notice,
+  add its cards at the top of `RELEASES` in `src/WhatsNew.jsx` (new id,
+  English and Japanese lines, real pictures in `public/whatsnew/`). Each
+  child then sees a gold "What's new" button on the home card once.

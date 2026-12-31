@@ -1,4 +1,5 @@
 import PlayTimes from './PlayTimes.jsx';
+import { WhatsNewButton } from './WhatsNew.jsx';
 import { FriendsSettings, PopNews, StickerBubbles } from './Friends.jsx';
 import Island, { HomeIsland } from './Island.jsx';
 import { logActivity, setActivityWho, loadPopularGames } from './cloud.js';
@@ -2162,6 +2163,8 @@ export default function App() {
                 </button>
               )}
               <h2 className="home-hello">Hi {currentProfile.name}!</h2>
+              {/* After an update: a small gold "What's new" button (WhatsNew.jsx). */}
+              <WhatsNewButton key={`wn-${currentProfile.id}`} playerId={currentProfile.id} lang={langFor(currentProfile.id)} />
               {/* Grade and streak in one quiet line (the grade is set by a
                   grown-up in Players & grades). The free trial, small. */}
               <div className="home-chips">

@@ -20523,3 +20523,28 @@ button.home-chip { cursor: pointer; }
 .closet-island .closet-tabs { flex: none; }
 .closet-island .closet-goal { flex: none; }
 .isl-dressing .isl-pip3 { opacity: 0; transition: opacity .2s; }
+/* What's new after an update (WhatsNew.jsx) */
+.wn-pill { position: absolute; top: 14px; right: 14px; z-index: 4; display: inline-flex; align-items: center; gap: 5px; padding: 7px 13px 7px 10px; border: 0; border-radius: 999px; background: linear-gradient(135deg, #ffe27a, #ffb84d); color: #5a3500; font: 700 14px 'Fredoka', ui-rounded, system-ui, sans-serif; box-shadow: 0 6px 14px -6px rgba(160, 90, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .7); cursor: pointer; }
+.wn-pill-glow { animation: wn-glow 1.6s ease-in-out infinite; }
+@keyframes wn-glow { 50% { box-shadow: 0 0 0 6px rgba(255, 210, 80, .4), 0 6px 14px -6px rgba(160, 90, 0, .7); } }
+.wn-dot { position: absolute; top: -3px; right: -3px; width: 11px; height: 11px; border-radius: 50%; background: #ff4d6d; border: 2px solid #fff; }
+.home-hero.home-hero-b { position: relative; }
+.wn-back { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: flex-end; justify-content: center; background: rgba(10, 25, 55, .42); animation: isl-fade .2s ease both; }
+.wn-sheet { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 10px; padding: 10px 16px calc(env(safe-area-inset-bottom, 0px) + 16px); border-radius: 28px 28px 0 0; background: #f6f8fc; animation: isl-up .3s cubic-bezier(.2, .9, .3, 1) both; }
+.wn-grip { align-self: center; width: 40px; height: 5px; border-radius: 9px; background: #cfd6e4; }
+.wn-head { display: flex; align-items: center; gap: 10px; text-align: left; }
+.wn-pip { flex: none; width: 46px; height: 52px; display: flex; align-items: flex-end; }
+.wn-head small { display: block; font: 600 12px 'IBM Plex Sans', sans-serif; color: #8a6d00; letter-spacing: .03em; text-transform: uppercase; }
+.wn-head b { font: 700 22px/1.15 'Fredoka', ui-rounded, system-ui, sans-serif; color: #16224a; }
+.wn-card { border-radius: 22px; overflow: hidden; background: #fff; box-shadow: 0 8px 20px -14px rgba(0, 30, 80, .5); animation: wn-in .25s ease both; }
+@keyframes wn-in { from { opacity: 0; transform: translateX(16px); } }
+.wn-card img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+.wn-card p { margin: 0; padding: 12px 14px 14px; font: 500 15px/1.4 'IBM Plex Sans', sans-serif; color: #384260; text-align: left; }
+.wn-dots { display: flex; gap: 6px; justify-content: center; }
+.wn-dots i { width: 8px; height: 8px; border-radius: 9px; background: #d5dbe7; transition: width .2s; }
+.wn-dots i.on { width: 22px; background: #2f6bff; }
+.wn-btns { display: flex; gap: 8px; }
+.wn-btns button { flex: 1; height: 50px; border: 0; border-radius: 16px; font: 600 17px 'Fredoka', ui-rounded, system-ui, sans-serif; cursor: pointer; }
+.wn-next { background: #2f6bff; color: #fff; box-shadow: 0 3px 0 #1f4fc4; }
+.wn-skip { background: #e8edf5; color: #4d5b72; }
+@media (prefers-reduced-motion: reduce) { .wn-pill-glow, .wn-card, .wn-sheet, .wn-back { animation: none; } }
