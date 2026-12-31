@@ -46,7 +46,7 @@ const familyName = (f, kids) => (f && f !== 'A family' ? f : kids?.length ? `${n
 
 // ---- Pip's Island: visit brothers, sisters and friends ----------------
 
-export function PipPals({ playerId }) {
+export function PipPals({ playerId, plus = true, onNeedPlus }) {
   const [pals, setPals] = useState(undefined);
   const [got, setGot] = useState([]);
   const [visit, setVisit] = useState(null);
@@ -77,6 +77,11 @@ export function PipPals({ playerId }) {
                   className="pals-friend"
                   onClick={() => {
                     playStickerPick();
+                    // Visiting (and leaving stickers) comes with Plus.
+                    if (!plus) {
+                      onNeedPlus?.('friends');
+                      return;
+                    }
                     speak(`Let's visit ${p.name}'s island!`);
                     setVisit(p);
                   }}

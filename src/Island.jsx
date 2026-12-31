@@ -711,7 +711,7 @@ export function HomeIsland({ playerId, wear, onOpen, onPip }) {
   );
 }
 
-export default function Island({ playerId, grade = '2', lang = 'en', onBack }) {
+export default function Island({ playerId, grade = '2', lang = 'en', onBack, plus = true, onNeedPlus }) {
   useStars();
   const sheetsFirst = lockFor(playerId) === 'sheets';
   const [, redraw] = useState(0);
@@ -984,14 +984,14 @@ export default function Island({ playerId, grade = '2', lang = 'en', onBack }) {
       </div>
       {dressing && (
         <div className="isl-dress-layer">
-          <PipCloset key={playerId} playerId={playerId} lang={lang} island onDone={() => { playStickerPick(); setDressing(false); }} />
+          <PipCloset key={playerId} playerId={playerId} lang={lang} island plus={plus} onNeedPlus={onNeedPlus} onDone={() => { playStickerPick(); setDressing(false); }} />
         </div>
       )}
       {more && (
         <div className="isl-sheet-back" onClick={() => setMore(false)}>
           <div className="isl-sheet" role="dialog" aria-label="Friends and blocks" onClick={(e) => e.stopPropagation()}>
             <span className="isl-sheet-grip" aria-hidden="true" />
-            <PipPals playerId={playerId} />
+            <PipPals playerId={playerId} plus={plus} onNeedPlus={onNeedPlus} />
             <div className="isl-earn">
               <b>Earn more blocks</b>
               <span className="isl-earn-chips">

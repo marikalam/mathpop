@@ -9,14 +9,21 @@ import Icon from './Icon.jsx';
 const IS_NATIVE = Capacitor.isNativePlatform();
 
 export default function PlusOffer({ reason, name, onTrial, onLater }) {
+  const limit = reason !== 'first';
   const title =
-    reason === 'game'
+    reason === 'island'
+      ? 'That was today’s free visit to Pip’s Island!'
+      : reason === 'closet'
+        ? 'New things for Pip come with MathPop Plus'
+        : reason === 'friends'
+          ? 'Visiting friends comes with MathPop Plus'
+          : reason === 'game'
       ? 'That was today’s free game!'
       : reason === 'sheet'
         ? 'That was today’s free sheet!'
         : `${name ? `${name} did` : 'You did'} a great sheet!`;
   return (
-    <div className="handoff-backdrop" role="dialog" aria-modal="true" aria-labelledby="plus-offer-title">
+    <div className="handoff-backdrop plus-offer-back" role="dialog" aria-modal="true" aria-labelledby="plus-offer-title">
       <div className="handoff-card signup-card">
         <div className="welcome-logo">
           <LogoMark playing={1} />
@@ -25,11 +32,14 @@ export default function PlusOffer({ reason, name, onTrial, onLater }) {
           {title}
         </h2>
         <p className="handoff-text">
-          {reason === 'game' || reason === 'sheet' ? 'Ask a grown-up: with MathPop Plus, play as much as you like.' : 'Keep the learning going with MathPop Plus, for grown-ups:'}
+          {limit ? 'Ask a grown-up: with MathPop Plus, play as much as you like.' : 'Keep the learning going with MathPop Plus, for grown-ups:'}
         </p>
         <ul className="signup-perks">
           <li>
             <Icon name="star" /> Every math sheet and game, as much as they like
+          </li>
+          <li>
+            <Icon name="sparkle" /> Pip’s Island, Pip’s Closet and visiting friends, every day
           </li>
           <li>
             <Icon name="growth" /> Each child’s full progress report
@@ -43,7 +53,7 @@ export default function PlusOffer({ reason, name, onTrial, onLater }) {
         </button>
         <p className="plus-offer-small">{IS_NATIVE ? 'Free for 7 days, then yearly or monthly. Cancel any time.' : 'Subscribe in the MathPop iPhone or iPad app.'}</p>
         <button type="button" className="handoff-stay" onClick={onLater}>
-          {reason === 'game' || reason === 'sheet' ? 'OK' : 'Not now'}
+          {limit ? 'OK' : 'Not now'}
         </button>
       </div>
     </div>

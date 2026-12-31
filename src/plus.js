@@ -159,6 +159,14 @@ export function freeGameLeft() {
 export function spendFreeGame() {
   write(FREE_GAME_KEY, today());
 }
+// Without Plus: one visit to Pip's Island a day, for each child.
+const FREE_ISLAND_KEY = 'mathpop-free-island-v1';
+export function freeIslandLeft(playerId) {
+  return (read(FREE_ISLAND_KEY) || {})[playerId] !== today();
+}
+export function spendFreeIsland(playerId) {
+  write(FREE_ISLAND_KEY, { ...(read(FREE_ISLAND_KEY) || {}), [playerId]: today() });
+}
 // Apple's free trial on a product, if this Apple ID can still have it.
 export function trialOffer(product) {
   const p = product?.introductoryPrice;
