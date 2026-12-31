@@ -1,5 +1,5 @@
 import PlayTimes from './PlayTimes.jsx';
-import { FriendsSettings, StickerBubbles } from './Friends.jsx';
+import { FriendsSettings, PopNews, StickerBubbles } from './Friends.jsx';
 import Island, { HomeIsland } from './Island.jsx';
 import { logActivity, setActivityWho, loadPopularGames } from './cloud.js';
 import { useSecretUnlock } from './secretUnlock.js';
@@ -1015,6 +1015,8 @@ export default function App() {
   // Pip's Island from the home card. With sheets first and no game time
   // left, a small pop-up says to do a sheet (instead of the locked page).
   const [islandPop, setIslandPop] = useState(false);
+  // Pip's Closet opened from Pip's Island: Back goes back to the island.
+  const [closetFromIsland, setClosetFromIsland] = useState(false);
   const openIsland = () => {
     if (gamesLocked && lockMode === 'sheets') {
       setIslandPop(true);
@@ -2177,6 +2179,7 @@ export default function App() {
                   Dress and Build in the bottom corners. Tap Pip to dress
                   them, the island to build. */}
               {cloudUser && <StickerBubbles key={`sb-${currentProfile.id}`} playerId={currentProfile.id} />}
+              {cloudUser && <PopNews key={`pn-${currentProfile.id}`} playerId={currentProfile.id} />}
               {/* The sky and sea behind the island: a soft wavy horizon and a
                   couple of drifting clouds (not over a place from the closet). */}
               {/* Golden hour: a warm sky with the sun low behind the island,
@@ -2189,6 +2192,7 @@ export default function App() {
                 onPip={() => {
                   playStickerPick();
                   statHomeTap('closet');
+                  setClosetFromIsland(false);
                   setView('closet');
                 }}
                 onOpen={() => {
@@ -2200,17 +2204,6 @@ export default function App() {
               <div className="home-bar">
               <button
                 type="button"
-                className="home-corner home-corner-dress"
-                onClick={() => {
-                  playStickerPick();
-                  statHomeTap('closet');
-                  setView('closet');
-                }}
-              >
-                <span aria-hidden="true">🎩</span> Closet
-              </button>
-              <button
-                type="button"
                 className="home-corner home-corner-build"
                 onClick={() => {
                   playStickerPick();
@@ -2218,7 +2211,7 @@ export default function App() {
                   openIsland();
                 }}
               >
-                <span aria-hidden="true">🏝️</span> Build
+                <span aria-hidden="true">🏝️</span> My Island
               </button>
               </div>
             </section>
@@ -2556,15 +2549,33 @@ export default function App() {
 
         {view === 'island' && !gamesLocked && (
           <>
-            <AppHeader level={level} players={headerPlayers} showBack onBack={goHome} />
-            <h2 className="screen-title">Pip's Island</h2>
-            <Island key={currentProfile.id} playerId={currentProfile.id} grade={profileGrade} />
+            <Island
+              onBack={goHome}
+              key={currentProfile.id}
+              playerId={currentProfile.id}
+              grade={profileGrade}
+              onDress={() => {
+                playStickerPick();
+                setClosetFromIsland(true);
+                setView('closet');
+              }}
+            />
           </>
         )}
 
         {view === 'closet' && (
           <>
-            <AppHeader level={level} players={headerPlayers} showBack onBack={goHome} />
+            <AppHeader
+              level={level}
+              players={headerPlayers}
+              showBack
+              onBack={() => {
+                if (closetFromIsland) {
+                  setClosetFromIsland(false);
+                  setView('island');
+                } else goHome();
+              }}
+            />
             <h2 className="screen-title">{langFor(currentProfile.id) === 'ja' ? 'ピップの クローゼット' : "Pip's Closet"}</h2>
             <PipCloset key={currentProfile.id} playerId={currentProfile.id} lang={langFor(currentProfile.id)} />
           </>
