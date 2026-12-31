@@ -827,7 +827,7 @@ export function DailyParentCard({ players, gated }) {
               <div className="dm-mul">
                 <span>
                   Times tables in every sheet
-                  <small>{d.mulOn ? `${MUL_COUNT} of the 20 questions: ${stepName(mulStepOf(d))}` : `Adds ${MUL_COUNT} times-table questions to each sheet`}</small>
+                  <small>{d.mulOn ? `Up to ${MUL_COUNT} questions on each sheet: ${stepName(mulStepOf(d))}` : `Adds ${MUL_COUNT} times-table questions to each sheet`}</small>
                 </span>
                 <Switch label={`Times tables for ${p.name}`} on={!!d.mulOn} onChange={(on) => gated(() => setMulOn(p.id, p.grade, on))} />
               </div>
