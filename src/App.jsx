@@ -1,5 +1,6 @@
 import PlayTimes from './PlayTimes.jsx';
 import { WhatsNewButton } from './WhatsNew.jsx';
+import PlayersSettings from './PlayersSettings.jsx';
 import { FriendsSettings, PopNews, StickerBubbles } from './Friends.jsx';
 import Island, { HomeIsland } from './Island.jsx';
 import { logActivity, setActivityWho, loadPopularGames } from './cloud.js';
@@ -1521,6 +1522,30 @@ export default function App() {
     }
   }
 
+  // Players & learning saves each change as it's made (PlayersSettings):
+  // the new list of players, kept on the device and with the account.
+  function commitPlayers(list) {
+    const cleaned = list.map(({ answerBy: _a, lang: _l, ...p }) => ({ ...p, name: p.name.trim() || 'Player' }));
+    const keptIds = new Set(cleaned.map((p) => p.id));
+    if (profileOwner === 'account') {
+      cleaned.forEach(saveCloudProfile);
+      profiles.filter((p) => !keptIds.has(p.id)).forEach((p) => deleteCloudProfile(p.id));
+    }
+    setProfiles(cleaned);
+    setDraftProfiles(cleaned);
+    if (!keptIds.has(profile)) setProfile(cleaned[0].id);
+  }
+  const renamePlayer = (id, name) => commitPlayers(profiles.map((p) => (p.id === id ? { ...p, name } : p)));
+  const addChild = (name) => commitPlayers([...profiles, { id: newPlayerId(name), name, grade: currentProfile.grade || DEFAULT_GRADE }]);
+  function removeChild(id) {
+    const target = profiles.find((p) => p.id === id);
+    if (!target || profiles.length === 1) return false;
+    if (!window.confirm(`Remove ${target.name}? Their level and progress will be deleted.`)) return false;
+    if (!window.confirm(`Are you really sure? This can't be undone.`)) return false;
+    commitPlayers(profiles.filter((p) => p.id !== id));
+    return true;
+  }
+
   function savePlayersScreen() {
     const answerBy = { ...settings.answerBy };
     const langBy = { ...settings.langBy };
@@ -2879,52 +2904,45 @@ export default function App() {
               <>
                 {/* Players and how they learn, together: who plays, their
                     daily sheets, when games open, then the game guide. */}
-                <section className="set-section">
-                  <h3 className="set-section-title"><span className="set-section-num">1</span> Players</h3>
-                  <p className="set-section-sub">Each player’s name and how they answer. Games follow each player’s Daily Math level.</p>
+                <section className="pl-wrap">
                   <SyncStatus user={profileOwner === 'account' ? cloudUser : null} onOpenAccount={openAccount} />
-                  <div className="settings-list">
-                    {draftProfiles.map((p) => (
-                      <PlayerSettingsCard
-                        key={p.id}
-                        profile={p}
-                        onUpdate={(changes) => updateDraftProfile(p.id, changes)}
-                        onRemove={() => removePlayer(p.id)}
-                        canRemove={draftProfiles.length > 1}
-                        stats={(progress[p.id] || {})[gradeInfo(p.grade).id]}
-                      />
-                    ))}
-                  </div>
-                  <AddPlayerForm onAdd={addPlayer} />
+                  <PlayersSettings
+                    players={profiles}
+                    progressFor={(p) => (progress[p.id] || {})[gradeInfo(p.grade).id]}
+                    onRename={renamePlayer}
+                    onAdd={addChild}
+                    onRemove={removeChild}
+                    syncNote={profileOwner === 'account' ? 'They sync to every phone and tablet signed in to your family account.' : ''}
+                  />
                   {voiceQuality === 'basic-system' && voiceUpgradeTip() && <p className="screen-sub voice-tip">{voiceUpgradeTip()}</p>}
-                  <button className="pill-btn-primary pill-btn-full" onClick={savePlayersScreen}>
-                    Save players
-                  </button>
-                </section>
-                <section className="set-section">
-                  <h3 className="set-section-title"><span className="set-section-num">2</span> Learning</h3>
-                  <DailyParentCard players={profiles} gated={(f) => f()} />
                 </section>
                 {statsViewer && (
-                  <section className="set-section">
-                    <h3 className="set-section-title"><span className="set-section-num">3</span> Games</h3>
+                  <section className="pl-wrap">
+                    <h4 className="pl-group-title">Game lock</h4>
                     <GameLockCard players={profiles} gated={(f) => f()} />
                   </section>
                 )}
-                <button
-                  type="button"
-                  className="gg-card-link"
-                  onClick={() => {
-                    setGuideBack('players');
-                    setView('guide');
-                  }}
-                >
-                  <b>What each game teaches</b>
-                  <span>Every game and the math it practices</span>
-                </button>
-                <button className="back-link back-link-center" onClick={goHome}>
-                  Cancel
-                </button>
+                <section className="pl-wrap">
+                  <h4 className="pl-group-title">Games</h4>
+                  <div className="pl-group">
+                    <button
+                      type="button"
+                      className="pl-row"
+                      onClick={() => {
+                        setGuideBack('players');
+                        setView('guide');
+                      }}
+                    >
+                      <span className="pl-row-main">
+                        <b>What each game teaches</b>
+                        <small>Every game and the math it practices</small>
+                      </span>
+                      <svg className="pl-chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                        <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                  </div>
+                </section>
               </>
             )}
             {activeSettingsTab === 'times' && <PlayTimes signedIn={Boolean(cloudUser)} onSignIn={openAccount} />}

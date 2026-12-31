@@ -769,7 +769,7 @@ function PracticeSheet({ playerId, grade, answerMode, onAnswerMode, onExit, onDo
 }
 
 // An on/off switch for a grown-up's setting.
-function Switch({ label, on, onChange }) {
+export function Switch({ label, on, onChange }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} className={`dm-switch${on ? ' dm-switch-on' : ''}`} onClick={() => onChange(!on)}>
       <i />
@@ -779,7 +779,7 @@ function Switch({ label, on, onChange }) {
 
 // The last few sheets in one plain line: how many right and how long, on
 // average ("Last 5 sheets: about 17 of 20 right, 3 min each").
-function recentLine(log) {
+export function recentLine(log) {
   const last = log.slice(-5);
   const right = Math.round(last.reduce((n, s) => n + s.right, 0) / last.length);
   const of = Math.round(last.reduce((n, s) => n + s.of, 0) / last.length);
