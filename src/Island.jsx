@@ -466,7 +466,20 @@ function Rock({ x, y, s }) {
   );
 }
 
-export function IslandMap({ tiles = {}, wear, onTile, onPip, bare = false, pipSize = 54, fence = null }) {
+// A spot's key back to its row and column ("r,c", or a number on the first 9 x 9).
+const keyToSpot = (k) => {
+  if (typeof k === 'string' && k.includes(',')) return k.split(',').map(Number);
+  const n = Number(k);
+  return Number.isFinite(n) ? [Math.floor(n / SIZE), n % SIZE] : [4, 4];
+};
+// The spot under a point of the drawing.
+const spotUnder = (x, y) => {
+  const a = (x - CX) / DX; // u - v
+  const b = (y - CY) / DY; // u + v
+  return [Math.round((b - a) / 2 + 4), Math.round((a + b) / 2 + 4)];
+};
+
+export function IslandMap({ tiles = {}, wear, onTile, onPip, onPipMove, pipAt = PIP_AT, bare = false, pipSize = 54, fence = null }) {
   const zoom = useZoom(Boolean(onTile) && !bare);
   const order = [];
   for (let sum = LO * 2; sum <= HI * 2; sum++)
@@ -474,11 +487,88 @@ export function IslandMap({ tiles = {}, wear, onTile, onPip, bare = false, pipSi
       const c = sum - r;
       if (c >= LO && c <= HI && landOf(r, c) !== '~') order.push([r, c]);
     }
-  const pip = spotAt(Math.floor(PIP_AT / SIZE), PIP_AT % SIZE);
+  // Where Pip stands (they can be moved: hold Pip, then drag).
+  const [pr, pc] = keyToSpot(pipAt);
+  const pipKey = landOf(pr, pc) !== '~' ? spotKey(pr, pc) : PIP_AT;
+  const home = spotAt(4, 4);
+  const pip = spotAt(...keyToSpot(pipKey));
   // How tall Pip's drawing is (a hat adds room on top, as in Pip.jsx).
   const hat = wear?.hat;
   const pipTall = (pipSize * (132 - (hat ? (hat === 'wizard' || hat === 'unicorn' ? -32 : -24) : 0))) / 120;
-  const top = Math.min(CY - 130, pip.y - pipTall - 4);
+  const top = Math.min(CY - 130, home.y - pipTall - 4);
+  // Moving Pip: hold Pip for a moment, then drag to an empty spot.
+  const [drag, setDrag] = useState(null); // { x, y, r, c, ok }
+  const press = useRef({ timer: 0, skipClick: false });
+  const toSvg = (cx, cy) => {
+    const el = zoom.svg.current;
+    const m = el?.getScreenCTM();
+    if (!m) return null;
+    const pt = new DOMPoint(cx, cy).matrixTransform(m.inverse());
+    return { x: pt.x, y: pt.y };
+  };
+  const canStand = (r, c) => landOf(r, c) !== '~' && !stackOf(tiles[spotKey(r, c)]).length;
+  const pipDown = (e) => {
+    if (!onPipMove) return;
+    e.stopPropagation(); // not a pan or pinch
+    const start = [e.clientX, e.clientY];
+    let live = null;
+    const move = (ev) => {
+      if (!live) {
+        if (Math.hypot(ev.clientX - start[0], ev.clientY - start[1]) > 10) stop();
+        return;
+      }
+      ev.preventDefault();
+      const q = toSvg(ev.clientX, ev.clientY);
+      if (!q) return;
+      const y = q.y + 18; // Pip stands a little below the finger, so it shows
+      // The nearest spot Pip can stand on (empty land), if one is close.
+      let best = null;
+      for (const [r, c] of order) {
+        if (!(canStand(r, c) || spotKey(r, c) === pipKey)) continue;
+        const t = spotAt(r, c);
+        const d = Math.hypot((t.x - q.x) / DX, (t.y - y) / DY);
+        if (d < 1.6 && (!best || d < best.d)) best = { r, c, d };
+      }
+      const [r, c] = best ? [best.r, best.c] : spotUnder(q.x, y);
+      live = { x: q.x, y, r, c, ok: Boolean(best) };
+      setDrag(live);
+    };
+    const up = () => {
+      if (live) {
+        press.current.skipClick = true;
+        if (live.ok && spotKey(live.r, live.c) !== pipKey) {
+          playStickerPick();
+          onPipMove(spotKey(live.r, live.c));
+        } else if (!live.ok) playIncorrectBuzz();
+      }
+      stop();
+    };
+    function stop() {
+      clearTimeout(press.current.timer);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      live = null;
+      setDrag(null);
+    }
+    window.addEventListener('pointermove', move, { passive: false });
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    press.current.timer = setTimeout(() => {
+      live = { x: pip.x, y: pip.y, r: pr, c: pc, ok: true };
+      setDrag(live);
+      playStickerPick();
+      navigator.vibrate?.(15);
+    }, 380);
+  };
+  const pipClick = () => {
+    if (press.current.skipClick) {
+      press.current.skipClick = false;
+      return;
+    }
+    onPip?.();
+  };
+  const at = drag || pip;
   const bottom = CY + 128;
   return (
     <div ref={zoom.box} className={`isl-map isl-round${onTile ? '' : ' isl-map-view'}${bare ? ' isl-bare' : ''}${zoom.zoomed ? ' isl-zoomed' : ''}`} {...zoom.handlers}>
@@ -497,13 +587,13 @@ export function IslandMap({ tiles = {}, wear, onTile, onPip, bare = false, pipSi
           const land = landOf(r, c) === 'g' ? 'Grass' : 'Sand';
           const name = stack.length ? stack.map((it) => ITEMS.find((t) => t.id === it)?.name).join(', ') : land;
           const things = stack.map((it, j) => <Thing key={j} x={x} y={y} it={it} j={j} />);
-          if (i === PIP_AT)
+          if (i === pipKey && !drag)
             return (
-          <g key={i} className="isl-col isl-pip3" onClick={onPip} role={onPip ? 'button' : undefined} aria-label="Pip">
-            <ellipse cx={pip.x} cy={pip.y + 2} rx={pipSize * 0.3} ry={pipSize * 0.07} fill="rgba(0,0,0,0.16)" />
+          <g key={i} className="isl-col isl-pip3" onClick={pipClick} onPointerDown={pipDown} role={onPip ? 'button' : undefined} aria-label="Pip">
+            <ellipse cx={at.x} cy={at.y + 2} rx={pipSize * 0.3} ry={pipSize * 0.07} fill="rgba(0,0,0,0.16)" />
             {/* Pip's own drawing, placed straight in the picture (iPhones
                 draw a foreignObject too big and in the wrong place). */}
-            <g transform={`translate(${pip.x - pipSize / 2} ${pip.y - pipTall + (pipSize * 16) / 120})`}>
+            <g transform={`translate(${at.x - pipSize / 2} ${at.y - pipTall + (pipSize * 16) / 120})`}>
               <Pip size={pipSize} mood="wave" wear={{ ...(wear || {}), place: undefined }} />
             </g>
           </g>
@@ -533,6 +623,18 @@ export function IslandMap({ tiles = {}, wear, onTile, onPip, bare = false, pipSi
           );
         })}
         {fence && <Fence {...fence} />}
+        {drag && (
+          <g className="isl-pip-drag" pointerEvents="none">
+            {(() => {
+              const t = spotAt(drag.r, drag.c);
+              return <path d={`M${t.x} ${t.y - DY}l${DX} ${DY}l${-DX} ${DY}l${-DX} ${-DY}z`} fill={drag.ok ? 'rgba(80,220,120,.45)' : 'rgba(255,90,90,.45)'} stroke="#fff" strokeWidth="1.2" />;
+            })()}
+            <ellipse cx={drag.x} cy={drag.y + 8} rx={pipSize * 0.3} ry={pipSize * 0.07} fill="rgba(0,0,0,0.2)" />
+            <g transform={`translate(${drag.x - pipSize / 2} ${drag.y - pipTall + (pipSize * 16) / 120 - 6})`}>
+              <Pip size={pipSize} mood="cheer" wear={{ ...(wear || {}), place: undefined }} />
+            </g>
+          </g>
+        )}
       </svg>
       </div>
     </div>
@@ -590,7 +692,8 @@ function Fence({ r0, c0, rows, cols, count, area }) {
 // The island on the home page, where Pip lives: Pip stands on it (tap
 // Pip to dress them), and tapping the island opens it to build.
 export function HomeIsland({ playerId, wear, onOpen, onPip }) {
-  const tiles = readAll()[playerId]?.tiles || {};
+  const me = readAll()[playerId] || {};
+  const tiles = me.tiles || {};
   return (
     <div
       className="home-island"
@@ -603,7 +706,7 @@ export function HomeIsland({ playerId, wear, onOpen, onPip }) {
       }}
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onOpen?.()}
     >
-      <IslandMap tiles={tiles} wear={wear} bare pipSize={100} />
+      <IslandMap tiles={tiles} wear={wear} pipAt={me.pipAt ?? PIP_AT} bare pipSize={100} />
     </div>
   );
 }
@@ -828,6 +931,13 @@ export default function Island({ playerId, grade = '2', lang = 'en', onBack }) {
           wear={wear}
           fence={showFence}
           onTile={place}
+          pipAt={b.me.pipAt ?? PIP_AT}
+          onPipMove={(k) => {
+            const all = readAll();
+            all[playerId] = { ...b.me, pipAt: k, tilesAt: Date.now() };
+            writeAll(all);
+            redraw((n) => n + 1);
+          }}
           onPip={() => {
             playStickerPick();
             setDressing(true);
