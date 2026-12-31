@@ -672,6 +672,9 @@ export default function Island({ playerId, grade = '2', lang = 'en', onBack }) {
     }
     if (stack.length) me.tiles[i] = stack.join(',');
     else delete me.tiles[i];
+    // When the island was last changed: when two phones' copies are put
+    // together, the newer island wins (so erased things stay erased).
+    me.tilesAt = Date.now();
     all[playerId] = me;
     writeAll(all);
     redraw((n) => n + 1);

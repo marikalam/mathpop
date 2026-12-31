@@ -16,7 +16,7 @@ import { starsChanged } from './levels.js';
 //    (the most stars, every level reached, every island piece).
 const STORES = [
   { key: 'mathpop-levels-v1' },
-  { key: 'mathpop-pip-island-v1' },
+  { key: 'mathpop-pip-island-v1', merge: islandTogether },
   { key: 'mathpop-island-v1' },
   { key: 'mathpop-progress-v3' },
   { key: 'mathpop-topic-levels-v1' },
@@ -46,6 +46,21 @@ const STORES = [
   { key: 'mathpop-playtime-v1', groups: ['days', 'limits'] },
 ];
 const META_KEY = 'mathpop-family-sync-v1';
+
+// Pip's Island put together: what's built is the copy changed last (its
+// tilesAt), not every piece from both, so something taken off on one phone
+// doesn't come back from another phone's older copy. Blocks earned and
+// the rest still keep the most from both.
+function islandTogether(local, remote) {
+  const v = together(local, remote);
+  const a = local?.own;
+  const b = remote?.own;
+  if (isObj(a) && isObj(b) && isObj(v.own)) {
+    const newer = (b.tilesAt || 0) > (a.tilesAt || 0) ? b : a;
+    v.own = { ...v.own, tiles: newer.tiles || {}, tilesAt: Math.max(a.tilesAt || 0, b.tilesAt || 0) || undefined };
+  }
+  return v;
+}
 
 const read = (k) => {
   try {
@@ -152,7 +167,7 @@ async function syncOnce(ids) {
       }
       // Changed on another phone too since this one last synced: put both together.
       const newerThere = r && isObj(r.v) && r.at > (was?.at || 0);
-      const v = newerThere ? together(local, r.v) : local;
+      const v = newerThere ? (store.merge || together)(local, r.v) : local;
       const vText = JSON.stringify(v);
       if (vText !== text) {
         putSlice(store, id, v);
