@@ -20495,3 +20495,31 @@ button.home-chip { cursor: pointer; }
 .home-hero.home-hero-b .home-island { width: min(100%, 380px); margin: 0 auto 6px; }
 @media (max-height: 760px) { .home-hero.home-hero-b .home-island { width: min(84%, 310px); } }
 @media (max-height: 680px) { .home-hero.home-hero-b .home-island { width: min(70%, 250px); } }
+/* Dressing Pip on the island: the island stays behind, a big Pip stands
+   over it, and the outfits come up in a glass panel. */
+.isl-dressing .isl-top, .isl-dressing .isl-palette, .isl-dressing .isl-job, .isl-dressing .isl-quiz { display: none; }
+.isl-dressing .isl-stage { filter: saturate(1.05) brightness(.92); }
+.isl-dress-layer { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; background: linear-gradient(rgba(10, 30, 70, .18), rgba(10, 30, 70, .05) 40%, transparent 60%); animation: isl-fade .2s ease both; touch-action: auto; }
+.closet.closet-island { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 0; margin: 0; max-width: none; background: none; }
+.closet-island .closet-stage { flex: 1; min-height: 210px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 6px; background: none; box-shadow: none; border: 0; position: relative; }
+.closet-island .closet-stage::after { content: ''; position: absolute; bottom: 4px; width: 150px; height: 26px; border-radius: 50%; background: radial-gradient(rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 70%); z-index: -1; }
+.closet-island .closet-pip { filter: drop-shadow(0 10px 12px rgba(0, 40, 90, .3)); }
+.closet-island .closet-bubble { position: relative; margin-bottom: 8px; max-width: 300px; padding: 10px 14px; border-radius: 18px; background: rgba(255, 255, 255, .95); box-shadow: 0 10px 24px -14px rgba(0, 30, 80, .6); color: #16224a; font: 600 15px 'Fredoka', ui-rounded, system-ui, sans-serif; }
+.closet-panel { max-height: 56%; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px calc(env(safe-area-inset-bottom, 0px) + 14px); border-radius: 28px 28px 0 0; background: rgba(255, 255, 255, .86); backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); border-top: 1px solid rgba(255, 255, 255, .8); box-shadow: 0 -16px 30px -20px rgba(0, 30, 80, .55); animation: isl-up .28s cubic-bezier(.2, .9, .3, 1) both; }
+.closet-panel-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.closet-island .closet-stars { position: static; margin: 0; padding: 6px 12px; border-radius: 999px; background: #fff7dc; color: #8a5a00; font: 600 15px 'Fredoka', ui-rounded, system-ui, sans-serif; box-shadow: none; }
+.closet-done { height: 40px; padding: 0 22px; border: 0; border-radius: 999px; background: #2f6bff; color: #fff; font: 600 16px 'Fredoka', ui-rounded, system-ui, sans-serif; box-shadow: 0 3px 0 #1f4fc4; cursor: pointer; }
+.closet-island .closet-tabs { display: flex; gap: 6px; overflow-x: auto; margin: 0; padding: 2px 0; scrollbar-width: none; justify-content: flex-start; }
+.closet-island .closet-tab { flex: none; padding: 7px 14px; border: 0; border-radius: 999px; background: #eef2f8; color: #4d5b72; font: 600 14px 'Fredoka', ui-rounded, system-ui, sans-serif; box-shadow: none; }
+.closet-island .closet-tab-on { background: #16224a; color: #fff; }
+.closet-island .closet-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0; }
+.closet-island .closet-item { border-radius: 18px; background: #fff; border: 2px solid transparent; box-shadow: 0 4px 12px -8px rgba(0, 30, 80, .5); }
+.closet-island .closet-item-on { border-color: #2f6bff; background: #eef4ff; }
+.closet-island .closet-goal { margin: 0; padding: 8px 10px; border-radius: 14px; background: #f5f7fb; font-size: 12.5px; }
+/* The tabs stay put; only the outfits scroll. The island's own Pip steps
+   aside while the big Pip is being dressed. */
+.closet-panel { height: 54%; max-height: none; overflow: hidden; }
+.closet-island .closet-grid { flex: 1; min-height: 0; overflow-y: auto; align-content: start; padding: 2px 2px 6px; margin: 0 -2px; }
+.closet-island .closet-tabs { flex: none; }
+.closet-island .closet-goal { flex: none; }
+.isl-dressing .isl-pip3 { opacity: 0; transition: opacity .2s; }

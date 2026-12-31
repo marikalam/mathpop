@@ -2549,11 +2549,7 @@ export default function App() {
               key={currentProfile.id}
               playerId={currentProfile.id}
               grade={profileGrade}
-              onDress={() => {
-                playStickerPick();
-                setClosetFromIsland(true);
-                setView('closet');
-              }}
+              lang={langFor(currentProfile.id)}
             />
           </>
         )}
