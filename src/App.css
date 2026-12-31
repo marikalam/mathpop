@@ -20548,3 +20548,7 @@ button.home-chip { cursor: pointer; }
 .wn-next { background: #2f6bff; color: #fff; box-shadow: 0 3px 0 #1f4fc4; }
 .wn-skip { background: #e8edf5; color: #4d5b72; }
 @media (prefers-reduced-motion: reduce) { .wn-pill-glow, .wn-card, .wn-sheet, .wn-back { animation: none; } }
+/* Speaker buttons on Pip's job and the island question: says it out loud. */
+.isl-say { flex: none; width: 34px; height: 34px; border: 0; border-radius: 50%; display: inline-grid; place-items: center; background: #2f6bff; color: #fff; box-shadow: 0 2px 0 #1f4fc4; cursor: pointer; margin-right: 6px; vertical-align: middle; }
+.isl-say:active { transform: translateY(1px); box-shadow: none; }
+.isl-full .isl-quiz .isl-say { margin-right: 0; }

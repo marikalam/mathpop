@@ -69,7 +69,7 @@ export const CLOSET_KINDS = [
   ['hat', 'Hats', 'ぼうし'],
   ['glasses', 'Glasses', 'メガネ'],
   ['cape', 'Capes', 'マント'],
-  ['friend', 'Friends', 'ともだち'],
+  ['friend', 'Pets', 'ペット'],
   ['magic', 'Magic', 'まほう'],
 ];
 

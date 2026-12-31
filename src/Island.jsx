@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Pip from './Pip.jsx';
 import { PipPals } from './Friends.jsx';
 import PipCloset from './PipCloset.jsx';
@@ -730,6 +730,7 @@ export default function Island({ playerId, grade = '2', lang = 'en', onBack }) {
     if (n !== q.answer) {
       playIncorrectBuzz();
       setQ({ ...q, wrong: [...q.wrong, n] });
+      speak('Not quite. Try again!');
       return;
     }
     playCorrectChime();
@@ -737,7 +738,9 @@ export default function Island({ playerId, grade = '2', lang = 'en', onBack }) {
     all[playerId] = { ...b.me, quiz: (b.me.quiz || 0) + 1 };
     writeAll(all);
     setGot((g) => g + 1);
-    setQ(newQ());
+    const next = newQ();
+    setQ(next);
+    speak(`${n}. Right! What is ${next.text}?`);
   }
 
   function place(i) {
@@ -818,6 +821,15 @@ export default function Island({ playerId, grade = '2', lang = 'en', onBack }) {
     setTimeout(() => setCheer(false), 6000);
   }
   const cur = !jobDone && jobOpen && questions ? questions.list[questions.at] : null;
+  // Read out loud, for kids who can't read yet: the job when the island
+  // opens, and its first question as soon as the building is done (the next
+  // ones are said after each right answer). The speaker buttons say it again.
+  const sayJob = () => speak(cur ? `${cur.ask} ${cur.show}` : `Pip's job: ${prog.title}.${prog.hint ? ` ${prog.hint}` : ''}`);
+  const firstAsk = cur && questions.at === 0 ? cur.ask : null;
+  useEffect(() => {
+    if (!jobDone && jobOpen) sayJob();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firstAsk]);
   const showFence = fence && !jobDone ? { ...fence, count: Boolean(cur && questions.help && questions.at === 0), area: Boolean(cur && questions.at === 1) } : null;
 
   // Friends and how to earn blocks: a sheet that slides up over the island.
@@ -875,6 +887,9 @@ export default function Island({ playerId, grade = '2', lang = 'en', onBack }) {
               <small>{cur ? (job.kind === 'fence' ? `Fence job · +${job.reward} blocks` : 'All built! 🎉') : `Pip's job today · +${job.reward} blocks`}</small>
               <b>{cur ? cur.ask : prog.title}</b>
             </span>
+            <button type="button" className="isl-say" aria-label="Say it again" onClick={sayJob}>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" /><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+            </button>
             <button type="button" className="isl-job-x" aria-label="Hide the job" onClick={() => setJobOpen(false)}>
               ×
             </button>
@@ -913,6 +928,9 @@ export default function Island({ playerId, grade = '2', lang = 'en', onBack }) {
           extra questions here. */}
       {!sheetsFirst && (jobDone || !jobOpen) && !cheer && (
         <div className="isl-quiz isl-glass-card">
+          <button type="button" className="isl-say" aria-label="Say it" onClick={() => speak(`What is ${q.text}?`)}>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" /><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+          </button>
           <span className="isl-quiz-q">
             {q.text} = ?<small>+{PER_ANSWER} blocks</small>
           </span>
