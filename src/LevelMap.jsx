@@ -20,7 +20,7 @@ export default function LevelMap({ game, playerId, grade, how, best, onStart }) 
   const groups = [];
   LADDER.forEach((l, i) => {
     const w = WORLDS[l.grade];
-    if (!groups.length || groups[groups.length - 1].world !== w) groups.push({ world: w, grades: [], items: [] });
+    if (!groups.length || groups[groups.length - 1].world.name !== w.name) groups.push({ world: w, grades: [], items: [] });
     const g = groups[groups.length - 1];
     if (!g.grades.includes(l.grade)) g.grades.push(l.grade);
     g.items.push(i);
