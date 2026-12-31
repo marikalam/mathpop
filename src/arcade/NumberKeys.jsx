@@ -9,6 +9,14 @@ const C4 = 261.63;
 const semis = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9 };
 const SONG = 'C C G G A A G F F E E D D C G G F F E E D G G F F E E D C C G G A A G F F E E D D C'.split(' ').map((n) => C4 * 2 ** (semis[n] / 12));
 
+// Each lane's block colours: [top, bottom, glow, side].
+const LANE_COLORS = [
+  ['#ff9ccb', '#ff4f9a', '#ff4f9a', '#a8235e'],
+  ['#8ff3ff', '#1fb8e0', '#22c3e6', '#0c6f8c'],
+  ['#ffe98f', '#ffbf1f', '#ffc22e', '#a87400'],
+  ['#a9f5b5', '#2fbf6a', '#34d27a', '#137a3e'],
+];
+
 export default function NumberKeys({ grade, onEnd }) {
   const { view } = useArcade({
     think: 'slow',
@@ -26,6 +34,8 @@ export default function NumberKeys({ grade, onEnd }) {
       const lw = () => g.W / lanes;
       const th = () => Math.min(110, g.H / 5);
       const lineY = () => g.H - 60;
+      // How big things look at height y: small far up, full size at the line.
+      const depth = (y) => Math.min(1.06, 0.5 + 0.5 * Math.max(0, y) / lineY());
       function prompt() {
         g.prompt(step === 1 ? `Count: ${next}` : `Count by ${step}s · next ${next}`, false);
       }
@@ -66,46 +76,104 @@ export default function NumberKeys({ grade, onEnd }) {
           tiles = tiles.filter((t) => t.y < g.H + th() && !(t.hit > 0.4 && !t.missed));
         },
         draw(ctx) {
+          // A glowing runway into a starry sky: lanes come together toward
+          // the top, and tiles are small far away and full size at the tap
+          // line, as thick shiny blocks. Only the picture is in perspective:
+          // a tile's height on screen is where it really is (see down()).
           const W = g.W;
           const H = g.H;
-          const bg = ctx.createLinearGradient(0, 0, 0, H);
-          bg.addColorStop(0, '#1e1b4b');
-          bg.addColorStop(1, '#4c1d95');
+          const bg = ctx.createRadialGradient(W / 2, H * 0.05, 10, W / 2, H * 0.2, H);
+          bg.addColorStop(0, '#7b6bff');
+          bg.addColorStop(0.35, '#2e1d7a');
+          bg.addColorStop(1, '#100836');
           ctx.fillStyle = bg;
           ctx.fillRect(0, 0, W, H);
-          ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-          ctx.lineWidth = 2;
-          for (let l = 1; l < lanes; l++) {
+          for (let i = 0; i < 34; i++) {
+            ctx.fillStyle = `rgba(255,255,255,${0.25 + 0.35 * Math.sin(g.t * 2 + i)})`;
+            ctx.fillRect((i * 67 + 13) % W, (i * 131) % (H * 0.7), 2, 2);
+          }
+          // The runway: four lanes, a gradient and glowing edges.
+          const P = (x, y) => W / 2 + (x - W / 2) * depth(y);
+          for (let l = 0; l < lanes; l++) {
+            const x0 = l * lw();
+            const x1 = x0 + lw();
             ctx.beginPath();
-            ctx.moveTo(l * lw(), 0);
-            ctx.lineTo(l * lw(), H);
+            ctx.moveTo(P(x0, 0), 0);
+            ctx.lineTo(P(x1, 0), 0);
+            ctx.lineTo(P(x1, H), H);
+            ctx.lineTo(P(x0, H), H);
+            ctx.closePath();
+            const lg = ctx.createLinearGradient(0, 0, 0, H);
+            lg.addColorStop(0, 'rgba(140,120,255,0.02)');
+            lg.addColorStop(1, l % 2 ? 'rgba(140,120,255,0.24)' : 'rgba(110,90,240,0.16)');
+            ctx.fillStyle = lg;
+            ctx.fill();
+          }
+          ctx.strokeStyle = 'rgba(175,160,255,0.55)';
+          ctx.lineWidth = 2;
+          for (let l = 0; l <= lanes; l++) {
+            ctx.beginPath();
+            ctx.moveTo(P(l * lw(), 0), 0);
+            ctx.lineTo(P(l * lw(), H), H);
             ctx.stroke();
           }
-          // Little stars.
-          for (let i = 0; i < 20; i++) {
-            ctx.fillStyle = `rgba(255,255,255,${0.3 + 0.3 * Math.sin(g.t * 2 + i)})`;
-            ctx.fillRect((i * 67) % W, (i * 131 + g.t * 10) % H, 2, 2);
+          // Stripes rushing toward you, for speed.
+          ctx.strokeStyle = 'rgba(190,180,255,0.16)';
+          for (let k = 0; k < 9; k++) {
+            const y = ((k / 9) * H + g.t * speed * 0.6) % H;
+            ctx.beginPath();
+            ctx.moveTo(P(0, y), y);
+            ctx.lineTo(P(W, y), y);
+            ctx.stroke();
           }
-          // The tap line.
-          ctx.fillStyle = 'rgba(255,210,63,0.25)';
-          ctx.fillRect(0, lineY() - 4, W, 8);
+          // The tap line, glowing gold.
+          const ly = lineY();
+          const gl = ctx.createLinearGradient(0, 0, W, 0);
+          gl.addColorStop(0, 'rgba(253,224,71,0)');
+          gl.addColorStop(0.5, 'rgba(253,224,71,0.95)');
+          gl.addColorStop(1, 'rgba(253,224,71,0)');
+          ctx.save();
+          ctx.shadowColor = '#fde047';
+          ctx.shadowBlur = 16;
+          ctx.fillStyle = gl;
+          ctx.fillRect(0, ly - 3, W, 6);
+          ctx.restore();
           for (const t of tiles) {
-            const x = t.lane * lw() + 4;
-            const w = lw() - 8;
+            const d = depth(t.y + th() / 2);
+            const w = (lw() - 10) * d;
+            const h = (th() - 10) * d;
+            const cx = P((t.lane + 0.5) * lw(), t.y + th() / 2);
+            const x = cx - w / 2;
+            const y = t.y + (th() - h) / 2;
+            const lit = t.hit && !t.missed;
+            const [top, bot, glow, side] = lit ? ['#fff3a0', '#f5b014', '#fde047', '#a87400'] : LANE_COLORS[t.lane];
+            const thick = 9 * d;
             ctx.globalAlpha = t.hit ? Math.max(0, 1 - t.hit * 2.5) : 1;
-            const gr = ctx.createLinearGradient(0, t.y, 0, t.y + th());
-            gr.addColorStop(0, t.hit && !t.missed ? '#fde047' : '#38bdf8');
-            gr.addColorStop(1, t.hit && !t.missed ? '#f59e0b' : '#6366f1');
-            ctx.fillStyle = gr;
-            roundRect(ctx, x, t.y, w, th() - 6, 12);
+            // The block's side, then its glowing face and a shine.
+            ctx.fillStyle = side;
+            roundRect(ctx, x, y + thick, w, h, 12 * d);
             ctx.fill();
-            text(ctx, t.v, x + w / 2, t.y + (th() - 6) / 2, 30, '#fff');
+            ctx.save();
+            ctx.shadowColor = glow;
+            ctx.shadowBlur = 18 * d;
+            const gr = ctx.createLinearGradient(0, y, 0, y + h);
+            gr.addColorStop(0, top);
+            gr.addColorStop(1, bot);
+            ctx.fillStyle = gr;
+            roundRect(ctx, x, y, w, h, 12 * d);
+            ctx.fill();
+            ctx.restore();
+            ctx.fillStyle = 'rgba(255,255,255,0.35)';
+            roundRect(ctx, x + 6 * d, y + 4 * d, w - 12 * d, h * 0.28, 8 * d);
+            ctx.fill();
+            text(ctx, t.v, cx, y + h / 2 + 1, Math.max(14, 30 * d), lit || t.lane === 2 ? '#4a2a00' : '#fff');
             ctx.globalAlpha = 1;
           }
           if (g.score === 0) text(ctx, `Tap ${next}!`, W / 2, H - 24, 18, '#fde047', 'rgba(0,0,0,0.4)');
         },
         down(p) {
-          const lane = Math.floor(p.x / lw());
+          // Undo the picture's perspective to find the lane.
+          const lane = Math.max(0, Math.min(lanes - 1, Math.floor((g.W / 2 + (p.x - g.W / 2) / depth(p.y)) / lw())));
           const t = tiles.filter((x) => !x.hit && x.lane === lane && p.y > x.y - 20 && p.y < x.y + th() + 20).sort((a, b) => b.y - a.y)[0];
           if (!t) return;
           t.hit = 0.001;
