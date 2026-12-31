@@ -10,7 +10,7 @@ import { playCorrectChime, playStickerPick, speak, speakInLanguage } from './sou
 // On Pip's Island (island): the closet slides up over the island, with a big
 // Pip standing above it and the outfits in a glass panel; Done goes back to
 // building.
-export default function PipCloset({ playerId, lang = 'en', island = false, onDone }) {
+export default function PipCloset({ plus = true, onNeedPlus, playerId, lang = 'en', island = false, onDone }) {
   // Japanese (the player's language is 日本語): words, item names and voice.
   const ja = lang === 'ja';
   const say = (text) => (ja ? speakInLanguage(text, 'ja-JP') : speak(text));
@@ -48,6 +48,12 @@ export default function PipCloset({ playerId, lang = 'en', island = false, onDon
   const toSpend = starsToSpend(playerId, count);
 
   function confirmBuy() {
+    // Without Plus, kids wear what they have; new things come with Plus.
+    if (!plus) {
+      setAsk(null);
+      onNeedPlus?.('closet');
+      return;
+    }
     const item = ask;
     setAsk(null);
     if (!item || !buy(playerId, item.id)) return;

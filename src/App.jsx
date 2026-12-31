@@ -91,7 +91,7 @@ import SignupCard from './SignupCard.jsx';
 import { canRemind, hourLabel, reminderState, turnOffReminder, turnOnReminder } from './reminder.js';
 import PlusScreen from './PlusScreen.jsx';
 import ReportScreen from './ReportScreen.jsx';
-import { cachedPlus, freeGameLeft, freeRoundLeft, refreshPlus, spendFreeGame, spendFreeRound, trialDaysLeft } from './plus.js';
+import { cachedPlus, freeGameLeft, freeIslandLeft, freeRoundLeft, refreshPlus, spendFreeGame, spendFreeIsland, spendFreeRound, trialDaysLeft } from './plus.js';
 import PlusOffer from './PlusOffer.jsx';
 import PullRefresh from './PullRefresh.jsx';
 
@@ -1022,7 +1022,17 @@ export default function App() {
     if (gamesLocked && lockMode === 'sheets') {
       setIslandPop(true);
       speak(`Do a math sheet first, then build on your island for ${minutesPerSheet()} minutes!`);
-    } else setView('island');
+      return;
+    }
+    // Without Plus: one visit to the island a day for each child.
+    if (freeTier) {
+      if (!freeIslandLeft(currentProfile.id)) {
+        setPlusOffer('island');
+        return;
+      }
+      spendFreeIsland(currentProfile.id);
+    }
+    setView('island');
   };
   const startSheet = () => {
     const d = dailyFor(currentProfile.id, profileGrade);
@@ -2554,7 +2564,7 @@ export default function App() {
               key={currentProfile.id}
               playerId={currentProfile.id}
               grade={profileGrade}
-              lang={langFor(currentProfile.id)}
+              lang={langFor(currentProfile.id)} plus={!freeTier} onNeedPlus={setPlusOffer}
             />
           </>
         )}
@@ -2573,7 +2583,7 @@ export default function App() {
               }}
             />
             <h2 className="screen-title">{langFor(currentProfile.id) === 'ja' ? 'ピップの クローゼット' : "Pip's Closet"}</h2>
-            <PipCloset key={currentProfile.id} playerId={currentProfile.id} lang={langFor(currentProfile.id)} />
+            <PipCloset key={currentProfile.id} playerId={currentProfile.id} lang={langFor(currentProfile.id)} plus={!freeTier} onNeedPlus={setPlusOffer} />
           </>
         )}
 
