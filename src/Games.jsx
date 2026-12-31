@@ -201,11 +201,14 @@ function bubbleRound(grade) {
 }
 
 let bubbleId = 0;
+// The little far-away bubbles: [left %, delay s, size px].
+const BUBBLE_FAR = [[8, 0, 14], [22, -3, 10], [37, -6, 16], [51, -1.5, 9], [63, -4.5, 13], [77, -2.2, 11], [92, -5.4, 15], [44, -7.5, 8]];
 // New bubbles start part way up (a negative delay), so the tank is never
 // empty; one that floated off comes back from the bottom.
 const newBubble = (value, slot, fromBottom = false) => {
   const speed = rand(60, 90) / 10;
-  return { id: ++bubbleId, value, slot, speed, delay: fromBottom ? rand(0, 8) / 10 : -rand(15, 55) / 100 * speed };
+  // depth: a little nearer (bigger) or further (smaller), for a 3D feel.
+  return { id: ++bubbleId, value, slot, speed, depth: rand(88, 108) / 100, delay: fromBottom ? rand(0, 8) / 10 : -rand(15, 55) / 100 * speed };
 };
 
 function Bubbles({ grade, onEnd }) {
@@ -255,13 +258,24 @@ function Bubbles({ grade, onEnd }) {
     <div className="game game-bubbles">
       <TimerBar left={left} seconds={seconds} score={score} label="popped" />
       <div className="game-question">{round.text}</div>
-      <div className="bubble-tank">
+      <div className="bubble-tank bubble-sea">
+        {/* Under the sea: light from above, sand and seaweed below, a fish,
+            and little far-away bubbles drifting up (just for looks). */}
+        <span className="bs-rays" aria-hidden="true" />
+        {BUBBLE_FAR.map(([x, d, sz], i) => (
+          <i key={i} className="bs-far" aria-hidden="true" style={{ left: `${x}%`, width: sz, height: sz, animationDelay: `${d}s` }} />
+        ))}
+        <span className="bs-fish" aria-hidden="true">🐠</span>
+        <span className="bs-sand" aria-hidden="true" />
+        {[6, 11, 84, 90].map((x, i) => (
+          <span key={x} className="bs-weed" aria-hidden="true" style={{ left: `${x}%`, height: [64, 42, 54, 36][i], animationDelay: `${i * -0.7}s` }} />
+        ))}
         {bubbles.map((b) => (
           <button
             key={b.id}
             type="button"
             className={`bubble${popped === b.id ? ' bubble-pop' : ''}${wobble === b.id ? ' bubble-wobble' : ''}`}
-            style={{ left: `${4 + b.slot * 19}%`, animationDuration: `${b.speed}s`, animationDelay: `${b.delay}s` }}
+            style={{ left: `${4 + b.slot * 19}%`, '--depth': b.depth, animationDuration: `${b.speed}s`, animationDelay: `${b.delay}s` }}
             onClick={() => tap(b)}
             onAnimationEnd={(e) => e.animationName === 'bubble-rise' && again(b)}
           >
