@@ -20488,3 +20488,5 @@ button.home-chip { cursor: pointer; }
 /* The bigger island fits the screen width (a little past it on phones). */
 .isl-full .isl-pan { width: 104%; }
 @media (min-width: 600px) { .isl-full .isl-pan { width: 92%; } }
+/* An island sits in the sea: no shadow under it as if it floated. */
+.isl-full .isl-map > .isl-pan > svg, .home-hero-b .home-island .isl-pan > svg, .home-island .isl-map > svg, .isl-map.isl-round:not(.isl-bare):not(.isl-map-view) > svg { filter: none; }
