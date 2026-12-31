@@ -20568,3 +20568,6 @@ button.home-chip { cursor: pointer; }
 .bubble-sea .bubble-pop { animation: bubble-splash .3s ease-out forwards !important; }
 @keyframes bubble-splash { 60% { box-shadow: 0 0 0 10px rgba(255, 255, 255, .6), 0 0 0 22px rgba(255, 255, 255, .25); } to { transform: scale(1.7); opacity: 0; box-shadow: 0 0 0 24px rgba(255, 255, 255, 0); } }
 @media (prefers-reduced-motion: reduce) { .bs-rays, .bs-weed, .bs-fish, .bs-far { animation: none; } .bs-far { display: none; } }
+/* Friends' sticker bubbles sit just under the gold What's new button
+   while it shows (both live in the home card's top-right corner). */
+.home-hero.home-hero-b:has(.wn-pill) > .sb-float { top: 104px; }
