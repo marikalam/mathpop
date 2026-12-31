@@ -20479,3 +20479,12 @@ button.home-chip { cursor: pointer; }
 .isl-job-dot { position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: #ff5a5a; border: 2px solid #fff; }
 .isl-fence-n { opacity: 0; animation: isl-fence-pop .3s ease-out forwards; }
 @keyframes isl-fence-pop { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+/* Island depth: foam and the boat bob gently. */
+.isl-foam { animation: isl-foam 3.2s ease-in-out infinite; }
+@keyframes isl-foam { 50% { opacity: .35; } }
+.isl-boat { animation: isl-boat 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes isl-boat { 50% { transform: translateY(2px) rotate(-3deg); } }
+@media (prefers-reduced-motion: reduce) { .isl-foam, .isl-boat { animation: none; } }
+/* The bigger island fits the screen width (a little past it on phones). */
+.isl-full .isl-pan { width: 104%; }
+@media (min-width: 600px) { .isl-full .isl-pan { width: 92%; } }

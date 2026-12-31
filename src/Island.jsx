@@ -20,9 +20,22 @@ const START = 10;
 const PER_STAR = 3;
 const PER_SHEET = 10;
 const PER_ANSWER = 2;
-const MAP = ['~~~sss~~~', '~ssgggss~', '~sgggggs~', 'sgggggggs', 'sgggggggs', 'sgggggggs', '~sgggggs~', '~ssgggss~', '~~~sss~~~'].join('');
 const SIZE = 9;
 const PIP_AT = 4 * SIZE + 4;
+// The island grew a ring of new spots round the first 9 x 9 (so it doesn't
+// get crowded): rows and columns -1 to 9. The first squares keep their
+// numbers (so islands built before stay put, and older app versions still
+// show them); new spots are saved as "row,col".
+const LO = -1;
+const HI = SIZE;
+const LAND_R2 = 32.5; // a round island, in spots from the middle
+export const spotKey = (r, c) => (r >= 0 && r < SIZE && c >= 0 && c < SIZE ? r * SIZE + c : `${r},${c}`);
+const landOf = (r, c) => {
+  const u = c - 4;
+  const v = r - 4;
+  const d = u * u + v * v;
+  return d <= 19 ? 'g' : d <= LAND_R2 ? 's' : '~';
+};
 export const ITEMS = [
   { id: 'wood', name: 'Wood', cost: 1 },
   { id: 'stone', name: 'Stone', cost: 1 },
@@ -96,7 +109,7 @@ export function islandBlocks(playerId, grade) {
 // Each piece in the palette: the same drawing as on the island.
 function ItemArt({ id }) {
   return (
-    <svg viewBox={id === 'tree' ? '-18 -38 36 44' : id === 'roof' ? '-17 -19 34 22' : GROUND_ONLY.has(id) ? '-18 -14 36 24' : '-15 -16 30 20'} aria-hidden="true">
+    <svg viewBox={id === 'tree' ? '-18 -38 36 44' : id === 'roof' ? '-17 -19 34 28' : GROUND_ONLY.has(id) ? '-18 -14 36 24' : '-16 -21 32 30'} aria-hidden="true">
       <Thing x={0} y={0} it={id} j={0} />
     </svg>
   );
@@ -111,9 +124,9 @@ function ItemArt({ id }) {
 export const MAX_UP = 6;
 const GROUND_ONLY = new Set(['tree', 'flowers', 'pond', 'path']);
 export const stackOf = (v) => (typeof v === 'string' && v ? v.split(',').filter((x) => COST[x]) : []);
-const VW = 340;
+const VW = 430;
 const CX = VW / 2;
-const CY = 140;
+const CY = 160;
 const DX = 17; // half a spot, across
 const DY = 8.5; // half a spot, down
 const LAYER = 12; // how tall one layer is
@@ -122,52 +135,79 @@ const spotAt = (r, c) => {
   const v = r - (SIZE - 1) / 2;
   return { x: CX + (u - v) * DX, y: CY + (u + v) * DY };
 };
+// Each block's three faces: top (lit), left, right (in shade), and lines.
 const PUFF = {
-  wood: ['#e0a466', '#a8703c'],
-  stone: ['#c3cbd8', '#8c96a6'],
-  glass: ['#d6f6fc', '#7fd0de'],
-  roof: ['#f26b5e', '#b83c32'],
+  wood: ['#f2bd80', '#d9944f', '#a86a34', '#8a5427'],
+  stone: ['#e1e6ee', '#b9c2cf', '#8b95a6', '#6f7a8c'],
+  glass: ['#e9fcff', '#b7ecf5', '#7fcfe0', '#ffffff'],
+  roof: ['#ff8a7a', '#ef5b4c', '#b8392d', '#8f2a21'],
 };
 // One layer of a building: a soft-cornered block that looks like what it
 // is (wood planks, stone bricks, a glass window), and a pointed red roof.
 // No dark spots or holes: crowded islands full of those looked like bumps.
 function Puff({ x, y, k, j }) {
-  const [hi, lo] = PUFF[k];
-  const yy = y - j * LAYER;
-  const L = x - 12;
-  const T = yy - LAYER;
-  if (k === 'roof')
+  const [top, left, right, line] = PUFF[k];
+  const yy = y - j * LAYER; // the bottom of this layer
+  const T = yy - LAYER; // its top
+  const W = 13; // half a block across (a little less than a spot)
+  const H = 6.5; // half a block, front to back
+  if (k === 'roof') {
+    const ax = x;
+    const ay = yy - 17;
     return (
-      <g>
-        <path d={`M${x - 15} ${yy}L${x - 2} ${yy - 15}Q${x} ${yy - 17} ${x + 2} ${yy - 15}L${x + 15} ${yy}Z`} fill={hi} stroke={lo} strokeWidth="1.2" strokeLinejoin="round" />
-        <path d={`M${x - 9} ${yy - 5}H${x + 9}`} stroke={lo} strokeWidth="1.2" opacity=".5" />
-        <path d={`M${x - 6} ${yy - 9}L${x - 1} ${yy - 14}`} stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity=".55" />
+      <g strokeLinejoin="round">
+        <path d={`M${x - W - 2} ${yy}L${x} ${yy + H + 1}L${ax} ${ay}Z`} fill={left} stroke={left} strokeWidth="1.5" />
+        <path d={`M${x} ${yy + H + 1}L${x + W + 2} ${yy}L${ax} ${ay}Z`} fill={right} stroke={right} strokeWidth="1.5" />
+        <path d={`M${x - W + 3} ${yy - 1}L${ax - 1} ${ay + 4}`} stroke="#fff" strokeWidth="1.6" strokeLinecap="round" opacity=".45" />
+        <path d={`M${x} ${yy + H + 1}L${ax} ${ay}`} stroke={line} strokeWidth=".8" opacity=".5" />
       </g>
     );
+  }
+  const topD = `M${x} ${T - H}L${x + W} ${T}L${x} ${T + H}L${x - W} ${T}Z`;
+  const leftD = `M${x - W} ${T}L${x} ${T + H}L${x} ${yy + H}L${x - W} ${yy}Z`;
+  const rightD = `M${x} ${T + H}L${x + W} ${T}L${x + W} ${yy}L${x} ${yy + H}Z`;
+  const glass = k === 'glass';
   return (
-    <g>
-      <rect x={L} y={T} width="24" height={LAYER + 1} rx="3" fill={hi} stroke={lo} strokeWidth="1.2" opacity={k === 'glass' ? 0.9 : 1} />
-      <rect x={L + 1} y={T + 1} width="22" height="3" rx="1.5" fill="#fff" opacity=".35" />
-      {k === 'wood' && <path d={`M${L + 2} ${T + 6.5}H${L + 22}M${L + 2} ${T + 10}H${L + 22}`} stroke={lo} strokeWidth="0.8" opacity=".55" />}
-      {k === 'stone' && <path d={`M${L + 1} ${T + 7}H${L + 23}M${x - 3} ${T + 1}V${T + 7}M${x + 5} ${T + 7}V${T + 13}M${x - 8} ${T + 7}V${T + 13}`} stroke={lo} strokeWidth="0.8" opacity=".6" />}
-      {k === 'glass' && (
-        <>
-          <path d={`M${x} ${T + 1}V${T + LAYER}M${L + 1} ${T + 7}H${L + 23}`} stroke="#fff" strokeWidth="1.2" opacity=".9" />
-          <path d={`M${L + 4} ${T + 10}l5 -6`} stroke="#fff" strokeWidth="1.6" strokeLinecap="round" />
-        </>
+    <g strokeLinejoin="round" opacity={glass ? 0.92 : 1}>
+      <path d={leftD} fill={left} stroke={left} strokeWidth="1.2" />
+      <path d={rightD} fill={right} stroke={right} strokeWidth="1.2" />
+      <path d={topD} fill={top} stroke={top} strokeWidth="1.2" />
+      {k === 'wood' && (
+        <g stroke={line} strokeWidth=".7" opacity=".55">
+          <path d={`M${x - W} ${T + 4}L${x} ${T + H + 4}L${x + W} ${T + 4}M${x - W} ${T + 8}L${x} ${T + H + 8}L${x + W} ${T + 8}`} fill="none" />
+        </g>
       )}
+      {k === 'stone' && (
+        <g stroke={line} strokeWidth=".7" opacity=".55" fill="none">
+          <path d={`M${x - W} ${T + 6}L${x} ${T + H + 6}L${x + W} ${T + 6}M${x - 7} ${T + 3.5}v6M${x + 6} ${T + 9.5}v5M${x - 4} ${T + 12}v-5`} />
+        </g>
+      )}
+      {glass && (
+        <g stroke="#fff" fill="none" strokeLinecap="round">
+          <path d={`M${x - W + 3} ${T + 7}l4 -3`} strokeWidth="1.6" />
+          <path d={`M${x + 4} ${T + H + 6}l4 -3`} strokeWidth="1.3" opacity=".8" />
+          <path d={`M${x} ${T + H}V${yy + H}`} strokeWidth=".8" opacity=".9" />
+        </g>
+      )}
+      {/* A soft light edge where the top meets the front. */}
+      <path d={`M${x - W} ${T}L${x} ${T + H}L${x + W} ${T}`} fill="none" stroke="#fff" strokeWidth=".9" opacity=".5" />
     </g>
   );
 }
+// A soft shadow on the ground, cast to the right (the sun is up on the left).
+const Shade = ({ x, y, w = 14 }) => <ellipse cx={x + 4} cy={y + 2.5} rx={w} ry={w * 0.42} fill="#1d5a2a" opacity=".22" />;
 function Thing({ x, y, it, j }) {
   if (it === 'tree')
     return (
       <g>
-        <rect x={x - 2.5} y={y - 20} width="5" height="20" rx="2.5" fill="#8a5a32" />
-        <circle cx={x} cy={y - 26} r="11" fill="#3fae5c" />
-        <circle cx={x - 7} cy={y - 18} r="7" fill="#46b864" />
-        <circle cx={x + 7} cy={y - 19} r="7" fill="#37a352" />
-        <ellipse cx={x - 4} cy={y - 31} rx="4" ry="2.5" fill="#fff" opacity=".45" />
+        <Shade x={x + 3} y={y} w={11} />
+        <rect x={x - 2.5} y={y - 20} width="5" height="21" rx="2.5" fill="#8a5a32" />
+        <rect x={x} y={y - 20} width="2.5" height="21" rx="1.2" fill="#6e4524" />
+        <circle cx={x + 7} cy={y - 18} r="7.5" fill="#2f8f48" />
+        <circle cx={x} cy={y - 26} r="11.5" fill="#3fae5c" />
+        <circle cx={x + 4} cy={y - 23} r="8" fill="#349c51" />
+        <circle cx={x - 7} cy={y - 18} r="7.5" fill="#4cc06a" />
+        <ellipse cx={x - 4} cy={y - 32} rx="4.5" ry="2.8" fill="#fff" opacity=".4" />
       </g>
     );
   if (it === 'flowers')
@@ -189,8 +229,10 @@ function Thing({ x, y, it, j }) {
   if (it === 'pond')
     return (
       <g>
-        <ellipse cx={x} cy={y} rx="15" ry="7" fill="#3aa3dd" />
-        <ellipse cx={x} cy={y - 1} rx="13" ry="5.5" fill="#6fd0ff" className="isl-wave" />
+        <ellipse cx={x} cy={y + 1} rx="16" ry="8" fill="#5c8f3a" />
+        <ellipse cx={x} cy={y} rx="15" ry="7" fill="#2f86c4" />
+        <ellipse cx={x + 1} cy={y + 1} rx="12" ry="5" fill="#4fb3ea" />
+        <ellipse cx={x - 4} cy={y - 2} rx="5" ry="1.6" fill="#fff" opacity=".55" className="isl-wave" />
       </g>
     );
   if (it === 'path')
@@ -201,7 +243,12 @@ function Thing({ x, y, it, j }) {
         <ellipse cx={x + 1} cy={y + 3} rx="4" ry="2.2" />
       </g>
     );
-  return <Puff x={x} y={y} k={it} j={j} />;
+  return (
+    <>
+      {j === 0 && <Shade x={x} y={y} w={15} />}
+      <Puff x={x} y={y} k={it} j={j} />
+    </>
+  );
 }
 // A wavy oval (a natural shoreline): points round an oval nudged in and
 // out, joined with smooth curves. The same seed draws the same shape.
@@ -326,20 +373,113 @@ function useZoom(on) {
   };
 }
 
+// The island itself, with some depth: shallow turquoise water round it, a
+// beach with wet sand and foam, a raised green hill with an earth edge,
+// palms and rocks on the beach, and a little dock with a boat. When
+// building, soft dots show where things go.
+function IslandGround({ build, order }) {
+  const g = (dx, dy, rx, ry, w, seed) => shore(CX + dx, CY + dy, rx, ry, w, seed);
+  return (
+    <g>
+      <defs>
+        <radialGradient id="isl-shallow" cx="50%" cy="45%" r="50%">
+          <stop offset="55%" stopColor="#7fe3ea" stopOpacity=".85" />
+          <stop offset="100%" stopColor="#7fe3ea" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="isl-grass" cx="38%" cy="30%" r="75%">
+          <stop offset="0%" stopColor="#9be36b" />
+          <stop offset="60%" stopColor="#7ccd52" />
+          <stop offset="100%" stopColor="#5fb23e" />
+        </radialGradient>
+        <linearGradient id="isl-earth" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#b07a45" />
+          <stop offset="100%" stopColor="#7d5230" />
+        </linearGradient>
+      </defs>
+      {/* Shallow water and ripples. */}
+      <ellipse cx={CX} cy={CY + 22} rx="232" ry="112" fill="url(#isl-shallow)" />
+      {[0, 1, 2].map((k) => (
+        <path key={k} d={g(0, 16, 196 + k * 12, 96 + k * 6, 0.025, 2 + k)} fill="none" stroke="#fff" strokeWidth={2.2 - k * 0.5} opacity={0.5 - k * 0.13} className="isl-ripple" style={{ animationDelay: `${k * -1.1}s` }} />
+      ))}
+      {/* Beach: its wet edge, the sand, a line of foam. */}
+      <path d={g(0, 18, 192, 93, 0.045, 1)} fill="#cfa257" />
+      <path d={g(0, 12, 192, 93, 0.045, 1)} fill="#e7c47a" />
+      <path d={g(0, 7, 190, 91, 0.045, 1)} fill="#f7e0a0" />
+      <path d={g(0, 13, 194, 95, 0.045, 1)} fill="none" stroke="#fff" strokeWidth="2.4" opacity=".75" className="isl-foam" />
+      {/* The green hill, raised up on an earth edge. */}
+      <path d={g(0, 14, 156, 75, 0.06, 7)} fill="url(#isl-earth)" />
+      <path d={g(0, 9, 156, 75, 0.06, 7)} fill="#93643a" />
+      <path d={g(0, 2, 156, 75, 0.06, 7)} fill="url(#isl-grass)" />
+      <path d={g(0, 2, 156, 75, 0.06, 7)} fill="none" stroke="#b8f08e" strokeWidth="1.6" opacity=".6" />
+      <path d={g(-44, -18, 66, 24, 0.08, 4)} fill="#a6ea78" opacity=".55" />
+      {/* Little tufts of grass. */}
+      {[[-90, 20], [70, -30], [110, 30], [-40, -50], [20, 52], [-120, -10]].map(([dx, dy]) => (
+        <path key={`${dx}${dy}`} d={`M${CX + dx} ${CY + dy}l-2 -5M${CX + dx} ${CY + dy}l0 -6M${CX + dx} ${CY + dy}l2 -5`} stroke="#4e9e34" strokeWidth="1.3" strokeLinecap="round" />
+      ))}
+      {build &&
+        order.map(([r, c]) => {
+          const { x, y } = spotAt(r, c);
+          return <ellipse key={`${r},${c}`} cx={x} cy={y} rx="3" ry="1.5" fill="#fff" opacity={landOf(r, c) === 'g' ? 0.4 : 0.55} />;
+        })}
+      {/* Rocks and palms on the beach, a dock and a boat. */}
+      <Rock x={CX - 176} y={CY + 30} s={1} />
+      <Rock x={CX + 168} y={CY - 8} s={0.8} />
+      <Rock x={CX + 60} y={CY + 108} s={0.7} />
+      <Palm x={CX - 168} y={CY - 6} flip={false} />
+      <Palm x={CX + 178} y={CY + 26} flip />
+      <g className="isl-dock">
+        <path d={`M${CX + 112} ${CY + 82}l40 20l10 -5l-40 -20z`} fill="#b07a45" stroke="#7d5230" strokeWidth="1" />
+        {[0, 1, 2, 3].map((k) => (
+          <path key={k} d={`M${CX + 118 + k * 10} ${CY + 82 + k * 5}l10 -5`} stroke="#7d5230" strokeWidth=".8" />
+        ))}
+        <rect x={CX + 150} y={CY + 99} width="2.4" height="8" fill="#6e4524" />
+      </g>
+      <g className="isl-boat">
+        <path d={`M${CX + 168} ${CY + 112}q14 9 30 0l-4 6q-11 5 -22 0z`} fill="#fff" stroke="#c9d6e6" strokeWidth=".8" />
+        <path d={`M${CX + 183} ${CY + 111}v-20l11 18z`} fill="#ffd23f" />
+        <path d={`M${CX + 183} ${CY + 111}v-20`} stroke="#8a5a32" strokeWidth="1.2" />
+      </g>
+    </g>
+  );
+}
+function Palm({ x, y, flip }) {
+  const f = flip ? -1 : 1;
+  return (
+    <g>
+      <ellipse cx={x + 6} cy={y + 2} rx="12" ry="4" fill="#9c7a3c" opacity=".3" />
+      <path d={`M${x} ${y}q${3 * f} -16 ${-4 * f} -32`} stroke="#9a6b3c" strokeWidth="4.5" strokeLinecap="round" fill="none" />
+      <path d={`M${x} ${y}q${3 * f} -16 ${-4 * f} -32`} stroke="#c08a52" strokeWidth="1.6" strokeDasharray="2 3" fill="none" />
+      {[-60, -20, 25, 65, 160].map((a) => (
+        <path key={a} d={`M${x - 4 * f} ${y - 32}q${Math.cos((a * Math.PI) / 180) * 10} ${-8 + Math.sin((a * Math.PI) / 180) * 6} ${Math.cos((a * Math.PI) / 180) * 18} ${Math.sin((a * Math.PI) / 180) * 9 + 4}`} stroke={a > 90 ? '#2f8f48' : '#3fae5c'} strokeWidth="4" strokeLinecap="round" fill="none" />
+      ))}
+      <circle cx={x - 4 * f} cy={y - 30} r="2.4" fill="#7a4f25" />
+    </g>
+  );
+}
+function Rock({ x, y, s }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <ellipse cx="3" cy="3" rx="13" ry="4" fill="#000" opacity=".12" />
+      <path d="M-11 2q-2 -9 6 -12q8 -4 13 2q5 5 2 10q-10 4 -21 0z" fill="#9aa3b2" />
+      <path d="M-5 -10q8 -4 13 2q-6 -1 -10 4q-3 -4 -3 -6z" fill="#c3cad6" />
+    </g>
+  );
+}
+
 export function IslandMap({ tiles = {}, wear, onTile, onPip, bare = false, pipSize = 54, fence = null }) {
   const zoom = useZoom(Boolean(onTile) && !bare);
   const order = [];
-  for (let sum = 0; sum <= (SIZE - 1) * 2; sum++)
-    for (let r = 0; r < SIZE; r++) {
+  for (let sum = LO * 2; sum <= HI * 2; sum++)
+    for (let r = LO; r <= HI; r++) {
       const c = sum - r;
-      if (c >= 0 && c < SIZE && MAP[r * SIZE + c] !== '~') order.push([r, c]);
+      if (c >= LO && c <= HI && landOf(r, c) !== '~') order.push([r, c]);
     }
   const pip = spotAt(Math.floor(PIP_AT / SIZE), PIP_AT % SIZE);
   // How tall Pip's drawing is (a hat adds room on top, as in Pip.jsx).
   const hat = wear?.hat;
   const pipTall = (pipSize * (132 - (hat ? (hat === 'wizard' || hat === 'unicorn' ? -32 : -24) : 0))) / 120;
-  const top = Math.min(CY - 118, pip.y - pipTall - 4);
-  const bottom = CY + 100;
+  const top = Math.min(CY - 130, pip.y - pipTall - 4);
+  const bottom = CY + 128;
   return (
     <div ref={zoom.box} className={`isl-map isl-round${onTile ? '' : ' isl-map-view'}${bare ? ' isl-bare' : ''}${zoom.zoomed ? ' isl-zoomed' : ''}`} {...zoom.handlers}>
       {zoom.zoomed && (
@@ -349,23 +489,12 @@ export function IslandMap({ tiles = {}, wear, onTile, onPip, bare = false, pipSi
       )}
       <div className="isl-pan" ref={zoom.pan}>
       <svg ref={zoom.svg} style={onTile && !bare ? { transformOrigin: '0 0' } : undefined} viewBox={`0 ${top} ${VW} ${bottom - top}`} role="group" aria-label="Pip's island">
-        {/* Ripples in the sea, a wavy beach and a soft green hill. */}
-        {[0, 1, 2].map((k) => (
-          <path key={k} d={shore(CX, CY + 12, 152 + k * 10, 74 + k * 5, 0.025, 2 + k)} fill="none" stroke="#fff" strokeWidth={2.4 - k * 0.6} opacity={0.5 - k * 0.13} className="isl-ripple" style={{ animationDelay: `${k * -1.1}s` }} />
-        ))}
-        <ellipse cx={CX} cy={CY + 30} rx="140" ry="40" fill="#2b8fd6" opacity=".18" />
-        <path d={shore(CX, CY + 12, 150, 73, 0.045, 1)} fill="#d9b25e" />
-        <path d={shore(CX, CY + 5, 150, 73, 0.045, 1)} fill="#f5dc95" />
-        <path d={shore(CX, CY + 6, 136, 66, 0.04, 1)} fill="none" stroke="#fff3c4" strokeWidth="2" opacity=".7" />
-        <path d={shore(CX, CY + 3, 118, 56, 0.06, 7)} fill="#5fae3f" />
-        <path d={shore(CX, CY - 2, 118, 56, 0.06, 7)} fill="#7ccd52" />
-        <path d={shore(CX - 30, CY - 16, 54, 20, 0.08, 4)} fill="#8fdc62" />
-        <path d={shore(CX + 46, CY + 10, 34, 12, 0.08, 9)} fill="#8fdc62" opacity=".7" />
+        <IslandGround build={Boolean(onTile) && !bare} order={order} />
         {order.map(([r, c]) => {
-          const i = r * SIZE + c;
+          const i = spotKey(r, c);
           const { x, y } = spotAt(r, c);
           const stack = stackOf(tiles[i]);
-          const land = MAP[i] === 'g' ? 'Grass' : 'Sand';
+          const land = landOf(r, c) === 'g' ? 'Grass' : 'Sand';
           const name = stack.length ? stack.map((it) => ITEMS.find((t) => t.id === it)?.name).join(', ') : land;
           const things = stack.map((it, j) => <Thing key={j} x={x} y={y} it={it} j={j} />);
           if (i === PIP_AT)
