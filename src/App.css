@@ -20635,3 +20635,41 @@ button.home-chip { cursor: pointer; }
 @keyframes bs-far-full { to { transform: translateY(-100vh); opacity: .2; } }
 .bub-full .bs-sand { height: 120px; bottom: -56px; }
 .bub-full .bs-weed { bottom: 40px; }
+/* Number Keys, full screen: the runway fills the screen, with the back
+   button, level, hearts and score floating on top in glass. */
+.game-arcade.nk-full { position: fixed; inset: 0; z-index: 60; max-width: none; margin: 0; padding: 0; gap: 0; display: block; overflow: hidden; background: #1b1f4a; }
+.nk-full .arc-field { position: absolute; inset: 0; height: auto; border-radius: 0; box-shadow: none; }
+.nk-bar { position: absolute; z-index: 6; left: 14px; right: 14px; top: calc(env(safe-area-inset-top, 0px) + 12px); display: flex; align-items: center; gap: 10px; pointer-events: none; }
+.nk-bar > * { pointer-events: auto; }
+.nk-full .arc-top { position: absolute; z-index: 5; top: calc(env(safe-area-inset-top, 0px) + 12px); right: 14px; width: auto; gap: 14px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .22); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; font-size: 20px; }
+.nk-full .arc-top .mm-right { color: #fff; }
+.nk-full .arc-prompt { position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 70px); margin: 0; background: rgba(13, 20, 70, .85); }
+.nk-full .arc-field .pause-btn, .nk-full .arc-field [aria-label^="Pause"] { top: calc(env(safe-area-inset-top, 0px) + 70px); }
+
+/* The 3, 2, 1, Go! before a game (Countdown.jsx): full screen, in the
+   game's colours, with depth. */
+.cd { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: calc(env(safe-area-inset-top, 0px) + 70px) 20px calc(env(safe-area-inset-bottom, 0px) + 30px); overflow: hidden; color: #fff; text-align: center;
+  background: radial-gradient(120% 80% at 50% 30%, color-mix(in srgb, var(--cd-a) 70%, #fff) 0%, var(--cd-a) 45%, var(--cd-b) 100%); }
+.cd::after { content: ''; position: absolute; left: -20%; right: -20%; bottom: -30vh; height: 60vh; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .22), transparent); pointer-events: none; }
+.cd-light { position: absolute; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .7), rgba(255, 255, 255, .12) 55%, transparent 70%); animation: cd-float 7s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes cd-float { to { transform: translateY(-26px) scale(1.08); } }
+.cd-back { position: absolute; z-index: 3; left: 14px; top: calc(env(safe-area-inset-top, 0px) + 12px); width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid rgba(255, 255, 255, .6); background: rgba(255, 255, 255, .2); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; cursor: pointer; }
+.cd-card { position: relative; z-index: 2; max-width: 420px; padding: 14px 20px; border-radius: 22px; border: 1.5px solid rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .18); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 16px 30px -18px rgba(0, 0, 0, .5); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.cd-card b { font: 700 26px/1.1 'Fredoka', ui-rounded, system-ui, sans-serif; text-shadow: 0 2px 0 rgba(0, 0, 0, .15); }
+.cd-card p { margin: 0; font: 500 17px/1.35 'IBM Plex Sans', system-ui, sans-serif; opacity: .95; }
+.cd-card .lvl-chip { margin: 4px 0 0; }
+.cd-stage { position: relative; z-index: 2; width: min(62vw, 260px); aspect-ratio: 1; display: grid; place-items: center; }
+.cd-stage::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 38% 30%, rgba(255, 255, 255, .45), rgba(255, 255, 255, .08) 60%); border: 2px solid rgba(255, 255, 255, .45); box-shadow: inset 0 -14px 30px rgba(0, 0, 0, .18), 0 26px 40px -20px rgba(0, 0, 0, .55); }
+.cd-ring { position: absolute; inset: -6px; border-radius: 50%; border: 6px solid rgba(255, 255, 255, .85); animation: cd-ring 1s ease-out forwards; }
+@keyframes cd-ring { from { transform: scale(.7); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+.cd-num { position: relative; font: 700 150px/1 'Fredoka', ui-rounded, system-ui, sans-serif; color: #fff;
+  text-shadow: 0 2px 0 color-mix(in srgb, var(--cd-b) 80%, #000), 0 4px 0 color-mix(in srgb, var(--cd-b) 75%, #000), 0 6px 0 color-mix(in srgb, var(--cd-b) 70%, #000), 0 8px 0 color-mix(in srgb, var(--cd-b) 65%, #000), 0 18px 24px rgba(0, 0, 0, .35);
+  animation: cd-pop .55s cubic-bezier(.2, 1.6, .4, 1) both; }
+.cd-go { font-size: 84px; }
+@keyframes cd-pop { from { transform: scale(2.2) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.cd-pip { position: relative; z-index: 2; animation: cd-bob 1s ease-in-out infinite alternate; filter: drop-shadow(0 10px 10px rgba(0, 0, 0, .25)); }
+@keyframes cd-bob { to { transform: translateY(-8px); } }
+.cd-best { position: relative; z-index: 2; padding: 6px 14px; border-radius: 999px; background: rgba(0, 0, 0, .18); font: 600 16px 'IBM Plex Sans', system-ui, sans-serif; }
+@media (prefers-reduced-motion: reduce) { .cd-light, .cd-pip, .cd-ring { animation: none; } }
+.nk-full .arc-prompt { left: 14px; transform: none; max-width: calc(100% - 120px); font-size: 24px; padding: 8px 16px; }
+.nk-full .tk-pause { top: calc(env(safe-area-inset-top, 0px) + 70px); }

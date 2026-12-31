@@ -1,6 +1,7 @@
 import { clockSeconds } from './sgMode.js';
 import { useEffect, useRef, useState } from 'react';
 import Pip from './Pip.jsx';
+import Countdown from './Countdown.jsx';
 import { Confetti, CountUp } from './Celebrate.jsx';
 import { playCorrectChime, playIncorrectBuzz, speak, stopSpeaking } from './sound.js';
 
@@ -223,13 +224,13 @@ export default function MadMinute({ playerId, grade, onDone, stickerSlot }) {
 
   if (phase === 'ready') {
     return (
-      <div className="mm mm-ready">
-        <p className="mm-how">{modes.length > 1 ? `${MODES[mode].label}: answer` : 'Answer'} as many as you can in one minute!</p>
-        <div className="mm-count" key={count}>
-          {count || 'Go!'}
-        </div>
-        <p className="mm-best">{best.current ? `Your best: ${best.current}` : 'Your first Mad Minute!'}</p>
-      </div>
+      <Countdown
+        count={count}
+        title="Mad Minute"
+        how={`${modes.length > 1 ? `${MODES[mode].label}: answer` : 'Answer'} as many as you can in one minute!`}
+        colors={['#ef5b5b', '#c8324a']}
+        best={best.current ? `Your best: ${best.current}` : 'Your first Mad Minute!'}
+      />
     );
   }
 
