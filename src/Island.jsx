@@ -225,31 +225,54 @@ function shore(cx, cy, rx, ry, wob, seed) {
 // build screen. A drag isn't a tap, so nothing is built by moving around.
 function useZoom(on) {
   const box = useRef(null);
-  const [z, setZ] = useState({ s: 1, x: 0, y: 0 });
-  const zr = useRef(z);
-  zr.current = z;
-  const g = useRef({ pts: new Map(), start: null, moved: false });
+  const pan = useRef(null);
+  const svg = useRef(null);
+  const z = useRef({ s: 1, x: 0, y: 0 });
+  const [zoomed, setZoomed] = useState(false);
+  const g = useRef({ pts: new Map(), start: null, moved: false, raf: 0 });
+  const MAX = 4;
+  // The transform goes straight on the drawing (no redraw while fingers
+  // move), once a frame, so pinching and dragging stay smooth.
+  const paint = () => {
+    if (g.current.raf) return;
+    g.current.raf = requestAnimationFrame(() => {
+      g.current.raf = 0;
+      const { s, x, y } = z.current;
+      if (svg.current) svg.current.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${s})`;
+    });
+  };
   const clamp = (n) => {
-    const el = box.current;
+    const el = pan.current;
     if (!el) return n;
     const w = el.clientWidth;
     const h = el.clientHeight;
-    const s = Math.min(3, Math.max(1, n.s));
+    const s = Math.min(MAX, Math.max(1, n.s));
     return { s, x: Math.min(0, Math.max(w * (1 - s), n.x)), y: Math.min(0, Math.max(h * (1 - s), n.y)) };
   };
+  const set = (n) => {
+    z.current = clamp(n);
+    paint();
+  };
   const local = (e) => {
-    const r = box.current.getBoundingClientRect();
+    const r = pan.current.getBoundingClientRect();
     return [e.clientX - r.left, e.clientY - r.top];
   };
   const begin = () => {
     const p = [...g.current.pts.values()];
+    if (!p.length) return;
     const mid = p.length > 1 ? [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2] : p[0];
     const dist = p.length > 1 ? Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) : 0;
-    g.current.start = { mid, dist, z: zr.current };
+    g.current.start = { mid, dist, z: { ...z.current } };
   };
-  if (!on) return { box, style: undefined, handlers: {}, zoomed: false, reset: () => {} };
+  const end = (e) => {
+    g.current.pts.delete(e.pointerId);
+    if (g.current.pts.size) begin();
+    else setZoomed(z.current.s > 1.02);
+  };
+  if (!on) return { box, pan, svg, handlers: {}, zoomed: false, reset: () => {} };
   const handlers = {
     onPointerDown: (e) => {
+      if (!pan.current) return;
       g.current.pts.set(e.pointerId, local(e));
       if (g.current.pts.size === 1) g.current.moved = false;
       begin();
@@ -261,27 +284,21 @@ function useZoom(on) {
       const p = [...g.current.pts.values()];
       if (p.length > 1 && st.dist) {
         const mid = [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2];
-        const s = Math.min(3, Math.max(1, (st.z.s * Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1])) / st.dist));
+        const s = Math.min(MAX, Math.max(1, (st.z.s * Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1])) / st.dist));
         // Keep the spot under the fingers where it was.
         const ix = (st.mid[0] - st.z.x) / st.z.s;
         const iy = (st.mid[1] - st.z.y) / st.z.s;
-        setZ(clamp({ s, x: mid[0] - ix * s, y: mid[1] - iy * s }));
+        set({ s, x: mid[0] - ix * s, y: mid[1] - iy * s });
         g.current.moved = true;
       } else if (p.length === 1 && st.z.s > 1) {
         const dx = p[0][0] - st.mid[0];
         const dy = p[0][1] - st.mid[1];
         if (Math.abs(dx) + Math.abs(dy) > 6) g.current.moved = true;
-        setZ(clamp({ s: st.z.s, x: st.z.x + dx, y: st.z.y + dy }));
+        if (g.current.moved) set({ s: st.z.s, x: st.z.x + dx, y: st.z.y + dy });
       }
     },
-    onPointerUp: (e) => {
-      g.current.pts.delete(e.pointerId);
-      if (g.current.pts.size) begin();
-    },
-    onPointerCancel: (e) => {
-      g.current.pts.delete(e.pointerId);
-      if (g.current.pts.size) begin();
-    },
+    onPointerUp: end,
+    onPointerCancel: end,
     onClickCapture: (e) => {
       if (g.current.moved) {
         e.stopPropagation();
@@ -292,10 +309,19 @@ function useZoom(on) {
   };
   return {
     box,
+    pan,
+    svg,
     handlers,
-    zoomed: z.s > 1.01,
-    style: { transform: `translate(${z.x}px, ${z.y}px) scale(${z.s})`, transformOrigin: '0 0' },
-    reset: () => setZ({ s: 1, x: 0, y: 0 }),
+    zoomed,
+    reset: () => {
+      z.current = { s: 1, x: 0, y: 0 };
+      if (svg.current) {
+        svg.current.style.transition = 'transform .25s ease';
+        paint();
+        setTimeout(() => svg.current && (svg.current.style.transition = ''), 300);
+      }
+      setZoomed(false);
+    },
   };
 }
 
@@ -320,7 +346,8 @@ export function IslandMap({ tiles = {}, wear, onTile, onPip, bare = false, pipSi
           Zoom out
         </button>
       )}
-      <svg style={zoom.style} viewBox={`0 ${top} ${VW} ${bottom - top}`} role="group" aria-label="Pip's island">
+      <div className="isl-pan" ref={zoom.pan}>
+      <svg ref={zoom.svg} style={onTile && !bare ? { transformOrigin: '0 0' } : undefined} viewBox={`0 ${top} ${VW} ${bottom - top}`} role="group" aria-label="Pip's island">
         {/* Ripples in the sea, a wavy beach and a soft green hill. */}
         {[0, 1, 2].map((k) => (
           <path key={k} d={shore(CX, CY + 12, 152 + k * 10, 74 + k * 5, 0.025, 2 + k)} fill="none" stroke="#fff" strokeWidth={2.4 - k * 0.6} opacity={0.5 - k * 0.13} className="isl-ripple" style={{ animationDelay: `${k * -1.1}s` }} />
@@ -376,6 +403,7 @@ export function IslandMap({ tiles = {}, wear, onTile, onPip, bare = false, pipSi
           );
         })}
       </svg>
+      </div>
     </div>
   );
 }
@@ -401,7 +429,7 @@ export function HomeIsland({ playerId, wear, onOpen, onPip }) {
   );
 }
 
-export default function Island({ playerId, grade = '2' }) {
+export default function Island({ playerId, grade = '2', onDress, onBack }) {
   useStars();
   const sheetsFirst = lockFor(playerId) === 'sheets';
   const [, redraw] = useState(0);
@@ -457,7 +485,7 @@ export default function Island({ playerId, grade = '2' }) {
       }
       if (COST[pick] > b.left) {
         playIncorrectBuzz();
-        speak('You need more blocks! Answer a math question to earn more.');
+        speak(sheetsFirst ? 'You need more blocks! Do a math sheet to earn more.' : 'You need more blocks! Answer a math question to earn more.');
         return;
       }
       stack.push(pick);
@@ -470,43 +498,65 @@ export default function Island({ playerId, grade = '2' }) {
     redraw((n) => n + 1);
   }
 
+  // Friends and how to earn blocks: a sheet that slides up over the island.
+  const [more, setMore] = useState(false);
+  const blocks = String(Math.max(0, b.left));
   return (
-    <div className="isl">
-<div className="isl-stage">
-        <span className="isl-count">
-          <i className="isl-block isl-wood" aria-hidden="true" /> {b.left} {b.left === 1 ? 'block' : 'blocks'}
-        </span>
-        <IslandMap tiles={tiles} onTile={place} onPip={() => speak(Object.keys(tiles).length ? 'I love my island!' : "Let's build something!")} />
+    <div className="isl isl-full">
+      {/* The whole screen is the island; what to place floats on top. */}
+      <div className="isl-top">
+        {onBack && (
+          <button type="button" className="isl-glass isl-back" aria-label="Back" onClick={onBack}>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        )}
+        <button type="button" className="isl-glass isl-count" onClick={() => setMore(true)}>
+          <i className="isl-block isl-wood" aria-hidden="true" /> {blocks}
+          <span className="isl-count-word">{b.left === 1 ? 'block' : 'blocks'}</span>
+        </button>
+        <span className="isl-top-gap" />
+        {onDress && (
+          <button type="button" className="isl-glass isl-dress" onClick={onDress}>
+            <span aria-hidden="true">🎩</span> Dress
+          </button>
+        )}
+        <button type="button" className="isl-glass isl-more-btn" onClick={() => setMore(true)}>
+          <span aria-hidden="true">👋</span>
+          <span className="isl-more-word">Friends</span>
+        </button>
       </div>
       {/* Sheets first: the sheets already earn the play time, so no
           extra questions here. */}
       {!sheetsFirst && (
-      <div className="isl-quiz">
-        <span className="isl-quiz-head">
-          <b>Answer for +{PER_ANSWER} blocks</b>
-          {got > 0 && <small>+{got * PER_ANSWER} so far</small>}
-        </span>
-        <span className="isl-quiz-q">{q.text} = ?</span>
-        <span className="isl-quiz-picks">
-          {q.picks.map((n) => (
-            <button key={n} type="button" disabled={q.wrong.includes(n)} onClick={() => answer(n)}>
-              {n}
-            </button>
-          ))}
-        </span>
-      </div>
+        <div className="isl-quiz isl-glass-card">
+          <span className="isl-quiz-q">
+            {q.text} = ?<small>+{PER_ANSWER} blocks</small>
+          </span>
+          <span className="isl-quiz-picks">
+            {q.picks.map((n) => (
+              <button key={n} type="button" disabled={q.wrong.includes(n)} onClick={() => answer(n)}>
+                {n}
+              </button>
+            ))}
+          </span>
+        </div>
       )}
-      <div className="isl-palette" role="radiogroup" aria-label="What to place">
+      <div className="isl-stage">
+        <IslandMap tiles={tiles} onTile={place} onPip={onDress || (() => speak(Object.keys(tiles).length ? 'I love my island!' : "Let's build something!"))} />
+      </div>
+      <div className="isl-palette isl-glass-card" role="radiogroup" aria-label="What to place">
         {ITEMS.map((x) => (
-          <button key={x.id} type="button" role="radio" aria-checked={pick === x.id} className={`isl-pick${pick === x.id ? ' isl-pick-on' : ''}`} onClick={() => setPick(x.id)}>
+          <button key={x.id} type="button" role="radio" aria-checked={pick === x.id} aria-label={`${x.name}, ${x.cost} ${x.cost === 1 ? 'block' : 'blocks'}`} className={`isl-pick${pick === x.id ? ' isl-pick-on' : ''}`} onClick={() => { setPick(x.id); playStickerPick(); }}>
             <span className="isl-pick-art">
               <ItemArt id={x.id} />
             </span>
             <small>{x.name}</small>
-            <small className="isl-cost">{x.cost} {x.cost === 1 ? 'block' : 'blocks'}</small>
+            <i className="isl-cost">{x.cost}</i>
           </button>
         ))}
-        <button type="button" role="radio" aria-checked={pick === 'erase'} className={`isl-pick${pick === 'erase' ? ' isl-pick-on' : ''}`} onClick={() => setPick('erase')}>
+        <button type="button" role="radio" aria-checked={pick === 'erase'} aria-label="Take off the top piece" className={`isl-pick${pick === 'erase' ? ' isl-pick-on' : ''}`} onClick={() => { setPick('erase'); playStickerPick(); }}>
           <span className="isl-pick-art">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M4 16l8-8 6 6-5 5H8z" fill="#fda4af" stroke="#be123c" strokeWidth="1.6" strokeLinejoin="round" />
@@ -514,27 +564,36 @@ export default function Island({ playerId, grade = '2' }) {
             </svg>
           </span>
           <small>Take off</small>
-          <small className="isl-cost">gives back</small>
         </button>
       </div>
-      <PipPals playerId={playerId} />
-      <div className="isl-earn">
-        <b>Earn more blocks</b>
-        <span className="isl-earn-chips">
-          {!sheetsFirst && (
-            <span>
-              ✅ Right answer <b>+{PER_ANSWER}</b>
-            </span>
-          )}
-          <span>
-            ⭐ Game star <b>+{PER_STAR}</b>
-          </span>
-          <span>
-            📄 Daily sheet <b>+{PER_SHEET}</b>
-          </span>
-        </span>
-        <small>Tap a spot again to stack on top. Pinch the island to zoom in.</small>
-      </div>
+      {more && (
+        <div className="isl-sheet-back" onClick={() => setMore(false)}>
+          <div className="isl-sheet" role="dialog" aria-label="Friends and blocks" onClick={(e) => e.stopPropagation()}>
+            <span className="isl-sheet-grip" aria-hidden="true" />
+            <PipPals playerId={playerId} />
+            <div className="isl-earn">
+              <b>Earn more blocks</b>
+              <span className="isl-earn-chips">
+                {!sheetsFirst && (
+                  <span>
+                    ✅ Right answer <b>+{PER_ANSWER}</b>
+                  </span>
+                )}
+                <span>
+                  ⭐ Game star <b>+{PER_STAR}</b>
+                </span>
+                <span>
+                  📄 Daily sheet <b>+{PER_SHEET}</b>
+                </span>
+              </span>
+              <small>Tap a spot again to stack on top. Pinch the island to zoom in, and drag to move around.</small>
+            </div>
+            <button type="button" className="isl-sheet-done" onClick={() => setMore(false)}>
+              Back to building
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

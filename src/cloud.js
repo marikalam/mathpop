@@ -614,6 +614,9 @@ export const removeFriend = (id) => friendsRpc('pip_remove_friend', { p_id: id }
 export const loadPals = (key) => friendsRpc('pip_pals', { p_key: key });
 export const leaveSticker = (fromKey, fam, toKey, emoji) => friendsRpc('pip_leave_sticker', { p_from_key: fromKey, p_fam: fam, p_to_key: toKey, p_emoji: emoji });
 export const loadMyStickers = (key, mark = false) => friendsRpc('pip_my_stickers', { p_key: key, p_mark: mark });
+// Popping a sticker (like a poke), and the stickers I sent that friends popped.
+export const popSticker = (key, id) => friendsRpc('pip_pop_sticker', { p_key: key, p_id: id });
+export const loadPopNews = (key, mark = false) => friendsRpc('pip_pop_news', { p_key: key, p_mark: mark });
 
 export async function ownerRpc(name, args) {
   try {

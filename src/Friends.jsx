@@ -9,6 +9,8 @@ import {
   leaveSticker,
   loadMyStickers,
   loadPals,
+  loadPopNews,
+  popSticker,
   removeFriend,
   sendFriendInvite,
 } from './cloud.js';
@@ -51,7 +53,7 @@ export function PipPals({ playerId }) {
   useEffect(() => {
     let live = true;
     loadPals(playerId).then((r) => live && setPals(r));
-    loadMyStickers(playerId, true).then((r) => live && setGot(r || []));
+    loadMyStickers(playerId).then((r) => live && setGot(r || []));
     return () => {
       live = false;
     };
@@ -81,10 +83,13 @@ export function PipPals({ playerId }) {
                 >
                   <span className="pals-face">
                     <Pip size={40} mood="wave" wear={p.wear} />
-                    {p.sent && <i className="pals-sent">{p.sent}</i>}
                   </span>
                   <span className="pals-name">{p.name}</span>
-                  <small>{p.step != null ? `Level ${levelOf(p.step).n}` : p.fam === 0 ? 'Family' : 'Friend'}</small>
+                  {p.last ? (
+                    <small className={p.last.popped ? 'pals-popped' : 'pals-waiting'}>{p.last.popped ? `Popped your ${p.last.emoji}` : `${p.last.emoji} sent`}</small>
+                  ) : (
+                    <small>{p.step != null ? `Level ${levelOf(p.step).n}` : p.fam === 0 ? 'Family' : 'Friend'}</small>
+                  )}
                 </button>
               </li>
             ))}
@@ -97,9 +102,22 @@ export function PipPals({ playerId }) {
             <small className="pals-got-label">Stickers for you</small>
             <ul>
               {got.slice(0, 12).map((s) => (
-                <li key={s.id} className={`pals-chip${s.seen ? '' : ' pals-new'}`} aria-label={`${s.emoji} from ${s.from}`}>
-                  <span aria-hidden="true">{s.emoji}</span>
-                  {s.from}
+                <li key={s.id}>
+                  <button
+                    type="button"
+                    className={`pals-chip${s.seen ? '' : ' pals-new'}`}
+                    aria-label={s.seen ? `${s.emoji} from ${s.from}` : `A sticker from ${s.from}: tap to pop`}
+                    onClick={() => {
+                      if (s.seen) return speak(`${s.from} sent you ${s.emoji}`);
+                      playBubblePop();
+                      speak(`${s.from} sent you a sticker!`);
+                      popSticker(playerId, s.id);
+                      setGot((all) => all.map((y) => (y.id === s.id ? { ...y, seen: true } : y)));
+                    }}
+                  >
+                    <span aria-hidden="true">{s.seen ? s.emoji : '🫧'}</span>
+                    {s.seen ? s.from : `Pop! · ${s.from}`}
+                  </button>
                 </li>
               ))}
             </ul>
@@ -110,7 +128,7 @@ export function PipPals({ playerId }) {
         <Visit
           me={playerId}
           pal={visit}
-          onLeft={(emoji) => setPals((all) => all.map((p) => (p.fam === visit.fam && p.key === visit.key ? { ...p, sent: emoji } : p)))}
+          onLeft={(emoji) => setPals((all) => all.map((p) => (p.fam === visit.fam && p.key === visit.key ? { ...p, sent: emoji, last: { emoji, popped: false } } : p)))}
           onClose={() => setVisit(null)}
         />
       )}
@@ -187,6 +205,52 @@ function Visit({ me, pal, onLeft, onClose }) {
 // over Pip's island. Tap one to pop it: it bursts and the sticker shows
 // who sent it, then drops into the sticker chest. When the last one is
 // popped they're all marked seen.
+// On the home card: "Maddie popped your 💖!" when a friend popped a sticker
+// this player sent (like a poke back). Tap or wait and it goes.
+export function PopNews({ playerId }) {
+  const [news, setNews] = useState([]);
+  useEffect(() => {
+    let live = true;
+    setNews([]);
+    loadPopNews(playerId, true).then((r) => {
+      if (!live || !r?.length) return;
+      setNews(r);
+      playBubblePop();
+      speak(r.length === 1 ? `${r[0].by} popped your sticker!` : `${r.length} friends popped your stickers!`);
+    });
+    return () => {
+      live = false;
+    };
+  }, [playerId]);
+  useEffect(() => {
+    if (!news.length) return undefined;
+    const t = setTimeout(() => setNews([]), 6000);
+    return () => clearTimeout(t);
+  }, [news]);
+  if (!news.length) return null;
+  const first = news[0];
+  return (
+    <button
+      type="button"
+      className="pop-news"
+      onClick={(e) => {
+        e.stopPropagation();
+        setNews([]);
+      }}
+    >
+      <span className="pop-news-pip">
+        <Pip size={30} mood="wave" wear={first.wear} />
+      </span>
+      <span>
+        <b>
+          {first.by} popped your {first.emoji}!
+        </b>
+        {news.length > 1 && <small>and {news.length - 1} more</small>}
+      </span>
+    </button>
+  );
+}
+
 export function StickerBubbles({ playerId }) {
   const [fresh, setFresh] = useState([]);
   const [popped, setPopped] = useState({});
@@ -206,9 +270,9 @@ export function StickerBubbles({ playerId }) {
     const next = { ...popped, [x.id]: Date.now() };
     setPopped(next);
     speak(`${x.from} sent you a sticker!`);
-    // Gone after the burst; all popped: mark them seen.
+    // Gone after the burst. The friend who sent it sees it was popped.
     setTimeout(() => setFresh((f) => f.filter((y) => y.id !== x.id)), 1600);
-    if (fresh.every((y) => next[y.id])) loadMyStickers(playerId, true);
+    popSticker(playerId, x.id);
   }
   return (
     <div className="sb-float" aria-label="Stickers for you">
