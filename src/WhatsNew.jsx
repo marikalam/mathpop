@@ -122,7 +122,7 @@ function WhatsNew({ ja, onClose }) {
             <Pip size={46} mood="cheer" />
           </span>
           <span>
-            <small>{ja ? `MathPop ${LATEST.id} の あたらしい こと` : `New in MathPop ${LATEST.id}`}</small>
+            <small>{ja ? 'MathPop の あたらしい こと' : 'New in MathPop'}</small>
             <b>{title}</b>
           </span>
         </div>
