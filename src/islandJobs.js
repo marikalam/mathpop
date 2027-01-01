@@ -7,7 +7,7 @@
 import { dailyFor, gradeOfStep } from './dailyMath.js';
 import { nearMisses } from './ops.js';
 
-const BLOCKS = new Set(['wood', 'stone', 'glass', 'door']);
+const BLOCKS = new Set(['wood', 'stone', 'glass', 'door', 'window']);
 // A well-mixed number from the seed, different for each k.
 const mix = (s, k = 0) => {
   let h = (s ^ Math.imul(k + 1, 0x9e3779b1)) >>> 0;
