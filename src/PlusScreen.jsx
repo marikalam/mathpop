@@ -26,10 +26,26 @@ export default function PlusScreen({ status, user, onStatus, onSignIn, openOutsi
   const [products, setProducts] = useState([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  // 'loading', then 'ok' or 'failed' (offline, or the App Store slow):
+  // failed shows a Try again button instead of "Loading prices…" for good.
+  const [load, setLoad] = useState('loading');
+  const [tries, setTries] = useState(0);
 
   useEffect(() => {
-    if (!status.plus || status.why === 'paid' || status.why === 'trial') plusProducts().then(setProducts);
-  }, [status.plus, status.why]);
+    if (!(!status.plus || status.why === 'paid' || status.why === 'trial')) return undefined;
+    let live = true;
+    setLoad('loading');
+    const slow = setTimeout(() => live && setLoad((l) => (l === 'loading' ? 'failed' : l)), 15000);
+    plusProducts().then((list) => {
+      if (!live) return;
+      setProducts(list);
+      setLoad(list.length ? 'ok' : 'failed');
+    });
+    return () => {
+      live = false;
+      clearTimeout(slow);
+    };
+  }, [status.plus, status.why, tries]);
   const canBuy = !status.plus || status.why === 'trial';
 
   async function buy(id) {
@@ -116,7 +132,15 @@ export default function PlusScreen({ status, user, onStatus, onSignIn, openOutsi
             </div>
           )}
           <div className="plus-buy">
-            {products.length === 0 && <p className="plus-note">Loading prices…</p>}
+            {products.length === 0 && load === 'loading' && <p className="plus-note">Loading prices…</p>}
+            {products.length === 0 && load === 'failed' && (
+              <div className="plus-note">
+                <p>Couldn’t reach the App Store. Check the internet connection.</p>
+                <button className="pill-btn-secondary" onClick={() => setTries((n) => n + 1)}>
+                  Try again
+                </button>
+              </div>
+            )}
             {/* Yearly first (best value). Apple's 7-day free trial, when this
                 Apple ID can have it: "Try 7 days free", then the price. */}
             {[...products].sort((a, b) => (periodName(a) === 'year' ? -1 : 1) - (periodName(b) === 'year' ? -1 : 1)).map((p) => {
