@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { useEffect, useState } from 'react';
 import { buyPlus, manageSubscription, plusProducts, restorePlus, trialOffer } from './plus.js';
 import Icon from './Icon.jsx';
+import Pip from './Pip.jsx';
 
 // MathPop Plus, for grown-ups: what it adds,
 // and the subscription (iPhone app). Founding families, and everyone
@@ -11,11 +12,19 @@ const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stde
 const PRIVACY_URL = 'https://marikalam.github.io/apps/mathpop/privacy.html';
 
 const FEATURES = [
-  ['star', 'All of MathPop, every day', 'Every math sheet and game, as much as they like. Without Plus it’s one sheet and one game a day.'],
-  ['chart', 'Full progress report', 'Every topic with how often they get it right, the tricky ones, four weeks of practice, and the mistakes still to fix.'],
-  ['target', 'Assign practice', 'Pick topics for each child: they show up first in their Today’s practice.'],
-  ['family', 'One family plan', 'Every child, on every device signed in to your family account.'],
-  ['heart', 'Keeps MathPop growing', 'No ads, ever. Plus helps a mom keep building it.'],
+  ['star', '#ffb020', 'All of MathPop, every day', 'Every sheet and game, as much as they like'],
+  ['sparkle', '#8b5cf6', 'Pip’s Island and Closet', 'Build every day, and dress Pip in new things'],
+  ['chart', '#2f6bff', 'Full progress report', 'Every topic, the tricky ones and mistakes to fix'],
+  ['target', '#ef4444', 'Assign practice', 'Pick topics for each child to work on'],
+  ['family', '#22a85a', 'One plan for the family', 'Every child, on every device'],
+];
+// Free vs Plus, in a small table.
+const COMPARE = [
+  ['Math sheets', '1 a day', 'Unlimited'],
+  ['Games', '1 a day', 'Unlimited'],
+  ['Pip’s Island', '1 visit a day', 'Every day'],
+  ['Pip’s Closet', '–', '✓'],
+  ['Progress report', 'Basic', 'Full'],
 ];
 
 function periodName(product) {
@@ -68,9 +77,16 @@ export default function PlusScreen({ status, user, onStatus, onSignIn, openOutsi
   }
 
   return (
-    <div className="plus-screen">
-      <div className="plus-hero">
-        <span className="plus-hero-badge"><Icon name="sparkle" /> Plus</span>
+    <div className="plus-screen pls">
+      <div className="pls-hero">
+        <i className="pls-spark pls-s1" aria-hidden="true">✦</i>
+        <i className="pls-spark pls-s2" aria-hidden="true">✦</i>
+        <i className="pls-spark pls-s3" aria-hidden="true">✦</i>
+        <span className="pls-pip" aria-hidden="true">
+          <Pip size={96} mood="cheer" wear={{ hat: 'crown' }} />
+        </span>
+        <span className="pls-badge"><Icon name="sparkle" /> MathPop Plus</span>
+        <h3 className="pls-title">Everything MathPop, for the whole family</h3>
         {status.why === 'founder' && (
           <p className="plus-hero-text">You’re a founding family <Icon name="heart" /> Plus is free for you, for good. Thank you for being here early!</p>
         )}
@@ -92,24 +108,45 @@ export default function PlusScreen({ status, user, onStatus, onSignIn, openOutsi
         )}
         {!status.plus && (
           <p className="plus-hero-text">
-            {status.trialOver ? 'Your free trial is over. ' : ''}Unlock all of MathPop for the whole family.
+            {status.trialOver ? 'Your free trial is over. ' : ''}Unlimited sheets, games and Pip’s Island for every child.
           </p>
         )}
       </div>
 
-      <ul className="plus-features">
-        {FEATURES.map(([icon, title, text]) => (
+      <ul className="pls-list">
+        {FEATURES.map(([icon, color, title, text]) => (
           <li key={title}>
-            <span className="plus-feature-icon" aria-hidden="true">
+            <span className="pls-icon" style={{ background: color }} aria-hidden="true">
               <Icon name={icon} />
             </span>
-            <span>
+            <span className="pls-text">
               <strong>{title}</strong>
-              {text}
+              <small>{text}</small>
             </span>
           </li>
         ))}
       </ul>
+
+      {!['founder', 'gift', 'early', 'paid'].includes(status.why) && (
+        <table className="pls-compare">
+          <thead>
+            <tr>
+              <th />
+              <th>Free</th>
+              <th className="pls-col-plus">Plus</th>
+            </tr>
+          </thead>
+          <tbody>
+            {COMPARE.map(([what, free, plus]) => (
+              <tr key={what}>
+                <td>{what}</td>
+                <td>{free}</td>
+                <td className="pls-col-plus">{plus}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
 
       {status.why === 'paid' && IS_NATIVE && (
         <button className="pill-btn-secondary pill-btn-full" onClick={manageSubscription}>
@@ -148,7 +185,8 @@ export default function PlusScreen({ status, user, onStatus, onSignIn, openOutsi
               const year = periodName(p) === 'year';
               const perMonth = year && p.price ? ` · ${(p.price / 12).toLocaleString(undefined, { style: 'currency', currency: p.currencyCode || 'USD' })}/month` : '';
               return (
-                <button key={p.identifier} className={`plus-buy-btn${year ? ' plus-buy-best' : ''}`} disabled={busy} onClick={() => gated(() => buy(p.identifier))}>
+                <button key={p.identifier} className={`plus-buy-btn pls-price${year ? ' plus-buy-best pls-best' : ''}`} disabled={busy} onClick={() => gated(() => buy(p.identifier))}>
+                  {year && <i className="pls-ribbon">Best value</i>}
                   {trial ? (
                     <>
                       <strong>Try 7 days free</strong>
@@ -189,6 +227,7 @@ export default function PlusScreen({ status, user, onStatus, onSignIn, openOutsi
         </>
       )}
       {message && <p className="plus-note">{message}</p>}
+      <p className="pls-trust">No ads, ever · Cancel any time · Made by a mom</p>
     </div>
   );
 }

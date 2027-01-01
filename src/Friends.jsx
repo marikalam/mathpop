@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Pip from './Pip.jsx';
+import StickerArt from './StickerArt.jsx';
 import { IslandMap } from './Island.jsx';
 import { levelOf } from './dailyMath.js';
 import {
@@ -18,29 +19,31 @@ import { playBubblePop, playCorrectChime, playStickerPick, speak } from './sound
 
 // Friends: a grown-up invites another family by email (Settings > Family),
 // the other grown-up accepts, and the kids they each chose can visit each
-// other's Pip's Island and leave one emoji sticker a day. Brothers and
+// other's Pip's Island and leave one sticker a day. Brothers and
 // sisters in the same account can too. No typing, no chat: only these
 // stickers. All of it lives with the family account (pip_* in Supabase),
 // so it's the same on every phone.
 export const STICKERS = [
   ['⭐', 'a star'],
-  ['🎉', 'a party popper'],
-  ['👏', 'a clap'],
   ['💖', 'a heart'],
+  ['🌸', 'a flower'],
+  ['🐶', 'a puppy'],
+  ['🐱', 'a kitten'],
+  ['🐰', 'a bunny'],
+  ['🧁', 'a cupcake'],
+  ['🎈', 'a balloon'],
+  ['🦋', 'a butterfly'],
   ['🌈', 'a rainbow'],
   ['🚀', 'a rocket'],
-  ['🦄', 'a unicorn'],
-  ['🐶', 'a puppy'],
-  ['🌸', 'a flower'],
-  ['🍕', 'a pizza'],
   ['🏆', 'a trophy'],
-  ['😄', 'a big smile'],
-];
+  ['👑', 'a crown'],
+]
 // Special stickers for MathPop Plus families. Everyone can add friends,
 // visit islands and leave a sticker a day; these few show with a lock for
 // the others, and tapping one shows the Plus offer.
-export const PLUS_STICKERS = new Set(['🌈', '🚀', '🦄', '🏆']);
-const sayOf = (e) => STICKERS.find((x) => x[0] === e)?.[1] || 'a sticker';
+export const PLUS_STICKERS = new Set(['🌈', '🚀', '🏆', '👑']);
+const OLD_SAY = { '🎉': 'a balloon', '👏': 'a star', '😄': 'a sun', '🍕': 'a cookie', '🦄': 'a bunny' };
+const sayOf = (e) => STICKERS.find((x) => x[0] === e)?.[1] || OLD_SAY[e] || 'a sticker';
 const names = (kids) => {
   const n = (kids || []).map((k) => k.name);
   return n.length <= 1 ? n[0] || '' : `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`;
@@ -91,7 +94,7 @@ export function PipPals({ playerId, plus = true, onNeedPlus }) {
                   </span>
                   <span className="pals-name">{p.name}</span>
                   {p.last ? (
-                    <small className={p.last.popped ? 'pals-popped' : 'pals-waiting'}>{p.last.popped ? `Popped your ${p.last.emoji}` : `${p.last.emoji} sent`}</small>
+                    <small className={p.last.popped ? 'pals-popped' : 'pals-waiting'}>{p.last.popped ? 'Popped your ' : ''}<StickerArt id={p.last.emoji} size={16} />{p.last.popped ? '' : ' sent'}</small>
                   ) : (
                     <small>{p.step != null ? `Level ${levelOf(p.step).n}` : p.fam === 0 ? 'Family' : 'Friend'}</small>
                   )}
@@ -111,16 +114,16 @@ export function PipPals({ playerId, plus = true, onNeedPlus }) {
                   <button
                     type="button"
                     className={`pals-chip${s.seen ? '' : ' pals-new'}`}
-                    aria-label={s.seen ? `${s.emoji} from ${s.from}` : `A sticker from ${s.from}: tap to pop`}
+                    aria-label={s.seen ? `${sayOf(s.emoji)} from ${s.from}` : `A sticker from ${s.from}: tap to pop`}
                     onClick={() => {
-                      if (s.seen) return speak(`${s.from} sent you ${s.emoji}`);
+                      if (s.seen) return speak(`${s.from} sent you ${sayOf(s.emoji)}`);
                       playBubblePop();
                       speak(`${s.from} sent you a sticker!`);
                       popSticker(playerId, s.id);
                       setGot((all) => all.map((y) => (y.id === s.id ? { ...y, seen: true } : y)));
                     }}
                   >
-                    <span aria-hidden="true">{s.seen ? s.emoji : '🫧'}</span>
+                    <span aria-hidden="true"><StickerArt id={s.seen ? s.emoji : 'bubble'} size={22} /></span>
                     {s.seen ? s.from : `Pop! · ${s.from}`}
                   </button>
                 </li>
@@ -185,13 +188,13 @@ function Visit({ me, pal, plus = true, onNeedPlus, onLeft, onClose }) {
           <IslandMap tiles={pal.tiles} wear={pal.wear} />
           {pop && (
             <span key={pop} className="pals-pop" aria-hidden="true">
-              {pop}
+              <StickerArt id={pop} size={64} />
             </span>
           )}
         </div>
         {sent ? (
           <p className="pals-done">
-            You left {sent} for {pal.name} today. Come back tomorrow to leave another!
+            You left <StickerArt id={sent} size={22} /> for {pal.name} today. Come back tomorrow to leave another!
           </p>
         ) : (
           <>
@@ -201,7 +204,7 @@ function Visit({ me, pal, plus = true, onNeedPlus, onLeft, onClose }) {
                 const locked = !plus && PLUS_STICKERS.has(e);
                 return (
                   <button key={e} type="button" className={locked ? 'pals-sticker-plus' : ''} aria-label={locked ? `${say}, a Plus sticker` : say} disabled={busy} onClick={() => give(e)}>
-                    {e}
+                    <StickerArt id={e} size={40} />
                     {locked && <i className="pals-plus-tag">Plus</i>}
                   </button>
                 );
@@ -261,7 +264,7 @@ export function PopNews({ playerId }) {
       </span>
       <span>
         <b>
-          {first.by} popped your {first.emoji}!
+          {first.by} popped your <StickerArt id={first.emoji} size={20} />!
         </b>
         {news.length > 1 && <small>and {news.length - 1} more</small>}
       </span>
@@ -299,13 +302,13 @@ export function StickerBubbles({ playerId }) {
           key={x.id}
           type="button"
           className={`sb-bubble sb-at${k}${popped[x.id] ? ' sb-popped' : ''}`}
-          aria-label={popped[x.id] ? `${x.emoji} from ${x.from}` : `A sticker from ${x.from}: tap to pop`}
+          aria-label={popped[x.id] ? `${sayOf(x.emoji)} from ${x.from}` : `A sticker from ${x.from}: tap to pop`}
           onClick={(e) => {
             e.stopPropagation();
             pop(x);
           }}
         >
-          <span className="sb-emoji">{x.emoji}</span>
+          <span className="sb-emoji"><StickerArt id={x.emoji} size={30} /></span>
           {popped[x.id] && (
             <>
               <span className="sb-burst" aria-hidden="true">
@@ -356,7 +359,7 @@ export function FriendsSettings({ players, signedIn, onSignIn }) {
   if (!signedIn)
     return (
       <div className="fr">
-        <p className="fr-note">Sign in to add friend families. Their kids and yours can visit each other&apos;s Pip&apos;s Island and leave emoji stickers.</p>
+        <p className="fr-note">Sign in to add friend families. Their kids and yours can visit each other&apos;s Pip&apos;s Island and leave stickers.</p>
         {onSignIn && (
           <button type="button" className="fr-btn" onClick={onSignIn}>
             Sign in
@@ -395,7 +398,7 @@ export function FriendsSettings({ players, signedIn, onSignIn }) {
   return (
     <div className="fr">
       <p className="fr-note">
-        Friend families&apos; kids can visit each other&apos;s Pip&apos;s Island and leave one emoji sticker a day. There&apos;s no typing or chat, and only first names and levels are shown. Brothers and sisters in this account can already visit each other.
+        Friend families&apos; kids can visit each other&apos;s Pip&apos;s Island and leave one sticker a day. There&apos;s no typing or chat, and only first names and levels are shown. Brothers and sisters in this account can already visit each other.
       </p>
       {st === undefined && <p className="fr-note">Loading…</p>}
       {st === null && <p className="fr-note">Couldn&apos;t load. Try again when online.</p>}
@@ -571,7 +574,7 @@ export function FriendRequestCard({ players, playerId, wearFor, gated = (f) => f
                 <small>{inv.email}</small>
               </p>
             </div>
-            <p className="frq-note">Friends can visit each other&apos;s Pip&apos;s Island and leave one emoji sticker a day. No chat or typing; only first names are shown.</p>
+            <p className="frq-note">Friends can visit each other&apos;s Pip&apos;s Island and leave one sticker a day. No chat or typing; only first names are shown.</p>
             <span className="frq-label">Who can be friends with {names(kids) || 'them'}?</span>
             <div className="frq-kids">
               {players.map((p) => {

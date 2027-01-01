@@ -2844,7 +2844,6 @@ export default function App() {
         {view === 'plus' && (
           <>
             <AppHeader level={level} players={headerPlayers} showBack onBack={() => setView(plusBack)} />
-            <h2 className="screen-title">MathPop Plus</h2>
             <PlusScreen status={plusStatus} user={cloudUser} onStatus={setPlusStatus} onSignIn={openAccount} openOutside={openOutsideGated} gated={withGate} />
           </>
         )}
