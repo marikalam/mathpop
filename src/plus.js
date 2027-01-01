@@ -141,7 +141,12 @@ export async function refreshPlus(user) {
     const previous = read(STATUS_KEY);
     if (founder) status = { plus: true, why: 'founder' };
     else if (family?.gift) status = { plus: true, why: 'gift' };
-    else if (paidUntil || sub) status = { plus: true, why: 'paid', paidUntil };
+    else if (paidUntil || sub) {
+      status = { plus: true, why: 'paid', paidUntil };
+      // Apple's free week, still set to carry on into the subscription:
+      // when it ends (for the reminder two days before).
+      if (sub?.isTrialPeriod && sub.willCancel !== true && sub.expirationDate) status.appleTrialEnds = sub.expirationDate;
+    }
     else if (trialEnds && new Date(trialEnds) > new Date()) status = { plus: true, why: 'trial', trialEnds };
     // Signed in but offline: keep what it was, while that still holds.
     else if (user && !family && previous?.plus && !(previous.trialEnds && new Date(previous.trialEnds) <= new Date())) status = previous;
