@@ -49,9 +49,9 @@ export default function PlusOffer({ reason, name, onTrial, onLater }) {
           </li>
         </ul>
         <button type="button" className="pill-btn-primary pill-btn-full" onClick={onTrial}>
-          {IS_NATIVE ? 'Start the 7-day free trial' : 'See MathPop Plus'}
+          See MathPop Plus
         </button>
-        <p className="plus-offer-small">{IS_NATIVE ? 'Free for 7 days, then yearly or monthly. Cancel any time.' : 'Subscribe in the MathPop iPhone or iPad app.'}</p>
+        <p className="plus-offer-small">{IS_NATIVE ? 'New families can try it free for 7 days. Yearly or monthly; cancel any time.' : 'Subscribe in the MathPop iPhone or iPad app.'}</p>
         <button type="button" className="handoff-stay" onClick={onLater}>
           {limit ? 'OK' : 'Not now'}
         </button>
