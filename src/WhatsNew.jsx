@@ -14,7 +14,8 @@ import { playStickerPick, speak, speakInLanguage } from './sound.js';
 const KEY = 'mathpop-whats-new-v1';
 const RELEASES = [
   {
-    id: '1.17',
+    // App Store 1.17 ('1.17' below went out with 1.16).
+    id: '1.17-b',
     cards: [
       {
         pic: 'full.jpg',
@@ -34,6 +35,11 @@ const RELEASES = [
         line: 'Hand-drawn stickers to leave on your friends’ islands.',
         ja: ['あたらしい ステッカー', 'ともだちの しまに おいてこよう！'],
       },
+    ],
+  },
+  {
+    id: '1.17',
+    cards: [
       {
         pic: 'move.jpg',
         title: 'Move Pip around!',
