@@ -20736,3 +20736,10 @@ button.home-chip { cursor: pointer; }
 .gfull[data-theme='arena'] .mm-top { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .35); }
 .gfull[data-theme='arena'] .gfull-body > .mm > :is(p, h2, h3) { color: #fff; }
 .gfull[data-theme='sea'] :is(.sh-turn, .sh-head), .gfull[data-theme='sea'] .sh-game > p, .gfull[data-theme='lava'] .lr-hint { color: #fff; text-shadow: 0 2px 4px rgba(0, 0, 0, .35); }
+/* Stickers for you (Friends.jsx): each sticker is one pill, in rows that
+   wrap; the old 62px boxes around them made the pills overlap. */
+.pals-got li { position: static; display: block; width: auto; padding: 0; border-radius: 0; background: none; box-shadow: none; animation: none; }
+.pals-got .pals-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px 12px 6px 8px; border: 0; border-radius: 999px; background: #f3f6fb; color: #16224a; font: 600 14px 'Fredoka', ui-rounded, system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+.pals-got .pals-chip span { font-size: 18px; line-height: 1; }
+.pals-got .pals-chip.pals-new { background: #fff6d6; box-shadow: inset 0 0 0 1.5px #ffd54a; animation: pals-wiggle 1.2s ease-in-out 2; }
+@media (prefers-reduced-motion: reduce) { .pals-got .pals-chip.pals-new { animation: none; } }
