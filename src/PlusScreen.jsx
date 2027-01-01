@@ -227,7 +227,7 @@ export default function PlusScreen({ status, user, onStatus, onSignIn, openOutsi
         </>
       )}
       {message && <p className="plus-note">{message}</p>}
-      <p className="pls-trust">No ads, ever · Cancel any time · Made by a mom</p>
+      <p className="pls-trust">No ads, ever · Cancel any time</p>
     </div>
   );
 }
