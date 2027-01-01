@@ -20736,3 +20736,21 @@ button.home-chip { cursor: pointer; }
 .gfull[data-theme='arena'] .mm-top { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .35); }
 .gfull[data-theme='arena'] .gfull-body > .mm > :is(p, h2, h3) { color: #fff; }
 .gfull[data-theme='sea'] :is(.sh-turn, .sh-head), .gfull[data-theme='sea'] .sh-game > p, .gfull[data-theme='lava'] .lr-hint { color: #fff; text-shadow: 0 2px 4px rgba(0, 0, 0, .35); }
+
+/* Friends: the special stickers for Plus families, with a lock tag. */
+.pals-sticker-plus {
+  position: relative;
+  opacity: 0.55;
+}
+.pals-plus-tag {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #8e4fd6;
+  color: #fff;
+  font: 700 9px 'Fredoka', ui-rounded, system-ui, sans-serif;
+  font-style: normal;
+  letter-spacing: 0.3px;
+}
