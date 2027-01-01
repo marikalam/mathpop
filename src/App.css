@@ -20970,3 +20970,7 @@ button.home-chip { cursor: pointer; }
 :root[data-sky="night"] .home-hero.home-hero-b:not(.home-hero-place) { background: radial-gradient(1.5px 1.5px at 12% 10%, #fff 99%, transparent), radial-gradient(1px 1px at 28% 24%, #fff 99%, transparent), radial-gradient(1.5px 1.5px at 44% 8%, #fff 99%, transparent), radial-gradient(1px 1px at 62% 20%, #fff 99%, transparent), radial-gradient(1.5px 1.5px at 86% 30%, #fff 99%, transparent), radial-gradient(1px 1px at 8% 34%, #fff 99%, transparent), radial-gradient(1px 1px at 54% 32%, #fff 99%, transparent), radial-gradient(1.5px 1.5px at 92% 12%, #fff 99%, transparent), linear-gradient(180deg, #0c1238 0%, #1e2a66 34.2%, #34448a 57%, #23427c 57.4%, #183466 78.5%, #0f244c 100%); }
 :root[data-sky="night"] .home-hero.home-hero-b > .home-sun { left: 80%; top: 15%; width: 130px; height: 130px; background: radial-gradient(circle, #fdfbea 0 14%, rgba(235, 240, 255, 0.35) 20%, rgba(235, 240, 255, 0) 56%); }
 :root[data-sky="night"] .home-hero.home-hero-b > .home-shine { opacity: 0.4; }
+/* The What's new button's sparkle: purple on a white dot, so it doesn't
+   blend into the yellow. */
+.wn-spark { width: 22px; height: 22px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(160, 90, 0, 0.35); }
+.wn-spark svg { width: 16px; height: 16px; }
