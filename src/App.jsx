@@ -1,7 +1,7 @@
 import PlayTimes from './PlayTimes.jsx';
 import { WhatsNewButton } from './WhatsNew.jsx';
 import PlayersSettings, { MAX_CHILDREN } from './PlayersSettings.jsx';
-import { FriendsSettings, PopNews, StickerBubbles } from './Friends.jsx';
+import { FriendsSettings, PopNews, StickerBubbles, FriendRequestCard } from './Friends.jsx';
 import Island, { HomeIsland } from './Island.jsx';
 import { logActivity, setActivityWho, loadPopularGames } from './cloud.js';
 import { useSecretUnlock } from './secretUnlock.js';
@@ -2169,6 +2169,17 @@ export default function App() {
         {view === 'home' && (
           <>
             <AppHeader level={level} showBack={false} players={headerPlayers} logoSignal={heroPlaying} />
+            {/* Another family's friend request: a card for the kids, answered
+                by a grown-up (Friends.jsx). */}
+            {cloudUser && (
+              <FriendRequestCard
+                key={`frq-${currentProfile.id}`}
+                players={profiles}
+                playerId={currentProfile.id}
+                wearFor={(id) => closetFor(id).wear}
+                gated={withGate}
+              />
+            )}
             {/* Tapping anywhere on the card (not a button) opens Pip's Island. */}
             <section
               onClick={(e) => {

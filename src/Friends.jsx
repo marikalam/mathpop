@@ -371,7 +371,7 @@ export function FriendsSettings({ players, signedIn, onSignIn }) {
     const r = await sendFriendInvite(email.trim(), kids);
     setBusy(false);
     const said = {
-      sent: `Invite sent to ${email.trim()}. When they open MathPop signed in with that email, they can accept it in Settings.`,
+      sent: `Invite sent to ${email.trim()}. When they open MathPop signed in with that email, they'll see it on the home page.`,
       'bad-email': 'That email doesn’t look right. Check it and try again.',
       self: 'That’s your own email. Type the other family’s email.',
       'no-kids': 'Pick at least one of your kids.',
@@ -473,5 +473,133 @@ export function FriendsSettings({ players, signedIn, onSignIn }) {
         </ul>
       )}
     </div>
+  );
+}
+
+// ---- A friend request, on the home page -------------------------------
+// When another family invites this one, every child sees a card on the
+// home page: the other kids' Pips and first names ("Mia and Sam want to
+// be friends!"). Only a grown-up can answer: "Ask a grown-up" opens the
+// grown-ups check, then a sheet with who it's from (the parent's name and
+// email), their kids, and which of our kids can be friends with them
+// (the child who tapped it is picked to start). Accept or No thanks.
+export function FriendRequestCard({ players, playerId, wearFor, gated = (f) => f(), onAnswered }) {
+  const [list, setList] = useState([]);
+  const [open, setOpen] = useState(null);
+  const [picked, setPicked] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState('');
+  useEffect(() => {
+    let live = true;
+    friendsState().then((r) => live && setList(r?.incoming || []));
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!list.length && !done) return null;
+  if (done)
+    return (
+      <div className="frq frq-done" role="status">
+        <span aria-hidden="true">🎉</span> {done}
+      </div>
+    );
+  const inv = list[0];
+  const kids = inv.kids || [];
+  async function answer(accept) {
+    if (accept && !picked.length) return;
+    setBusy(true);
+    const ok = await answerFriendInvite(inv.id, accept, picked);
+    setBusy(false);
+    if (ok === null || ok === 'no-kids') return;
+    setOpen(null);
+    setList((l) => l.slice(1));
+    if (accept) {
+      playCorrectChime();
+      const mine = players.filter((p) => picked.includes(p.id)).map((p) => p.name);
+      setDone(`${names(mine.map((name) => ({ name })))} ${mine.length > 1 ? 'are' : 'is'} now friends with ${names(kids)}! Visit them on Pip's Island.`);
+      setTimeout(() => setDone(''), 6000);
+    }
+    onAnswered?.(accept);
+  }
+  return (
+    <>
+      <div className="frq" role="region" aria-label="Friend request">
+        <span className="frq-tag">🤝 Friend request</span>
+        <div className="frq-pips" aria-hidden="true">
+          {kids.slice(0, 3).map((k) => (
+            <span key={k.key} className="frq-pip">
+              <Pip size={44} mood="wave" wear={k.wear || {}} />
+            </span>
+          ))}
+        </div>
+        <b className="frq-title">
+          {names(kids) || 'A friend'} {kids.length > 1 ? 'want' : 'wants'} to be friends!
+        </b>
+        <small className="frq-from">From {familyName(inv.family, kids)} · visit each other&apos;s Pip&apos;s Island</small>
+        <button
+          type="button"
+          className="frq-ask"
+          onClick={() => {
+            playStickerPick();
+            gated(() => {
+              setPicked([playerId]);
+              setOpen(inv);
+            });
+          }}
+        >
+          Ask a grown-up
+        </button>
+        {list.length > 1 && <small className="frq-more">+{list.length - 1} more</small>}
+      </div>
+      {open && (
+        <div className="frq-back" role="dialog" aria-modal="true" aria-labelledby="frq-h" onClick={(e) => e.target === e.currentTarget && setOpen(null)}>
+          <div className="frq-sheet">
+            <span className="frq-grab" aria-hidden="true" />
+            <h3 id="frq-h">Friend request</h3>
+            <div className="frq-who">
+              <div className="frq-pips">
+                {kids.map((k) => (
+                  <span key={k.key} className="frq-pip">
+                    <Pip size={50} mood="wave" wear={k.wear || {}} />
+                    <i>{k.name}</i>
+                  </span>
+                ))}
+              </div>
+              <p>
+                <b>{familyName(inv.family, kids)}</b>
+                <br />
+                <small>{inv.email}</small>
+              </p>
+            </div>
+            <p className="frq-note">Friends can visit each other&apos;s Pip&apos;s Island and leave one emoji sticker a day. No chat or typing; only first names are shown.</p>
+            <span className="frq-label">Who can be friends with {names(kids) || 'them'}?</span>
+            <div className="frq-kids">
+              {players.map((p) => {
+                const on = picked.includes(p.id);
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={`frq-kid${on ? ' frq-kid-on' : ''}`}
+                    aria-pressed={on}
+                    onClick={() => setPicked(on ? picked.filter((x) => x !== p.id) : [...picked, p.id])}
+                  >
+                    <Pip size={38} mood={on ? 'cheer' : 'wave'} wear={wearFor(p.id)} />
+                    <span>{p.name}</span>
+                    <em aria-hidden="true">{on ? '✓' : ''}</em>
+                  </button>
+                );
+              })}
+            </div>
+            <button type="button" className="frq-yes" disabled={busy || !picked.length} onClick={() => answer(true)}>
+              Accept
+            </button>
+            <button type="button" className="frq-no" disabled={busy} onClick={() => answer(false)}>
+              No thanks
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
