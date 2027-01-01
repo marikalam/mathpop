@@ -3,17 +3,19 @@ import { useEffect, useState } from 'react';
 import { buyPlus, manageSubscription, plusProducts, restorePlus, trialOffer } from './plus.js';
 import Icon from './Icon.jsx';
 import Pip from './Pip.jsx';
+import { remindBeforeTrialEnds, weekdayName } from './trialReminder.js';
 
 // MathPop Plus, for grown-ups: what it adds,
 // and the subscription (iPhone app). Founding families, and everyone
 // before Plus starts, already have it, free.
 const IS_NATIVE = Capacitor.isNativePlatform();
 const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+const PIC = `${import.meta.env.BASE_URL}whatsnew/`;
 const PRIVACY_URL = 'https://marikalam.github.io/apps/mathpop/privacy.html';
 
 const FEATURES = [
+  ['sparkle', '#8b5cf6', 'Pip’s Island and Closet, every day', 'Build, visit friends, and dress Pip in new things'],
   ['star', '#ffb020', 'All of MathPop, every day', 'Every sheet and game, as much as they like'],
-  ['sparkle', '#8b5cf6', 'Pip’s Island and Closet', 'Build every day, and dress Pip in new things'],
   ['chart', '#2f6bff', 'Full progress report', 'Every topic, the tricky ones and mistakes to fix'],
   ['target', '#ef4444', 'Assign practice', 'Pick topics for each child to work on'],
   ['family', '#22a85a', 'One plan for the family', 'Every child, on every device'],
@@ -61,7 +63,13 @@ export default function PlusScreen({ status, user, onStatus, onSignIn, openOutsi
     setBusy(true);
     setMessage('');
     try {
-      onStatus(await buyPlus(id, user));
+      const next = await buyPlus(id, user);
+      onStatus(next);
+      // Started the free week: a reminder two days before it ends.
+      if (next.appleTrialEnds) {
+        const set = await remindBeforeTrialEnds(next.appleTrialEnds, true);
+        setMessage(`Your free week has started!${set ? ` We’ll remind you on ${weekdayName(new Date(new Date(next.appleTrialEnds).getTime() - 2 * 86400000))}, two days before it ends.` : ''}`);
+      }
     } catch (err) {
       if (!/cancel/i.test(String(err?.message || err))) setMessage('The purchase didn’t go through. Please try again.');
     }
@@ -96,7 +104,12 @@ export default function PlusScreen({ status, user, onStatus, onSignIn, openOutsi
         {status.why === 'early' && (
           <p className="plus-hero-text">Plus is free for everyone right now, and families using MathPop before it starts keep it free for good.</p>
         )}
-        {status.why === 'paid' && (
+        {status.why === 'paid' && status.appleTrialEnds && (
+          <p className="plus-hero-text">
+            Your free week ends on {weekdayName(status.appleTrialEnds)}, {new Date(status.appleTrialEnds).toLocaleDateString()}. Then your subscription starts. To stop it, tap Manage subscription before then.
+          </p>
+        )}
+        {status.why === 'paid' && !status.appleTrialEnds && (
           <p className="plus-hero-text">
             Plus is on{status.paidUntil ? ` until ${new Date(status.paidUntil).toLocaleDateString()}` : ''}. Thank you for supporting MathPop!
           </p>
@@ -111,6 +124,18 @@ export default function PlusScreen({ status, user, onStatus, onSignIn, openOutsi
             {status.trialOver ? 'Your free trial is over. ' : ''}Unlimited sheets, games and Pip’s Island for every child.
           </p>
         )}
+      </div>
+
+      {/* What kids love most: their island and Pip's Closet. */}
+      <div className="pls-pics" aria-hidden="true">
+        <figure>
+          <img src={`${PIC}island.jpg`} alt="" />
+          <figcaption>Build all day</figcaption>
+        </figure>
+        <figure>
+          <img src={`${PIC}dress.jpg`} alt="" />
+          <figcaption>New things for Pip</figcaption>
+        </figure>
       </div>
 
       <ul className="pls-list">

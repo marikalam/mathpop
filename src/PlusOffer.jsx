@@ -7,11 +7,24 @@ import Icon from './Icon.jsx';
 // or game is used up. "Start free trial" goes to the Plus screen (behind
 // the grown-ups check), where Apple's 7-day free trial is bought.
 const IS_NATIVE = Capacitor.isNativePlatform();
+// Kids love Pip's Island and the Closet most: those offers show them.
+const PIC = `${import.meta.env.BASE_URL}whatsnew/`;
+const PICTURE = { island: 'island.jpg', 'island-bye': 'island.jpg', friends: 'island.jpg', closet: 'dress.jpg', stickers: 'dress.jpg' };
+const PERKS = {
+  all: ['star', 'Every math sheet and game, as much as they like'],
+  island: ['sparkle', 'Pip’s Island and Pip’s Closet every day, with new things to build and wear'],
+  report: ['growth', 'Each child’s full progress report'],
+  family: ['phone', 'One family plan: every child, every device'],
+};
 
 export default function PlusOffer({ reason, name, onTrial, onLater }) {
   const limit = reason !== 'first';
+  const picture = PICTURE[reason];
+  const perks = picture ? ['island', 'all', 'family', 'report'] : ['all', 'island', 'report', 'family'];
   const title =
-    reason === 'island'
+    reason === 'island-bye'
+      ? 'See you tomorrow on Pip’s Island!'
+      : reason === 'island'
       ? 'That was today’s free visit to Pip’s Island!'
       : reason === 'closet'
         ? 'New things for Pip come with MathPop Plus'
@@ -27,28 +40,29 @@ export default function PlusOffer({ reason, name, onTrial, onLater }) {
   return (
     <div className="handoff-backdrop plus-offer-back" role="dialog" aria-modal="true" aria-labelledby="plus-offer-title">
       <div className="handoff-card signup-card">
-        <div className="welcome-logo">
-          <LogoMark playing={1} />
-        </div>
+        {picture ? (
+          <img className="plus-offer-pic" src={PIC + picture} alt="" />
+        ) : (
+          <div className="welcome-logo">
+            <LogoMark playing={1} />
+          </div>
+        )}
         <h2 id="plus-offer-title" className="handoff-title">
           {title}
         </h2>
         <p className="handoff-text">
-          {limit ? 'Ask a grown-up: with MathPop Plus, play as much as you like.' : 'Keep the learning going with MathPop Plus, for grown-ups:'}
+          {picture
+            ? 'Ask a grown-up: with MathPop Plus, build on your island and dress up Pip any time, all day.'
+            : limit
+              ? 'Ask a grown-up: with MathPop Plus, play as much as you like.'
+              : 'Keep the learning going with MathPop Plus, for grown-ups:'}
         </p>
         <ul className="signup-perks">
-          <li>
-            <Icon name="star" /> Every math sheet and game, as much as they like
-          </li>
-          <li>
-            <Icon name="sparkle" /> Pip’s Island, Pip’s Closet and special stickers for friends, every day
-          </li>
-          <li>
-            <Icon name="growth" /> Each child’s full progress report
-          </li>
-          <li>
-            <Icon name="phone" /> One family plan: every child, every device
-          </li>
+          {perks.map((k) => (
+            <li key={k}>
+              <Icon name={PERKS[k][0]} /> {PERKS[k][1]}
+            </li>
+          ))}
         </ul>
         <button type="button" className="pill-btn-primary pill-btn-full" onClick={onTrial}>
           See MathPop Plus

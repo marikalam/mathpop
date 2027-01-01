@@ -96,6 +96,8 @@ import PlusScreen from './PlusScreen.jsx';
 import ReportScreen from './ReportScreen.jsx';
 import { cachedPlus, freeGameLeft, freeIslandLeft, freeRoundLeft, refreshPlus, spendFreeGame, spendFreeIsland, spendFreeRound, trialDaysLeft } from './plus.js';
 import PlusOffer from './PlusOffer.jsx';
+import { islandByeDue } from './plusNudges.js';
+import { cancelTrialReminder, freeWeekDaysLeft, remindBeforeTrialEnds, weekdayName } from './trialReminder.js';
 import PullRefresh from './PullRefresh.jsx';
 
 const SESSION_ROUNDS = 10;
@@ -1074,6 +1076,18 @@ export default function App() {
       live = false;
     };
   }, [cloudUser]);
+  // Apple's free week of Plus: a reminder two days before it ends (set
+  // when the free week started; kept up to date here), gone once it's over
+  // or turned off. In its last two days, a note on the home page too.
+  const trialEnds = realPlusStatus.appleTrialEnds || null;
+  useEffect(() => {
+    if (trialEnds) remindBeforeTrialEnds(trialEnds);
+    else cancelTrialReminder();
+  }, [trialEnds]);
+  const TRIAL_NOTE_KEY = 'mathpop-trial-note-v1';
+  const [trialNoteHidden, setTrialNoteHidden] = useState(() => readJson(TRIAL_NOTE_KEY, null) === dayKey());
+  const trialDays = freeWeekDaysLeft(realPlusStatus);
+  const showTrialNote = trialDays > 0 && trialDays <= 2 && !trialNoteHidden && !viewingFree;
   // The player whose full report is open.
   const [reportFor, setReportFor] = useState(null);
 
@@ -2174,6 +2188,28 @@ export default function App() {
         {view === 'home' && (
           <>
             <AppHeader level={level} showBack={false} players={headerPlayers} logoSignal={heroPlaying} />
+            {showTrialNote && (
+              <div className="trial-note" role="note">
+                <button type="button" className="trial-note-x" aria-label="Hide" onClick={() => { writeJson(TRIAL_NOTE_KEY, dayKey()); setTrialNoteHidden(true); }}>
+                  <Icon name="cross" />
+                </button>
+                <span className="trial-note-tag"><Icon name="sparkle" /> For grown-ups</span>
+                <strong>
+                  Your free week of MathPop Plus ends {trialDays === 1 ? 'today' : weekdayName(trialEnds)}
+                </strong>
+                <small>
+                  {profiles
+                    .map((p) => [p.name, weekSummary(p.id).days])
+                    .filter(([, d]) => d > 0)
+                    .map(([n, d]) => `${n} played ${d} ${d === 1 ? 'day' : 'days'}`)
+                    .join(' · ') || 'Then your subscription starts.'}
+                  {profiles.some((p) => weekSummary(p.id).days > 0) ? ' this week. Then your subscription starts.' : ''}
+                </small>
+                <button type="button" className="trial-note-go" onClick={() => withGate(() => openPlus('home'))}>
+                  See details or cancel
+                </button>
+              </div>
+            )}
             {/* Another family's friend request: a card for the kids, answered
                 by a grown-up (Friends.jsx). */}
             {cloudUser && (
@@ -2619,7 +2655,12 @@ export default function App() {
         {view === 'island' && !gamesLocked && (
           <>
             <Island
-              onBack={goHome}
+              onBack={() => {
+                goHome();
+                // Without Plus: leaving the day's free visit, once a day for
+                // each child, Pip says see you tomorrow (and what Plus adds).
+                if (freeTier && !(!cloudUser && triedEnough && !offlinePlay) && islandByeDue(currentProfile.id)) setPlusOffer('island-bye');
+              }}
               key={currentProfile.id}
               playerId={currentProfile.id}
               grade={profileGrade}
