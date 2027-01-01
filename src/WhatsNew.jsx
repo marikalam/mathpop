@@ -107,7 +107,15 @@ export function WhatsNewButton({ playerId, lang = 'en' }) {
           setOpened(true);
         }}
       >
-        <span aria-hidden="true">✨</span> {ja ? 'あたらしい' : "What's new"}
+        <span className="wn-spark" aria-hidden="true">
+          {/* A purple sparkle on a white dot, so it shows on the yellow
+              button (a yellow sparkle blended in). */}
+          <svg viewBox="0 0 24 24">
+            <path d="M12 3l2.1 6.9L21 12l-6.9 2.1L12 21l-2.1-6.9L3 12l6.9-2.1z" fill="#7c4dff" />
+            <path d="M19 3.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="#ff5fa2" />
+          </svg>
+        </span>{' '}
+        {ja ? 'あたらしい' : "What's new"}
         {!opened && <i className="wn-dot" aria-hidden="true" />}
       </button>
       {open && (
