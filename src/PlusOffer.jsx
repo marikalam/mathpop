@@ -17,6 +17,8 @@ export default function PlusOffer({ reason, name, onTrial, onLater }) {
         ? 'New things for Pip come with MathPop Plus'
         : reason === 'friends'
           ? 'Visiting friends comes with MathPop Plus'
+          : reason === 'stickers'
+            ? 'Special stickers come with MathPop Plus'
           : reason === 'game'
       ? 'That was today’s free game!'
       : reason === 'sheet'
@@ -39,7 +41,7 @@ export default function PlusOffer({ reason, name, onTrial, onLater }) {
             <Icon name="star" /> Every math sheet and game, as much as they like
           </li>
           <li>
-            <Icon name="sparkle" /> Pip’s Island, Pip’s Closet and visiting friends, every day
+            <Icon name="sparkle" /> Pip’s Island, Pip’s Closet and special stickers for friends, every day
           </li>
           <li>
             <Icon name="growth" /> Each child’s full progress report

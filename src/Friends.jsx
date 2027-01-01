@@ -36,6 +36,10 @@ export const STICKERS = [
   ['🏆', 'a trophy'],
   ['😄', 'a big smile'],
 ];
+// Special stickers for MathPop Plus families. Everyone can add friends,
+// visit islands and leave a sticker a day; these few show with a lock for
+// the others, and tapping one shows the Plus offer.
+export const PLUS_STICKERS = new Set(['🌈', '🚀', '🦄', '🏆']);
 const sayOf = (e) => STICKERS.find((x) => x[0] === e)?.[1] || 'a sticker';
 const names = (kids) => {
   const n = (kids || []).map((k) => k.name);
@@ -77,11 +81,7 @@ export function PipPals({ playerId, plus = true, onNeedPlus }) {
                   className="pals-friend"
                   onClick={() => {
                     playStickerPick();
-                    // Visiting (and leaving stickers) comes with Plus.
-                    if (!plus) {
-                      onNeedPlus?.('friends');
-                      return;
-                    }
+                    // Visiting is free for everyone.
                     speak(`Let's visit ${p.name}'s island!`);
                     setVisit(p);
                   }}
@@ -133,6 +133,8 @@ export function PipPals({ playerId, plus = true, onNeedPlus }) {
         <Visit
           me={playerId}
           pal={visit}
+          plus={plus}
+          onNeedPlus={onNeedPlus}
           onLeft={(emoji) => setPals((all) => all.map((p) => (p.fam === visit.fam && p.key === visit.key ? { ...p, sent: emoji, last: { emoji, popped: false } } : p)))}
           onClose={() => setVisit(null)}
         />
@@ -141,13 +143,20 @@ export function PipPals({ playerId, plus = true, onNeedPlus }) {
   );
 }
 
-function Visit({ me, pal, onLeft, onClose }) {
+function Visit({ me, pal, plus = true, onNeedPlus, onLeft, onClose }) {
   const [sent, setSent] = useState(pal.sent || null);
   const [busy, setBusy] = useState(false);
   const [pop, setPop] = useState(null);
   const built = Object.keys(pal.tiles || {}).length;
   async function give(emoji) {
     if (sent || busy) return;
+    // A special sticker without Plus: the offer, nothing sent.
+    if (!plus && PLUS_STICKERS.has(emoji)) {
+      playStickerPick();
+      speak(`${sayOf(emoji)} is a special sticker for MathPop Plus. Pick another one!`);
+      onNeedPlus?.('stickers');
+      return;
+    }
     setBusy(true);
     const r = await leaveSticker(me, pal.fam, pal.key, emoji);
     setBusy(false);
@@ -188,11 +197,15 @@ function Visit({ me, pal, onLeft, onClose }) {
           <>
             <p className="pals-ask">Leave {pal.name} a sticker</p>
             <div className="pals-stickers">
-              {STICKERS.map(([e, say]) => (
-                <button key={e} type="button" aria-label={say} disabled={busy} onClick={() => give(e)}>
-                  {e}
-                </button>
-              ))}
+              {STICKERS.map(([e, say]) => {
+                const locked = !plus && PLUS_STICKERS.has(e);
+                return (
+                  <button key={e} type="button" className={locked ? 'pals-sticker-plus' : ''} aria-label={locked ? `${say}, a Plus sticker` : say} disabled={busy} onClick={() => give(e)}>
+                    {e}
+                    {locked && <i className="pals-plus-tag">Plus</i>}
+                  </button>
+                );
+              })}
             </div>
           </>
         )}
