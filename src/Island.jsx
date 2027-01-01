@@ -513,17 +513,28 @@ function IslandGround({ build, order }) {
   );
 }
 function Palm({ x, y, flip }) {
+  // A leaning trunk with rings, full leaves in two greens and coconuts.
   const f = flip ? -1 : 1;
+  const tx = x - 5 * f;
+  const ty = y - 36;
+  const leaf = 'M0 0 Q11 -9 25 0 Q20 -1 15 1 Q8 2 0 3Z';
   return (
     <g>
-      <ellipse cx={x + 6} cy={y + 2} rx="12" ry="4" fill="#9c7a3c" opacity=".3" />
-      <path d={`M${x} ${y}q${3 * f} -16 ${-4 * f} -32`} stroke="#9a6b3c" strokeWidth="4.5" strokeLinecap="round" fill="none" />
-      <path d={`M${x} ${y}q${3 * f} -16 ${-4 * f} -32`} stroke="#c08a52" strokeWidth="1.6" strokeDasharray="2 3" fill="none" />
-      <g className="isl-palm-top" style={{ transformOrigin: `${x - 4 * f}px ${y - 32}px`, animationDelay: `${(x % 5) * -0.7}s` }}>
-        {[-60, -20, 25, 65, 160].map((a) => (
-          <path key={a} d={`M${x - 4 * f} ${y - 32}q${Math.cos((a * Math.PI) / 180) * 10} ${-8 + Math.sin((a * Math.PI) / 180) * 6} ${Math.cos((a * Math.PI) / 180) * 18} ${Math.sin((a * Math.PI) / 180) * 9 + 4}`} stroke={a > 90 ? '#2f8f48' : '#3fae5c'} strokeWidth="4" strokeLinecap="round" fill="none" />
+      <ellipse cx={x + 6 * f} cy={y + 2} rx="14" ry="4" fill="#000" opacity=".12" />
+      <path d={`M${x - 3} ${y}Q${x + 4 * f} ${y - 18} ${tx - 1.6} ${ty}L${tx + 1.6} ${ty + 1}Q${x + 7 * f} ${y - 18} ${x + 3} ${y}Z`} fill="#a87445" />
+      {[6, 13, 20, 27].map((d) => (
+        <path key={d} d={`M${x - 3 + (f * d) / 9} ${y - d}l${5 - d / 10} 1`} stroke="#7a4f2a" strokeWidth="1" strokeLinecap="round" />
+      ))}
+      <g className="isl-palm-top" style={{ transformOrigin: `${tx}px ${ty}px`, animationDelay: `${(x % 5) * -0.7}s` }}>
+        {[[-58, '#2f8f48'], [-18, '#3fae5c'], [22, '#2f8f48']].map(([a, c]) => (
+          <g key={a}>
+            <path d={leaf} fill={c} transform={`translate(${tx} ${ty}) rotate(${a})`} />
+            <path d={leaf} fill={c === '#3fae5c' ? '#2f8f48' : '#3fae5c'} transform={`translate(${tx} ${ty}) scale(-1 1) rotate(${a})`} />
+          </g>
         ))}
-        <circle cx={x - 4 * f} cy={y - 30} r="2.4" fill="#7a4f25" />
+        <path d={leaf} fill="#4cc26a" transform={`translate(${tx} ${ty}) rotate(-92) scale(.7)`} />
+        <circle cx={tx - 2} cy={ty + 3} r="2.6" fill="#6b4226" />
+        <circle cx={tx + 2.5} cy={ty + 3.5} r="2.4" fill="#7d5030" />
       </g>
     </g>
   );
