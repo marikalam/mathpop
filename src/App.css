@@ -20948,3 +20948,25 @@ button.home-chip { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .isl-pip-bob, .isl-pip-shadow, .isl-palm-top, .isl-boat { animation: none; }
 }
+
+/* The sky follows the phone's clock (skyTime.js): sunrise, day, sunset,
+   night with the moon and stars. The island dims a little at night. */
+:root[data-sky="dawn"] .isl.isl-full { background: linear-gradient(180deg, #7b83d6 0%, #c6a4dc 20.0%, #ffc2a3 34.0%, #ffe0b8 40%, #a9d6ee 40.4%, #63b4de 70.0%, #3f8fcb 100%); }
+:root[data-sky="dawn"] .isl-full::before { left: 24%; top: 34%; width: 240px; height: 240px; background: radial-gradient(circle, #fff3d6 0 16%, rgba(255, 196, 160, 0.6) 22%, rgba(255, 180, 160, 0) 66%); }
+:root[data-sky="day"] .isl.isl-full { background: linear-gradient(180deg, #3f9cf0 0%, #7cc2f7 22.0%, #cdeaff 40%, #86d6f4 40.4%, #46afe3 70.0%, #2a8fd0 100%); }
+:root[data-sky="day"] .isl-full::before { left: 80%; top: 11%; width: 200px; height: 200px; background: radial-gradient(circle, #fffbe0 0 17%, #ffe27a 21%, rgba(255, 240, 180, 0.45) 28%, rgba(255, 240, 180, 0) 62%); }
+:root[data-sky="dusk"] .isl.isl-full { background: linear-gradient(180deg, #4f4fa8 0%, #b474bd 18.0%, #ff9a78 32.0%, #ffcc88 40%, #e8a98c 40.4%, #5f86c2 70.0%, #2f5a9c 100%); }
+:root[data-sky="dusk"] .isl-full::before { left: 50%; top: 38%; width: 320px; height: 320px; background: radial-gradient(circle, #fff0c8 0 16%, rgba(255, 170, 110, 0.6) 24%, rgba(255, 150, 110, 0) 68%); }
+:root[data-sky="night"] .isl.isl-full { background: radial-gradient(1.5px 1.5px at 12% 10%, #fff 99%, transparent), radial-gradient(1px 1px at 28% 24%, #fff 99%, transparent), radial-gradient(1.5px 1.5px at 44% 8%, #fff 99%, transparent), radial-gradient(1px 1px at 62% 20%, #fff 99%, transparent), radial-gradient(1.5px 1.5px at 86% 30%, #fff 99%, transparent), radial-gradient(1px 1px at 8% 34%, #fff 99%, transparent), radial-gradient(1px 1px at 54% 32%, #fff 99%, transparent), radial-gradient(1.5px 1.5px at 92% 12%, #fff 99%, transparent), linear-gradient(180deg, #0c1238 0%, #1e2a66 24.0%, #34448a 40%, #23427c 40.4%, #183466 70.0%, #0f244c 100%); }
+:root[data-sky="night"] .isl-full::before { left: 80%; top: 10%; width: 170px; height: 170px; background: radial-gradient(circle, #fdfbea 0 14%, rgba(235, 240, 255, 0.35) 20%, rgba(235, 240, 255, 0) 56%); }
+:root[data-sky="night"] .isl-full::after { opacity: 0.4; }
+:root[data-sky="night"] .isl-map > svg { filter: brightness(0.86) saturate(0.9); }
+:root[data-sky="dawn"] .home-hero.home-hero-b:not(.home-hero-place) { background: linear-gradient(180deg, #7b83d6 0%, #c6a4dc 28.5%, #ffc2a3 48.4%, #ffe0b8 57%, #a9d6ee 57.4%, #63b4de 78.5%, #3f8fcb 100%); }
+:root[data-sky="dawn"] .home-hero.home-hero-b > .home-sun { left: 24%; top: 50%; width: 170px; height: 170px; background: radial-gradient(circle, #fff3d6 0 16%, rgba(255, 196, 160, 0.6) 22%, rgba(255, 180, 160, 0) 66%); }
+:root[data-sky="day"] .home-hero.home-hero-b:not(.home-hero-place) { background: linear-gradient(180deg, #3f9cf0 0%, #7cc2f7 31.4%, #cdeaff 57%, #86d6f4 57.4%, #46afe3 78.5%, #2a8fd0 100%); }
+:root[data-sky="day"] .home-hero.home-hero-b > .home-sun { left: 80%; top: 16%; width: 150px; height: 150px; background: radial-gradient(circle, #fffbe0 0 17%, #ffe27a 21%, rgba(255, 240, 180, 0.45) 28%, rgba(255, 240, 180, 0) 62%); }
+:root[data-sky="dusk"] .home-hero.home-hero-b:not(.home-hero-place) { background: linear-gradient(180deg, #4f4fa8 0%, #b474bd 25.7%, #ff9a78 45.6%, #ffcc88 57%, #e8a98c 57.4%, #5f86c2 78.5%, #2f5a9c 100%); }
+:root[data-sky="dusk"] .home-hero.home-hero-b > .home-sun { left: 50%; top: 46%; width: 220px; height: 220px; background: radial-gradient(circle, #fff0c8 0 16%, rgba(255, 170, 110, 0.6) 24%, rgba(255, 150, 110, 0) 68%); }
+:root[data-sky="night"] .home-hero.home-hero-b:not(.home-hero-place) { background: radial-gradient(1.5px 1.5px at 12% 10%, #fff 99%, transparent), radial-gradient(1px 1px at 28% 24%, #fff 99%, transparent), radial-gradient(1.5px 1.5px at 44% 8%, #fff 99%, transparent), radial-gradient(1px 1px at 62% 20%, #fff 99%, transparent), radial-gradient(1.5px 1.5px at 86% 30%, #fff 99%, transparent), radial-gradient(1px 1px at 8% 34%, #fff 99%, transparent), radial-gradient(1px 1px at 54% 32%, #fff 99%, transparent), radial-gradient(1.5px 1.5px at 92% 12%, #fff 99%, transparent), linear-gradient(180deg, #0c1238 0%, #1e2a66 34.2%, #34448a 57%, #23427c 57.4%, #183466 78.5%, #0f244c 100%); }
+:root[data-sky="night"] .home-hero.home-hero-b > .home-sun { left: 80%; top: 15%; width: 130px; height: 130px; background: radial-gradient(circle, #fdfbea 0 14%, rgba(235, 240, 255, 0.35) 20%, rgba(235, 240, 255, 0) 56%); }
+:root[data-sky="night"] .home-hero.home-hero-b > .home-shine { opacity: 0.4; }
