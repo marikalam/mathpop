@@ -57,6 +57,7 @@ const TEACHES = {
   pizza: ['Fractions as equal parts', 'Equal fractions'],
   chess: ['', 'Strategy, thinking ahead; Chess School: check, skewers, checkmate'],
   checkers: ['', 'Strategy, thinking ahead'],
+  balanceAnimals: ['Number bonds, equal groups (×), bar models', 'Equivalence: both sides the same'],
   carPark: ['', 'Logic, planning moves'],
   artStudio: ['Counting, adding and taking away, groups of (×), halves, shapes and their sides, symmetry with the mirror, grid paper', 'Symmetry, shapes, multiplication as groups'],
   piMemory: ['Circles: the way around and the way across', 'Pi, memory and number patterns'],

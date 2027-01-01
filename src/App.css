@@ -20743,3 +20743,88 @@ button.home-chip { cursor: pointer; }
 .pals-got .pals-chip span { font-size: 18px; line-height: 1; }
 .pals-got .pals-chip.pals-new { background: #fff6d6; box-shadow: inset 0 0 0 1.5px #ffd54a; animation: pals-wiggle 1.2s ease-in-out 2; }
 @media (prefers-reduced-motion: reduce) { .pals-got .pals-chip.pals-new { animation: none; } }
+
+/* Friends: the special stickers for Plus families, with a lock tag. */
+.pals-sticker-plus {
+  position: relative;
+  opacity: 0.55;
+}
+.pals-plus-tag {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #8e4fd6;
+  color: #fff;
+  font: 700 9px 'Fredoka', ui-rounded, system-ui, sans-serif;
+  font-style: normal;
+  letter-spacing: 0.3px;
+}
+
+/* Balance the Animals (BalanceAnimals.jsx): its own full screen, under the
+   game's floating back button. */
+.ba { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; overflow: hidden; padding-top: calc(env(safe-area-inset-top, 0px) + 68px); background: #7ed0f7; color: #173a66; font: 500 17px/1.35 'Fredoka', ui-rounded, system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+.ba button { border: 0; color: inherit; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent; }
+.ba button:focus-visible, .ba g[role='button']:focus-visible { outline: 4px solid #173a66; outline-offset: 2px; }
+.ba g[role='button'] { cursor: pointer; outline-color: transparent; }
+.ba-goal { flex: none; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 4px 18px 4px 10px; border-radius: 30px; background: #fff; text-align: left; }
+.ba-goal > svg { width: 50px; height: 50px; overflow: visible; flex: none; }
+.ba-goal b { display: block; font-weight: 600; font-size: 16px; line-height: 1.2; }
+.ba-food { display: flex; gap: 4px; margin-top: 3px; }
+.ba-food svg { width: 22px; height: 22px; }
+.ba-new { animation: ba-pop 0.5s cubic-bezier(0.3, 1.9, 0.5, 1); }
+.ba-say { flex: none; margin: 8px 0 0; padding: 0 16px; min-height: 2.16em; display: grid; place-items: center; font: 700 clamp(25px, 7vw, 34px)/1.08 'Fredoka', ui-rounded, system-ui, sans-serif; color: inherit; text-align: center; text-wrap: balance; }
+.ba-main { flex: 1; min-height: 0; width: 100%; position: relative; }
+.ba-stage { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ba-beam { transition: transform 0.8s cubic-bezier(0.3, 1.7, 0.5, 1); transform-origin: 0 0; }
+.ba-animal { transition: transform 0.35s; }
+.ba-shut, .ba-squash .ba-open { display: none; }
+.ba-squash .ba-shut { display: inline; }
+.ba-drop { animation: ba-drop 0.45s cubic-bezier(0.4, 1.5, 0.6, 1); }
+.ba-fly { animation: ba-fly 0.95s cubic-bezier(0.3, 0.1, 0.8, 0.7) forwards; transform-box: fill-box; transform-origin: center; }
+.ba-joy { animation: ba-joy 0.5s ease-in-out 5 alternate; }
+.ba-off { animation: ba-off 0.25s forwards; }
+.ba-hop { animation: ba-joy 0.22s ease-in-out 4 alternate; }
+.ba-walk { animation: ba-walk 1.3s cubic-bezier(0.3, 0.8, 0.5, 1); }
+.ba-breathe { animation: ba-breathe 1.8s ease-in-out infinite alternate; }
+@keyframes ba-pop { from { transform: scale(0); } }
+@keyframes ba-drop { from { transform: translateY(-160px); } }
+@keyframes ba-off { to { transform: translateY(-120px); opacity: 0; } }
+@keyframes ba-fly { 40% { transform: translate(50px, -110px) rotate(200deg); } to { transform: translate(120px, 330px) rotate(560deg); } }
+@keyframes ba-joy { to { transform: translateY(-14px) rotate(3deg); } }
+@keyframes ba-walk { from { transform: translateY(-380px); } 60% { transform: none; } 75% { transform: translateY(-26px); } }
+@keyframes ba-breathe { to { transform: translateY(3px) scaleY(0.97); } }
+.ba-foot { flex: none; position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 14px max(16px, env(safe-area-inset-bottom)); border-radius: 30px 30px 0 0; background: #fff; }
+.ba-tray { display: flex; justify-content: center; align-items: flex-end; gap: 4px; width: 100%; max-width: 560px; height: 104px; }
+.ba-tray button { flex: 1 1 0; min-width: 0; max-width: 112px; height: 100%; padding: 0; background: none; }
+.ba-tray svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ba-tray .ba-gone, .ba-calm { visibility: hidden; }
+.ba-big, .ba-soft { width: 100%; max-width: 420px; min-height: 54px; border-radius: 27px; font-size: 20px; font-weight: 600; }
+.ba .ba-big { background: #3b6fef; color: #fff; font-size: 20px; font-weight: 600; }
+.ba .ba-soft { background: #e8f1fe; font-size: 19px; font-weight: 600; }
+.ba-bars { width: 100%; max-width: 420px; display: grid; gap: 5px; }
+.ba-bars > div { display: flex; gap: 3px; height: 36px; }
+.ba-bars span { flex: 1 1 0; min-width: 0; box-sizing: border-box; display: grid; place-items: center; border-radius: 9px; font-weight: 700; font-size: 18px; transition: flex-grow 0.3s; }
+.ba-bars .ba-white { box-shadow: inset 0 0 0 2px #c9d3e6; }
+.ba-bars .ba-missing { border: 3px dashed #7aa4de; }
+.ba-park { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; }
+.ba-park .ba-say { position: relative; z-index: 1; }
+.ba-scene { flex: 1; min-height: 0; width: 100%; overflow: visible; }
+.ba-park-foot { position: relative; width: 100%; box-sizing: border-box; display: flex; justify-content: center; padding: 12px 16px max(18px, env(safe-area-inset-bottom)); }
+.ba:has(.ba-night) { background: #26306b; color: #fff; }
+@media (max-height: 740px) {
+  .ba { padding-top: calc(env(safe-area-inset-top, 0px) + 64px); }
+  .ba-goal { min-height: 52px; }
+  .ba-say { min-height: 1.1em; font-size: 23px; }
+  .ba-tray { height: 78px; }
+  .ba-foot { gap: 7px; padding-top: 8px; }
+  .ba-bars > div { height: 28px; }
+  .ba-big, .ba-soft { min-height: 46px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ba * { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; transition: none !important; }
+}
+
+/* NEW! on a game's card on the home page (NEW_GAMES in Games.jsx). */
+.home-game-new { background: #ff5d5d; }

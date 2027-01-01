@@ -31,6 +31,7 @@ const STORES = [
   { key: 'mathpop-mistakes-fixed-v1' },
   { key: 'mathpop-today-bonus-v1' },
   { key: 'mathpop-rewards-v1' },
+  { key: 'mathpop-animals-v1' }, // Balance the Animals: apples (the park) and how hard
   { key: 'mathpop-robo-code-v1' },
   { key: 'mathpop-pi-v1' },
   { key: 'mathpop-path-v1' },

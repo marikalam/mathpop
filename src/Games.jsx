@@ -8,6 +8,7 @@ import { DominoMatch, FourInRow, TapMatch } from './PlayGames.jsx';
 import HoopHop from './arcade/HoopHop.jsx';
 import { Checkers, Chess, Reversi } from './BoardGames.jsx';
 import CarPark from './CarPark.jsx';
+import BalanceAnimals from './BalanceAnimals.jsx';
 import ShapeFit from './ShapeFit.jsx';
 import DigDown from './DigDown.jsx';
 import GoGame from './GoGame.jsx';
@@ -83,6 +84,7 @@ export const GAMES = [
   { id: 'tapMatch', title: 'Tap Match', sub: 'Three worth the same clear', how: 'Tap tiles into the tray. Three worth the same clear away!', seconds: 0, color: ['#f87171', '#dc2626'] },
   { id: 'hoopHop', hidden: true, title: 'Hoop Hop', sub: 'Fly through the answer', how: 'Tap to fly! Go through the hoop with the answer!', seconds: 0, color: ['#fde3a7', '#f5c26b'] },
   { id: 'fourInRow', title: 'Four in a Row', sub: 'Answer, then drop a piece', how: 'Answer to drop your piece. Get four in a row before Pip!', seconds: 0, color: ['#60a5fa', '#2563eb'] },
+  { id: 'balanceAnimals', title: 'Balance the Animals', sub: 'Make both sides the same', how: 'Tap animals onto the seesaw until both sides weigh the same!', seconds: 0, color: ['#38bdf8', '#0284c7'] },
   { id: 'domino', title: 'Domino Match', sub: 'Match ends worth the same', how: 'Play dominoes end to end. The ends that touch are worth the same!', seconds: 0, color: ['#0f6b4f', '#0b5640'] },
   // Board games and a parking puzzle (BoardGames.jsx, CarPark.jsx).
   { id: 'chess', title: 'Chess', sub: 'Pawns only, then more pieces', how: 'Pick your pieces, then beat Pip! Tap a piece to see where it can go.', seconds: 0, color: ['#eedbb8', '#d9bf91'] },
@@ -138,7 +140,10 @@ export const hasJa = (id) => Boolean(GAMES.find((g) => g.id === id)?.ja);
 // on Nov 15, 2026): shown first on the home page with a MOST POPULAR!
 // badge. Update this list as the numbers change.
 export const POPULAR = ['snake', 'logicLock', 'make10'];
-// Those are only the fallback now: the app asks the database for the real
+// Just added: a NEW! badge, and near the front of All games. Take a game
+// out of this list when it isn't new any more.
+export const NEW_GAMES = ['balanceAnimals'];
+// (POPULAR) Those are only the fallback now: the app asks the database for the real
 // most played games (usePopular in App.jsx) and badges its top three.
 // The home page's game tabs: [id, name, the games in it (in order; 'madminute'
 // is Mad Minute), what Pip says]. 'all' shows every game, and opens first.
@@ -146,7 +151,7 @@ export const GAME_TABS = [
   ['all', 'All games', null, 'All the games!'],
   ['popular', 'Popular', ['snake', 'logicLock', 'make10', 'madminute', 'chess', 'lavaRun'], 'The most popular games!'],
   ['speed', 'Speed Math', ['madminute', 'bubbles', 'make10', 'snake', 'fruitSlice', 'digDown', 'numberRun', 'gardenGuard', 'snipDrop', 'pipHop', 'numberKeys', 'sweetTens', 'bondPop', 'makeTen', 'sumGridRush', 'timesTiles', 'shapes'], 'Speed math! Quick math facts.'],
-  ['puzzles', 'Puzzles', ['logicLock', 'roboCode', 'takeTen', 'areaBoxes', 'tapMatch', 'shapeFit', 'carPark', 'patternStreak', 'equalDiff', 'goFish'], 'Puzzles! Games to think about.'],
+  ['puzzles', 'Puzzles', ['balanceAnimals', 'logicLock', 'roboCode', 'takeTen', 'areaBoxes', 'tapMatch', 'shapeFit', 'carPark', 'patternStreak', 'equalDiff', 'goFish'], 'Puzzles! Games to think about.'],
   ['board', 'Board Games', ['chess', 'checkers', 'chineseCheckers', 'go', 'reversi', 'fourInRow', 'domino', 'shipHunt', 'lavaRun'], 'Board games! Play against Pip.'],
   ['life', 'Real Life', ['bakery', 'toyShop', 'clock', 'pizza', 'barModel', 'mathIsland'], 'Real life math! Shops, money, time and stories.'],
   ['create', 'Learn & Create', ['roboCode', 'cubeCoach', 'piMemory', 'artStudio'], 'Learn and create! Build, code, cubes, pi and drawing.'],
@@ -992,6 +997,7 @@ const PLAY = {
   chess: Chess,
   checkers: Checkers,
   carPark: CarPark,
+  balanceAnimals: BalanceAnimals,
   shapeFit: ShapeFit,
   mathIsland: MathIsland,
   lavaRun: LavaRun,
@@ -1047,6 +1053,7 @@ const SCORE_WORD = {
   chess: 'points',
   checkers: 'points',
   carPark: 'stars',
+  balanceAnimals: 'balanced',
   shapeFit: 'stars',
   mathIsland: 'shells',
   lavaRun: 'points',
