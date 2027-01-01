@@ -2,6 +2,7 @@ import PlayTimes from './PlayTimes.jsx';
 import { WhatsNewButton } from './WhatsNew.jsx';
 import PlayersSettings, { MAX_CHILDREN } from './PlayersSettings.jsx';
 import { FriendsSettings, PopNews, StickerBubbles, FriendRequestCard } from './Friends.jsx';
+import { hello } from './skyTime.js';
 import { noteDayUsed, rateNow, rateSoon } from './rateApp.js';
 import Island, { HomeIsland } from './Island.jsx';
 import { logActivity, setActivityWho, loadPopularGames } from './cloud.js';
@@ -2215,7 +2216,7 @@ export default function App() {
                   Viewing as a free family · Back to Plus
                 </button>
               )}
-              <h2 className="home-hello">Hi {currentProfile.name}!</h2>
+              <h2 className="home-hello">{hello(currentProfile.name, langFor(currentProfile.id))}</h2>
               {/* After an update: a small gold "What's new" button (WhatsNew.jsx). */}
               <WhatsNewButton key={`wn-${currentProfile.id}`} playerId={currentProfile.id} lang={langFor(currentProfile.id)} />
               {/* Grade and streak in one quiet line (the grade is set by a
