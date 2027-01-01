@@ -2,6 +2,7 @@ import PlayTimes from './PlayTimes.jsx';
 import { WhatsNewButton } from './WhatsNew.jsx';
 import PlayersSettings, { MAX_CHILDREN } from './PlayersSettings.jsx';
 import { FriendsSettings, PopNews, StickerBubbles, FriendRequestCard } from './Friends.jsx';
+import { noteDayUsed, rateNow, rateSoon } from './rateApp.js';
 import Island, { HomeIsland } from './Island.jsx';
 import { logActivity, setActivityWho, loadPopularGames } from './cloud.js';
 import { useSecretUnlock } from './secretUnlock.js';
@@ -762,6 +763,8 @@ export default function App() {
   const [sectionId, setSectionId] = useState(null);
   const [returnView, setReturnView] = useState('home');
   const [progress, setProgress] = useState(loadProgress);
+  // The days MathPop is used on this phone, for when to ask for a rating.
+  useEffect(noteDayUsed, []);
   // Progress from another phone of the family (familySync.js).
   useEffect(() => {
     const reload = () => setProgress(loadProgress());
@@ -977,7 +980,7 @@ export default function App() {
   const openOutsideGated = (url) => withGate(() => openOutside(url));
 
   function rateApp() {
-    openOutsideGated(`${APP_STORE_URL}?action=write-review`);
+    withGate(() => rateNow(openOutside));
   }
 
   function shareWeek(text) {
@@ -1087,6 +1090,7 @@ export default function App() {
     if (!plusStatus.plus) return openPlus();
     setReportFor(player);
     setView('report');
+    rateSoon(4000);
   }
 
   // The first time MathPop opens (a guest with only the untouched
@@ -2178,6 +2182,9 @@ export default function App() {
                 playerId={currentProfile.id}
                 wearFor={(id) => closetFor(id).wear}
                 gated={withGate}
+                // A grown-up just said yes to new friends: a happy moment to
+                // ask for a rating (Apple's own star box, src/rateApp.js).
+                onAnswered={(yes) => yes && rateSoon(7000)}
               />
             )}
             {/* Tapping anywhere on the card (not a button) opens Pip's Island. */}
