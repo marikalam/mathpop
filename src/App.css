@@ -20868,3 +20868,9 @@ button.home-chip { cursor: pointer; }
 .frq-no { height: 44px; border: 0; background: none; color: #6b7690; font: 600 15px 'Fredoka', sans-serif; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .frq, .frq-sheet, .frq-back { animation: none; } }
 .frq-who .frq-pip { justify-content: flex-end; height: 86px; }
+/* iPhone: no white before the game draws. The field under the canvas
+   takes the game's own colour (Number Keys' night), and no frosted glass
+   over canvas games (WebKit can show it as a white sheet). */
+.arc-full .arc-dark .arc-field { background: #1b1f4a; }
+.arc-full :is(.arc-top, .bub-back, .bub-level .lvl-chip) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.arc-full .arc-dark .arc-top { background: rgba(20, 24, 70, .72); }
