@@ -17,6 +17,24 @@ const RELEASES = [
     id: '1.17',
     cards: [
       {
+        pic: 'full.jpg',
+        title: 'Games fill the screen',
+        line: 'Every game has its own world now, with a big new 3, 2, 1 to start.',
+        ja: ['ゲームが ぜんがめんに！', 'どの ゲームも じぶんの せかいで、あたらしい 3・2・1 で スタート！'],
+      },
+      {
+        pic: 'friends.jpg',
+        title: 'Friend requests',
+        line: 'When a friend asks, you see it on your home page. Ask a grown-up to say yes!',
+        ja: ['ともだち しんせい', 'ともだちから とどくと ホームに でるよ。おうちの ひとに きいてね！'],
+      },
+      {
+        pic: 'stickers.jpg',
+        title: 'New friend stickers',
+        line: 'Hand-drawn stickers to leave on your friends’ islands.',
+        ja: ['あたらしい ステッカー', 'ともだちの しまに おいてこよう！'],
+      },
+      {
         pic: 'move.jpg',
         title: 'Move Pip around!',
         line: 'Hold Pip, then drag Pip anywhere on your island. A quick tap still dresses Pip.',
