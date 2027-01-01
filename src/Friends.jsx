@@ -48,7 +48,7 @@ const names = (kids) => {
   const n = (kids || []).map((k) => k.name);
   return n.length <= 1 ? n[0] || '' : `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`;
 };
-// "Eric Huang", or the kids' family when the grown-up gave no name.
+// "Alex Smith", or the kids' family when the grown-up gave no name.
 const familyName = (f, kids) => (f && f !== 'A family' ? f : kids?.length ? `${names(kids)}'s family` : 'A family');
 
 // ---- Pip's Island: visit brothers, sisters and friends ----------------
