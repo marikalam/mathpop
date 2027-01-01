@@ -15,7 +15,7 @@ import TapBoard from './TapBoards.jsx';
 import PipCloset from './PipCloset.jsx';
 import { Confetti, CountUp } from './Celebrate.jsx';
 import MadMinute, { madMinuteBest } from './MadMinute.jsx';
-import GamesMenu, { GAME_TABS, Game, GameArt, POPULAR, gameBest, gameTitle, gamesFor, hasJa } from './Games.jsx';
+import GamesMenu, { GAME_TABS, Game, GameArt, NEW_GAMES, POPULAR, gameBest, gameTitle, gamesFor, hasJa } from './Games.jsx';
 import { starsToSpend, anItem, closetFor, newItems, nextItem, rememberUnlocks, stickerCount } from './pipCloset.js';
 import { COLORING_PACKS, ColoringPage, ColoringPrint } from './ColoringPages.jsx';
 import { SKILL_UNITS, SKILL_META, buildSkillProblem, buildSkillOptions, isSkillConcept } from './skillBuilders.js';
@@ -960,7 +960,7 @@ export default function App() {
   const baseTab = GAME_TABS.find((x) => x[0] === homeTab) || GAME_TABS[0];
   const tabInfo = baseTab[0] === 'popular' && popTop ? [baseTab[0], baseTab[1], popTop, baseTab[3]] : baseTab;
   const inTab = (id) => !tabInfo[2] || tabInfo[2].includes(id);
-  const tabOrder = (id) => (tabInfo[2] ? tabInfo[2].indexOf(id) : popular.includes(id) ? popular.indexOf(id) - 10 : undefined);
+  const tabOrder = (id) => (tabInfo[2] ? tabInfo[2].indexOf(id) : popular.includes(id) ? popular.indexOf(id) - 10 : NEW_GAMES.includes(id) ? -1 : undefined);
   function pickTab(t) {
     setHomeTab(t[0]);
     playStickerPick();
@@ -2321,6 +2321,7 @@ export default function App() {
                   onClick={() => statHomeTap(`game-${g.id}`) || openGame(g.id)}
                 >
                   <span className="home-game-title">{gameTitle(g.id, gradeInfo(level).id, langFor(currentProfile.id))}</span>
+                  {NEW_GAMES.includes(g.id) && !popular.includes(g.id) && <span className="home-game-popular home-game-new">NEW!</span>}
                   {popular.includes(g.id) && (
                     <span className="home-game-popular">
                       MOST

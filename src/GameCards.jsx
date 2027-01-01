@@ -1,3 +1,4 @@
+import { animalSvg } from './animalArt.js';
 // The home page's game cards: a bold title over a big picture, like a
 // game shelf. Each game has a background, a title color and a picture
 // (an SVG drawn to fill the bottom of the card, 160 × 110).
@@ -580,6 +581,16 @@ const ART = {
       <rect x="72" y="86" width="20" height="20" rx="5" fill="none" stroke="#ffd23f" strokeWidth="2" strokeDasharray="4 3" />
     </g>
   ),
+  balanceAnimals: (
+    <g>
+      <path d="M-40 92 Q40 74 90 86 T200 84 V120 H-40z" fill="#6cc25a" />
+      <path d="M80 82 L94 110 H66z" fill="#ffc23d" />
+      <rect x="8" y="76" width="144" height="8" rx="4" fill="#e5484d" />
+      <g transform="translate(14 29) scale(0.6)" dangerouslySetInnerHTML={{ __html: animalSvg('cow', { weight: 8 }) }} />
+      <g transform="translate(95 39) scale(0.47)" dangerouslySetInnerHTML={{ __html: animalSvg('cat', { weight: 5 }) }} />
+      <g transform="translate(99 11) scale(0.4)" dangerouslySetInnerHTML={{ __html: animalSvg('turtle', { weight: 3 }) }} />
+    </g>
+  ),
   carPark: (
     <g>
       <rect x="18" y="10" width="124" height="98" rx="8" fill="#7b5641" />
@@ -854,6 +865,7 @@ const INK = {
   chess: '#5b3a1e',
   checkers: '#fff',
   carPark: '#ffd23f',
+  balanceAnimals: '#173a66',
   shapeFit: '#fff',
   mathIsland: '#fff',
   lavaRun: '#fff',
@@ -880,6 +892,7 @@ const BG = {
   chess: '#eedbb8',
   checkers: '#c0392b',
   carPark: '#5b3a29',
+  balanceAnimals: '#7ed0f7',
   shapeFit: '#4338ca',
   mathIsland: '#38bdf8',
   lavaRun: '#fdba74',
