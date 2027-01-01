@@ -20974,3 +20974,7 @@ button.home-chip { cursor: pointer; }
    blend into the yellow. */
 .wn-spark { width: 22px; height: 22px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(160, 90, 0, 0.35); }
 .wn-spark svg { width: 16px; height: 16px; }
+/* A longer hello for the time of day ("Good afternoon, Marcus!") wraps
+   before the What's new button rather than running under it. */
+.home-hero.home-hero-b:has(.wn-pill) .home-hello { padding-right: 124px; font-size: 25px; }
+.home-hero-b .home-hello { line-height: 1.1; }
